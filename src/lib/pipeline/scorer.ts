@@ -137,8 +137,12 @@ export async function scoreJobs(
       continue;
     }
 
-    // Strip markdown code fences the model may wrap around the JSON
-    const cleanContent = content.replace(/^```(?:json)?\s*/i, "").replace(/\s*```\s*$/i, "").trim();
+    // Extract just the JSON array/object, ignoring surrounding prose or code fences
+    const jsonStart = content.search(/[{\[]/);
+    const jsonEnd = Math.max(content.lastIndexOf("}"), content.lastIndexOf("]"));
+    const cleanContent = (jsonStart !== -1 && jsonEnd > jsonStart)
+      ? content.slice(jsonStart, jsonEnd + 1)
+      : content;
 
     // json_object mode wraps the array — unwrap if needed
     let parsed: ScoreItem[];

@@ -31,13 +31,13 @@ export default function LearnedInsightsPanel({ initialInsights }: Props) {
   }
 
   return (
-    <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm space-y-4">
+    <div className="rounded-lg bg-white p-6 shadow-sm ring-1 ring-black/5 space-y-4">
       <div className="flex items-start justify-between gap-4">
         <div>
           <h2 className="text-base font-semibold text-gray-900">Learned insights</h2>
           <p className="mt-1 text-sm text-gray-500">
             The AI analyzes your job ratings to refine future scoring. Rate listings on any{" "}
-            <a href="/digests" className="text-blue-600 hover:underline">
+            <a href="/digests" className="text-indigo-600 hover:underline">
               digest page
             </a>
             , then refresh insights here.
@@ -46,7 +46,7 @@ export default function LearnedInsightsPanel({ initialInsights }: Props) {
         <button
           onClick={handleRefresh}
           disabled={status === "loading"}
-          className="flex-shrink-0 rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50 transition-colors"
+          className="flex-shrink-0 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 transition-colors"
         >
           {status === "loading" ? "Analyzing…" : "Refresh insights"}
         </button>

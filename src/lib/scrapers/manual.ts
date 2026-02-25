@@ -139,9 +139,11 @@ When selecting, prefer titles that match target roles, seniority, and keywords. 
     });
 
     const raw = response.content[0].type === "text" ? response.content[0].text : "";
-    // Strip markdown code fences that the model sometimes wraps around JSON
-    const text = raw.replace(/^```(?:json)?\s*/i, "").replace(/\s*```\s*$/i, "").trim();
-    const parsed = JSON.parse(text);
+    // Extract just the JSON object, ignoring any surrounding prose or code fences
+    const jsonStart = raw.search(/[{\[]/);
+    const jsonEnd = Math.max(raw.lastIndexOf("}"), raw.lastIndexOf("]"));
+    if (jsonStart === -1 || jsonEnd <= jsonStart) throw new Error("No JSON found in response");
+    const parsed = JSON.parse(raw.slice(jsonStart, jsonEnd + 1));
 
     if (parsed.quality === "good" && Array.isArray(parsed.selected)) {
       const validIndices: number[] = parsed.selected.filter(

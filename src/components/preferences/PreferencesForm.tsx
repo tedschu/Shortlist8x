@@ -59,13 +59,13 @@ function TagInput({
         {values.map((v) => (
           <span
             key={v}
-            className="inline-flex items-center gap-1 rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-800"
+            className="inline-flex items-center gap-1 rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-medium text-indigo-800"
           >
             {v}
             <button
               type="button"
               onClick={() => remove(v)}
-              className="text-blue-500 hover:text-blue-700"
+              className="text-indigo-500 hover:text-indigo-700"
             >
               ×
             </button>
@@ -138,7 +138,7 @@ export default function PreferencesForm({ initial }: Props) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
-      <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm space-y-5">
+      <div className="rounded-lg bg-white p-6 shadow-sm ring-1 ring-black/5 space-y-5">
         <h2 className="text-base font-semibold text-gray-900">Target roles</h2>
         <TagInput
           label="Job titles you are looking for"
@@ -163,7 +163,7 @@ export default function PreferencesForm({ initial }: Props) {
         />
       </div>
 
-      <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm space-y-4">
+      <div className="rounded-lg bg-white p-6 shadow-sm ring-1 ring-black/5 space-y-4">
         <h2 className="text-base font-semibold text-gray-900">Seniority levels</h2>
         <p className="text-sm text-gray-500">Select all that apply.</p>
         <div className="flex flex-wrap gap-2">
@@ -176,8 +176,8 @@ export default function PreferencesForm({ initial }: Props) {
                 onClick={() => toggleSeniority(level)}
                 className={`rounded-full border px-3 py-1 text-sm font-medium transition-colors ${
                   active
-                    ? "border-blue-600 bg-blue-600 text-white"
-                    : "border-gray-300 bg-white text-gray-700 hover:border-blue-400"
+                    ? "border-indigo-600 bg-indigo-600 text-white"
+                    : "border-gray-300 bg-white text-gray-700 hover:border-indigo-400"
                 }`}
               >
                 {level}
@@ -187,7 +187,7 @@ export default function PreferencesForm({ initial }: Props) {
         </div>
       </div>
 
-      <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm space-y-4">
+      <div className="rounded-lg bg-white p-6 shadow-sm ring-1 ring-black/5 space-y-4">
         <h2 className="text-base font-semibold text-gray-900">Excluded job categories</h2>
         <p className="text-sm text-gray-500">
           Jobs matching these categories will be discarded before AI ranking — no API cost.
@@ -219,7 +219,7 @@ export default function PreferencesForm({ initial }: Props) {
         <button
           type="submit"
           disabled={saving}
-          className="rounded-md bg-blue-600 px-5 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+          className="rounded-lg bg-indigo-600 px-5 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
         >
           {saving ? "Saving…" : "Save preferences"}
         </button>

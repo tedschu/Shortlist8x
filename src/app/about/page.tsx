@@ -1,13 +1,13 @@
 export default function AboutPage() {
   return (
-    <div className="max-w-2xl space-y-8">
+    <div className="max-w-2xl space-y-10">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">
-          Why we built Shortlist8x
-        </h1>
+        <h1 className="text-3xl font-bold tracking-tight text-gray-900">About Shortlist8x</h1>
+        <p className="mt-2 text-sm text-gray-500">Why we built it, and who we built it for.</p>
       </div>
 
-      <div className="space-y-5 text-gray-700 text-[15px] leading-relaxed">
+      <div className="rounded-lg bg-white p-8 shadow-sm ring-1 ring-black/5 space-y-5 text-gray-700 text-[15px] leading-relaxed">
+        <h2 className="text-xl font-semibold text-gray-900">Why we built Shortlist8x</h2>
         <p>
           Most job searches look the same: open Indeed, search &ldquo;React
           developer,&rdquo; apply to 50 listings, and wait. It feels productive.
@@ -46,17 +46,12 @@ export default function AboutPage() {
         <p>
           This site automates the &ldquo;watch closely&rdquo; part of that
           strategy. But it&apos;s really just scaffolding around a simpler idea:{" "}
-          <span style={{ fontWeight: "bold" }}>
-            jobs go to people, not resumes.
-          </span>
+          <span className="font-bold">jobs go to people, not resumes.</span>
         </p>
       </div>
 
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900">It's personal</h1>
-      </div>
-
-      <div className="space-y-5 text-gray-700 text-[15px] leading-relaxed">
+      <div className="rounded-lg bg-white p-8 shadow-sm ring-1 ring-black/5 space-y-5 text-gray-700 text-[15px] leading-relaxed">
+        <h2 className="text-xl font-semibold text-gray-900">It&apos;s personal</h2>
         <p>
           In mid-2024 I was laid off from my role in product strategy and UX
           research at Google, and decided it was a good time to rethink things.
@@ -66,34 +61,33 @@ export default function AboutPage() {
         </p>
         <p>
           My goal was always to go back into the job market, better equipped.
-          And the more I've built, the clearer it's become what I want to do:
+          And the more I&apos;ve built, the clearer it&apos;s become what I want to do:
           understand technology and businesses, and help{" "}
-          <span style={{ fontWeight: "bold" }}>
-            make products work for people.
-          </span>
+          <span className="font-bold">make products work for people.</span>
         </p>
         <p>
           This site came directly out of my own job search frustrations. AI has
           made it easy to post jobs, filter applicants, mass-apply, and
           mass-generate cover letters — which means the signal-to-noise ratio
           for everyone has gotten worse. The answer, as the data above suggests,
-          isn't to play that game harder. It's to play a different one entirely.
+          isn&apos;t to play that game harder. It&apos;s to play a different one entirely.
           And so, I hope this site can be even one small part of helping you to
           connect better with the people and companies that work for you, and
           where you can succeed.
         </p>
         <p>Thank you!</p>
-        <p>Ted (Creator of Shortlist8x)</p>
-        <p>ted@planible.co</p>
-      </div>
-
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900">How we built it</h1>
-      </div>
-
-      <div className="space-y-5 text-gray-700 text-[15px] leading-relaxed">
+        <p className="text-gray-900 font-medium">Ted (Creator of Shortlist8x)</p>
         <p>
-          I've seen, just in the past 1.5 years that I've been learning to
+          <a href="mailto:ted@planible.co" className="text-indigo-600 hover:underline">
+            ted@planible.co
+          </a>
+        </p>
+      </div>
+
+      <div className="rounded-lg bg-white p-8 shadow-sm ring-1 ring-black/5 space-y-5 text-gray-700 text-[15px] leading-relaxed">
+        <h2 className="text-xl font-semibold text-gray-900">How we built it</h2>
+        <p>
+          I&apos;ve seen, just in the past 1.5 years that I&apos;ve been learning to
           design and build software, how much AI has changed the game. I started
           off with a healthy skepticism, wanting to stay away from AI tools so
           that I could learn in the way that humans tend to actually learn,

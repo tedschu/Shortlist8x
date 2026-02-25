@@ -47,7 +47,7 @@ export default function RunNowButton() {
   }
 
   return (
-    <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
+    <div className="rounded-lg bg-white p-6 shadow-sm ring-1 ring-black/5">
       <div className="flex items-start justify-between gap-4">
         <div>
           <h2 className="text-base font-semibold text-gray-900">Run pipeline now</h2>
@@ -58,10 +58,10 @@ export default function RunNowButton() {
         <button
           onClick={handleRun}
           disabled={status === "running"}
-          className={`flex-shrink-0 rounded-md px-5 py-2.5 text-sm font-semibold text-white transition-colors disabled:opacity-50 ${
+          className={`flex-shrink-0 rounded-lg px-5 py-2.5 text-sm font-semibold text-white transition-colors disabled:opacity-50 ${
             status === "running"
               ? "bg-gray-400 cursor-not-allowed"
-              : "bg-blue-600 hover:bg-blue-700"
+              : "bg-indigo-600 hover:bg-indigo-700"
           }`}
         >
           {status === "running" ? (

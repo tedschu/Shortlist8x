@@ -50,7 +50,7 @@ export default async function DashboardPage() {
           <Link
             key={label}
             href={href}
-            className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm transition-shadow hover:shadow-md"
+            className="rounded-lg bg-white p-5 shadow-sm ring-1 ring-black/5 transition-shadow hover:shadow-md"
           >
             <p className="text-sm text-gray-500">{label}</p>
             <p className="mt-1 text-2xl font-semibold text-gray-900">{value}</p>
@@ -60,9 +60,9 @@ export default async function DashboardPage() {
 
       <PipelinePanel initialSchedule={scheduleConfig} />
 
-      <div className="rounded-lg border border-blue-200 bg-blue-50 p-6 shadow-sm">
-        <h2 className="text-base font-semibold text-blue-900">Your scoring improves over time</h2>
-        <p className="mt-1 text-sm text-blue-800">
+      <div className="rounded-lg border border-indigo-200 bg-indigo-50 p-6 shadow-sm">
+        <h2 className="text-base font-semibold text-indigo-900">Your scoring improves over time</h2>
+        <p className="mt-1 text-sm text-indigo-800">
           After each digest, visit the{" "}
           <Link href="/digests" className="font-medium underline underline-offset-2">
             digest detail page
@@ -73,33 +73,33 @@ export default async function DashboardPage() {
           </Link>{" "}
           and click <strong>Refresh insights</strong>. The AI will analyze your ratings and inject learned preferences into future scoring runs.
         </p>
-        <p className="mt-2 text-xs text-blue-700">
+        <p className="mt-2 text-xs text-indigo-700">
           Recommended cadence: rate after every digest, refresh insights once a week or whenever you notice scoring drift.
         </p>
       </div>
 
-      <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
+      <div className="rounded-lg bg-white p-6 shadow-sm ring-1 ring-black/5">
         <h2 className="text-base font-semibold text-gray-900">Quick start</h2>
         <ol className="mt-3 space-y-2 text-sm text-gray-600">
           <li>
             1.{" "}
-            <Link href="/companies" className="text-blue-600 hover:underline">
+            <Link href="/companies" className="text-indigo-600 hover:underline">
               Add your target companies
             </Link>
           </li>
           <li>
             2.{" "}
-            <Link href="/preferences" className="text-blue-600 hover:underline">
+            <Link href="/preferences" className="text-indigo-600 hover:underline">
               Set your job preferences
             </Link>
           </li>
           <li>
             3.{" "}
-            <Link href="/resumes" className="text-blue-600 hover:underline">
+            <Link href="/resumes" className="text-indigo-600 hover:underline">
               Upload your resume(s)
             </Link>
           </li>
-          <li>4. Click "Run Now" above and check your email for the digest</li>
+          <li>4. Click &ldquo;Run Now&rdquo; above and check your email for the digest</li>
         </ol>
       </div>
     </div>

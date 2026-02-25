@@ -65,7 +65,7 @@ export default function ResumeUpload({ onUploaded }: Props) {
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="e.g. Software Engineer Resume"
-          className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+          className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
         />
       </div>
 
@@ -79,7 +79,7 @@ export default function ResumeUpload({ onUploaded }: Props) {
           accept=".pdf"
           required
           onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-          className="mt-1 block w-full text-sm text-gray-500 file:mr-4 file:rounded-md file:border-0 file:bg-blue-50 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-blue-700 hover:file:bg-blue-100"
+          className="mt-1 block w-full text-sm text-gray-500 file:mr-4 file:rounded-md file:border-0 file:bg-indigo-50 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-indigo-700 hover:file:bg-indigo-100"
         />
         <p className="mt-1 text-xs text-gray-400">
           Text-based PDFs only (not scanned images). Text is extracted and stored for AI ranking.
@@ -91,7 +91,7 @@ export default function ResumeUpload({ onUploaded }: Props) {
       <button
         type="submit"
         disabled={uploading || !file || !name.trim()}
-        className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+        className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
       >
         {uploading ? "Uploading…" : "Upload resume"}
       </button>

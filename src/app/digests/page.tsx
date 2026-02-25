@@ -28,7 +28,7 @@ export default async function DigestsPage() {
           {/* ── Mobile card list ── */}
           <div className="sm:hidden space-y-3">
             {digests.map((digest) => (
-              <div key={digest.id} className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm space-y-2">
+              <div key={digest.id} className="rounded-lg bg-white p-4 shadow-sm ring-1 ring-black/5 space-y-2">
                 <div className="flex items-start justify-between gap-2">
                   <p className="font-medium text-gray-900 text-sm">
                     {new Date(digest.ranAt).toLocaleDateString("en-US", {
@@ -48,7 +48,7 @@ export default async function DigestsPage() {
                   <span><span className="font-medium text-gray-700">{digest.totalScored}</span> scored</span>
                   <span>{digest.emailSentAt ? <span className="text-green-600">email sent</span> : <span className="text-gray-400">no email</span>}</span>
                 </div>
-                <Link href={`/digests/${digest.id}`} className="text-xs text-blue-600 hover:underline">
+                <Link href={`/digests/${digest.id}`} className="text-xs text-indigo-600 hover:underline">
                   View digest →
                 </Link>
               </div>
@@ -56,7 +56,7 @@ export default async function DigestsPage() {
           </div>
 
           {/* ── Desktop table ── */}
-          <div className="hidden sm:block overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
+          <div className="hidden sm:block overflow-hidden rounded-lg bg-white shadow-sm ring-1 ring-black/5">
             <table className="min-w-full divide-y divide-gray-200 text-sm">
               <thead className="bg-gray-50">
                 <tr>
@@ -96,7 +96,7 @@ export default async function DigestsPage() {
                       )}
                     </td>
                     <td className="px-4 py-3">
-                      <Link href={`/digests/${digest.id}`} className="text-blue-600 hover:underline text-xs">
+                      <Link href={`/digests/${digest.id}`} className="text-indigo-600 hover:underline text-xs">
                         View →
                       </Link>
                     </td>

@@ -75,7 +75,7 @@ export default async function DigestDetailPage({ params }: Params) {
           { label: "AI-scored", value: digest.totalScored },
           { label: "Emailed", value: qualified.length },
         ].map(({ label, value }) => (
-          <div key={label} className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
+          <div key={label} className="rounded-lg bg-white p-4 shadow-sm ring-1 ring-black/5">
             <p className="text-xs text-gray-500">{label}</p>
             <p className="mt-0.5 text-xl font-semibold text-gray-900">{value}</p>
           </div>
@@ -83,7 +83,7 @@ export default async function DigestDetailPage({ params }: Params) {
       </div>
 
       {companyStats.length > 0 && (
-        <details className="rounded-lg border border-gray-200 bg-white shadow-sm">
+        <details className="rounded-lg bg-white shadow-sm ring-1 ring-black/5">
           <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-gray-600 hover:bg-gray-50">
             Company breakdown ({companyStats.length} tracked)
           </summary>
@@ -106,7 +106,7 @@ export default async function DigestDetailPage({ params }: Params) {
         </details>
       )}
 
-      <div className="rounded-md border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-800">
+      <div className="rounded-md border border-indigo-100 bg-indigo-50 px-4 py-3 text-sm text-indigo-800">
         Rate each listing below — your feedback trains the AI to score future digests more accurately.
         Insights are visible in{" "}
         <Link href="/preferences" className="font-medium underline underline-offset-2">
@@ -130,14 +130,14 @@ export default async function DigestDetailPage({ params }: Params) {
             {qualified.map((dj) => (
               <div
                 key={dj.id}
-                className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm"
+                className="rounded-lg bg-white p-4 shadow-sm ring-1 ring-black/5"
               >
                 <div className="flex items-baseline gap-3">
                   <span
                     className={`rounded-full px-2 py-0.5 text-xs font-bold ${
                       dj.relevanceScore >= 8
                         ? "bg-green-100 text-green-700"
-                        : "bg-blue-100 text-blue-700"
+                        : "bg-indigo-100 text-indigo-700"
                     }`}
                   >
                     {dj.relevanceScore}/10
@@ -159,7 +159,7 @@ export default async function DigestDetailPage({ params }: Params) {
                     href={dj.job.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-xs text-blue-600 hover:underline"
+                    className="text-xs text-indigo-600 hover:underline"
                   >
                     View job →
                   </a>
@@ -182,7 +182,7 @@ export default async function DigestDetailPage({ params }: Params) {
       )}
 
       {unqualified.length > 0 && (
-        <details className="rounded-lg border border-gray-200 bg-white shadow-sm">
+        <details className="rounded-lg bg-white shadow-sm ring-1 ring-black/5">
           <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-gray-600 hover:bg-gray-50">
             Below threshold — not emailed ({unqualified.length} jobs, score &lt; {MIN_RELEVANCE_SCORE})
           </summary>
@@ -200,7 +200,7 @@ export default async function DigestDetailPage({ params }: Params) {
                     href={dj.job.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-xs text-blue-500 hover:underline"
+                    className="text-xs text-indigo-500 hover:underline"
                   >
                     View →
                   </a>

@@ -29,7 +29,7 @@ export default function CompanyFilter({
       <select
         value={selectedCompanyId ?? ""}
         onChange={handleChange}
-        className="rounded-md border border-gray-300 px-3 py-1.5 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+        className="rounded-md border border-gray-300 px-3 py-1.5 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
       >
         <option value="">All companies</option>
         {companies.map((c) => (

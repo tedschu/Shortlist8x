@@ -44,7 +44,7 @@ function ScoreBadge({ score }: { score: number | null }) {
         score >= 8
           ? "bg-green-100 text-green-700"
           : score >= 6
-          ? "bg-blue-100 text-blue-700"
+          ? "bg-indigo-100 text-indigo-700"
           : "bg-gray-100 text-gray-500"
       }`}
     >
@@ -72,7 +72,7 @@ export default function JobsTable({ jobs }: { jobs: Job[] }) {
           const isExpanded = expanded.has(job.id);
           const dj = job.digestJobs[0];
           return (
-            <div key={job.id} className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm space-y-2">
+            <div key={job.id} className="rounded-lg bg-white p-4 shadow-sm ring-1 ring-black/5 space-y-2">
               <div className="flex items-start gap-2">
                 <ScoreBadge score={job.relevanceScore} />
                 <div className="flex-1 min-w-0">
@@ -105,7 +105,7 @@ export default function JobsTable({ jobs }: { jobs: Job[] }) {
                     href={job.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-xs text-blue-600 hover:underline whitespace-nowrap"
+                    className="text-xs text-indigo-600 hover:underline whitespace-nowrap"
                   >
                     View job →
                   </a>
@@ -135,7 +135,7 @@ export default function JobsTable({ jobs }: { jobs: Job[] }) {
       </div>
 
       {/* ── Desktop table (xl+ only, scrolls horizontally if needed) ── */}
-      <div className="hidden xl:block overflow-x-auto rounded-lg border border-gray-200 shadow-sm">
+      <div className="hidden xl:block overflow-x-auto rounded-lg shadow-sm ring-1 ring-black/5">
         <table className="min-w-full divide-y divide-gray-200 text-sm bg-white">
           <thead className="bg-gray-50">
             <tr>
@@ -200,7 +200,7 @@ export default function JobsTable({ jobs }: { jobs: Job[] }) {
                         href={job.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-blue-600 hover:underline text-xs whitespace-nowrap"
+                        className="text-indigo-600 hover:underline text-xs whitespace-nowrap"
                       >
                         View →
                       </a>

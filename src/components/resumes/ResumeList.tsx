@@ -35,12 +35,12 @@ export default function ResumeList({ initialResumes }: Props) {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
+      <div className="rounded-lg bg-white ring-1 ring-black/5 p-6 shadow-sm">
         <h2 className="mb-4 text-base font-semibold text-gray-900">Upload a resume</h2>
         <ResumeUpload onUploaded={handleUploaded} />
       </div>
 
-      <div className="rounded-lg border border-gray-200 bg-white shadow-sm overflow-hidden">
+      <div className="rounded-lg bg-white ring-1 ring-black/5 shadow-sm overflow-hidden">
         <div className="px-4 py-3 border-b border-gray-100 bg-gray-50">
           <h2 className="text-base font-semibold text-gray-900">
             Uploaded resumes{" "}

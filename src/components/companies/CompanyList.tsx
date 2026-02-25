@@ -49,7 +49,7 @@ export default function CompanyList({ initialCompanies }: Props) {
           <p className="text-sm text-gray-500">No companies yet.</p>
           <button
             onClick={() => setShowForm(true)}
-            className="mt-3 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+            className="mt-3 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
           >
             Add your first company
           </button>
@@ -59,7 +59,7 @@ export default function CompanyList({ initialCompanies }: Props) {
           {/* ── Mobile card list ── */}
           <div className="sm:hidden space-y-3">
             {companies.map((company) => (
-              <div key={company.id} className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
+              <div key={company.id} className="rounded-lg bg-white ring-1 ring-black/5 p-4 shadow-sm">
                 {editing?.id === company.id ? (
                   <CompanyForm
                     initial={editing}
@@ -85,7 +85,7 @@ export default function CompanyList({ initialCompanies }: Props) {
                       </span>
                     </div>
                     <div className="flex gap-3 pt-1">
-                      <button onClick={() => setEditing(company)} className="text-sm text-blue-600 hover:underline">
+                      <button onClick={() => setEditing(company)} className="text-sm text-indigo-600 hover:underline">
                         Edit
                       </button>
                       <button
@@ -103,7 +103,7 @@ export default function CompanyList({ initialCompanies }: Props) {
           </div>
 
           {/* ── Desktop table ── */}
-          <div className="hidden sm:block overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
+          <div className="hidden sm:block overflow-hidden rounded-lg bg-white ring-1 ring-black/5 shadow-sm">
             <table className="min-w-full divide-y divide-gray-200 text-sm">
               <thead className="bg-gray-50">
                 <tr>
@@ -142,7 +142,7 @@ export default function CompanyList({ initialCompanies }: Props) {
                           </span>
                         </td>
                         <td className="px-4 py-3 text-right">
-                          <button onClick={() => setEditing(company)} className="mr-3 text-blue-600 hover:underline">
+                          <button onClick={() => setEditing(company)} className="mr-3 text-indigo-600 hover:underline">
                             Edit
                           </button>
                           <button
@@ -162,14 +162,14 @@ export default function CompanyList({ initialCompanies }: Props) {
           </div>
 
           {showForm ? (
-            <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
+            <div className="rounded-lg bg-white ring-1 ring-black/5 p-6 shadow-sm">
               <h2 className="mb-4 text-base font-semibold text-gray-900">Add company</h2>
               <CompanyForm onSuccess={handleCreated} onCancel={() => setShowForm(false)} />
             </div>
           ) : (
             <button
               onClick={() => setShowForm(true)}
-              className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
             >
               + Add company
             </button>

@@ -165,6 +165,14 @@ export async function runPipeline(userId: string, userEmail: string): Promise<Pi
 
     await prisma.digest.update({ where: { id: digest.id }, data: { totalFiltered } });
 
+    // Pick up any previously-unscored jobs (e.g. from a prior run where the scorer failed)
+    const unstored = await prisma.job.findMany({
+      where: { company: { userId }, isPrefiltered: false, relevanceScore: null, id: { notIn: newJobIds } },
+      include: { company: true },
+      take: 200,
+    });
+    jobsToScore.push(...unstored);
+
     // ── Step 5: Score with Claude ──────────────────────────────────────────
     const { scored, scorerErrors } = await scoreJobs(jobsToScore, resumes, prefs, prefs.learnedInsights);
 

@@ -109,7 +109,7 @@ export default function PipelinePanel({
   }
 
   return (
-    <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
+    <div className="rounded-lg bg-white p-6 shadow-sm ring-1 ring-black/5">
       {/* Header + tabs */}
       <div className="flex items-center justify-between gap-4 mb-5">
         <h2 className="text-base font-semibold text-gray-900">Pipeline</h2>
@@ -118,7 +118,7 @@ export default function PipelinePanel({
             onClick={() => setView("run")}
             className={`px-4 py-1.5 font-medium transition-colors ${
               view === "run"
-                ? "bg-gray-900 text-white"
+                ? "bg-indigo-600 text-white"
                 : "text-gray-600 hover:bg-gray-50"
             }`}
           >
@@ -128,7 +128,7 @@ export default function PipelinePanel({
             onClick={() => setView("schedule")}
             className={`px-4 py-1.5 font-medium transition-colors border-l border-gray-200 ${
               view === "schedule"
-                ? "bg-gray-900 text-white"
+                ? "bg-indigo-600 text-white"
                 : "text-gray-600 hover:bg-gray-50"
             }`}
           >
@@ -146,10 +146,10 @@ export default function PipelinePanel({
           <button
             onClick={handleRun}
             disabled={runStatus === "running"}
-            className={`rounded-md px-5 py-2.5 text-sm font-semibold text-white transition-colors disabled:opacity-50 ${
+            className={`rounded-lg px-5 py-2.5 text-sm font-semibold text-white transition-colors disabled:opacity-50 ${
               runStatus === "running"
                 ? "bg-gray-400 cursor-not-allowed"
-                : "bg-blue-600 hover:bg-blue-700"
+                : "bg-indigo-600 hover:bg-indigo-700"
             }`}
           >
             {runStatus === "running" ? (
@@ -215,20 +215,15 @@ export default function PipelinePanel({
         <div>
           {!editing ? (
             <div className="flex items-start justify-between gap-4">
-              <div>
-                <p className="text-sm font-medium text-gray-800">
-                  {scheduleDescription(schedule)}
-                </p>
-                <p className="text-xs text-gray-400 mt-1">
-                  Runs automatically while the Next.js server is running.
-                </p>
-              </div>
+              <p className="text-sm font-medium text-gray-800">
+                {scheduleDescription(schedule)}
+              </p>
               <button
                 onClick={() => {
                   setDraft(schedule);
                   setEditing(true);
                 }}
-                className="shrink-0 text-sm text-blue-600 hover:underline"
+                className="shrink-0 text-sm text-indigo-600 hover:underline"
               >
                 Edit
               </button>
@@ -243,7 +238,7 @@ export default function PipelinePanel({
                   onChange={(e) =>
                     setDraft((d) => ({ ...d, enabled: e.target.checked }))
                   }
-                  className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                  className="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
                 />
                 <span className="text-sm text-gray-700">Enable automatic scheduling</span>
               </label>
@@ -262,7 +257,7 @@ export default function PipelinePanel({
                           cadence: e.target.value as ScheduleCadence,
                         }))
                       }
-                      className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                     >
                       <option value="daily_weekdays">Weekdays only (Mon–Fri)</option>
                       <option value="daily">Every day</option>
@@ -272,14 +267,14 @@ export default function PipelinePanel({
 
                   <div>
                     <label className="block text-xs font-medium text-gray-500 mb-1">
-                      Time (your server&apos;s local time)
+                      Time (UTC)
                     </label>
                     <select
                       value={draft.hour}
                       onChange={(e) =>
                         setDraft((d) => ({ ...d, hour: Number(e.target.value) }))
                       }
-                      className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                     >
                       {HOURS.map((h) => (
                         <option key={h} value={h}>
@@ -299,7 +294,7 @@ export default function PipelinePanel({
                 <button
                   onClick={handleSaveSchedule}
                   disabled={saving}
-                  className="rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+                  className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
                 >
                   {saving ? "Saving…" : "Save"}
                 </button>
