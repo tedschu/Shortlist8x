@@ -138,7 +138,9 @@ When selecting, prefer titles that match target roles, seniority, and keywords. 
       }],
     });
 
-    const text = response.content[0].type === "text" ? response.content[0].text : "";
+    const raw = response.content[0].type === "text" ? response.content[0].text : "";
+    // Strip markdown code fences that the model sometimes wraps around JSON
+    const text = raw.replace(/^```(?:json)?\s*/i, "").replace(/\s*```\s*$/i, "").trim();
     const parsed = JSON.parse(text);
 
     if (parsed.quality === "good" && Array.isArray(parsed.selected)) {
@@ -168,7 +170,13 @@ async function scrapeWithPlaywright(careersUrl: string, prefs?: ParsedPreference
     return [];
   }
 
-  const browser = await chromium.launch({ headless: true });
+  let browser: import("playwright").Browser;
+  try {
+    browser = await chromium.launch({ headless: true });
+  } catch (err) {
+    console.warn("[manual] Playwright browser launch failed (binary missing? run `npx playwright install chromium`):", err);
+    return [];
+  }
   try {
     const page = await browser.newPage();
     await page.setExtraHTTPHeaders({ "User-Agent": "Mozilla/5.0 (compatible; JobTracker/1.0)" });

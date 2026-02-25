@@ -122,7 +122,7 @@ export async function scoreJobs(
     try {
       const response = await client.chat.completions.create({
         model: SCORER_MODEL,
-        max_tokens: 4096,
+        max_tokens: 8192,
         temperature: 0,
         messages: [
           { role: "system", content: systemPrompt },
@@ -137,10 +137,13 @@ export async function scoreJobs(
       continue;
     }
 
+    // Strip markdown code fences the model may wrap around the JSON
+    const cleanContent = content.replace(/^```(?:json)?\s*/i, "").replace(/\s*```\s*$/i, "").trim();
+
     // json_object mode wraps the array — unwrap if needed
     let parsed: ScoreItem[];
     try {
-      const raw = JSON.parse(content);
+      const raw = JSON.parse(cleanContent);
       parsed = Array.isArray(raw) ? raw : (raw.jobs ?? raw.results ?? Object.values(raw)[0]);
       if (!Array.isArray(parsed)) throw new Error("Unexpected response shape");
     } catch {

@@ -46,8 +46,30 @@ export default function CompanyForm({ initial, onSuccess, onCancel }: Props) {
   const [detecting, setDetecting] = useState(false);
   const [detectError, setDetectError] = useState<string | null>(null);
 
+  const [tested, setTested] = useState<{ ok: boolean; jobCount?: number; error?: string } | null>(null);
+  const [testing, setTesting] = useState(false);
+
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+
+  async function testSlug() {
+    if (!detected || detected.atsType === "manual") return;
+    setTesting(true);
+    setTested(null);
+    try {
+      const res = await fetch("/api/companies/test-slug", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ atsType: detected.atsType, slug: detected.slug }),
+      });
+      const data = await res.json();
+      setTested(data);
+    } catch {
+      setTested({ ok: false, error: "Network error" });
+    } finally {
+      setTesting(false);
+    }
+  }
 
   async function detectAts(url: string) {
     const trimmed = url.trim();
@@ -55,6 +77,7 @@ export default function CompanyForm({ initial, onSuccess, onCancel }: Props) {
     setDetecting(true);
     setDetected(null);
     setDetectError(null);
+    setTested(null);
     try {
       const res = await fetch("/api/companies/detect", {
         method: "POST",
@@ -162,18 +185,38 @@ export default function CompanyForm({ initial, onSuccess, onCancel }: Props) {
         </div>
 
         {detected && !detected.warning && (
-          <p className="mt-1.5 flex items-center gap-1.5 text-xs text-green-700">
-            <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-green-100">
-              ✓
-            </span>
-            <span>
-              <strong>
-                {ATS_LABELS[detected.atsType] ?? detected.atsType}
-              </strong>
-              {" · "}
-              <span className="font-mono">{detected.slug}</span>
-            </span>
-          </p>
+          <div className="mt-1.5 flex flex-wrap items-center gap-2">
+            <p className="flex items-center gap-1.5 text-xs text-green-700">
+              <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-green-100">
+                ✓
+              </span>
+              <span>
+                <strong>
+                  {ATS_LABELS[detected.atsType] ?? detected.atsType}
+                </strong>
+                {" · "}
+                <span className="font-mono">{detected.slug}</span>
+              </span>
+            </p>
+            <button
+              type="button"
+              onClick={testSlug}
+              disabled={testing}
+              className="rounded border border-gray-300 px-2 py-0.5 text-xs font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-40"
+            >
+              {testing ? "Testing…" : "Test"}
+            </button>
+            {tested && tested.ok && (
+              <span className="text-xs text-green-700">
+                ✓ Found {tested.jobCount} job{tested.jobCount === 1 ? "" : "s"}
+              </span>
+            )}
+            {tested && !tested.ok && (
+              <span className="text-xs text-red-600">
+                ✗ {tested.error ?? "No jobs found — check slug"}
+              </span>
+            )}
+          </div>
         )}
         {detected?.warning && (
           <p className="mt-1.5 text-xs text-amber-700">⚠ {detected.warning}</p>
