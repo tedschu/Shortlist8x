@@ -6,7 +6,11 @@ import { scrapeManual } from "./manual";
 
 export type { RawJob };
 
-export async function scrapeCompany(atsType: string, slug: string, prefs?: ParsedPreferences): Promise<RawJob[]> {
+export async function scrapeCompany(
+  atsType: string,
+  slug: string,
+  prefs?: ParsedPreferences,
+): Promise<RawJob[]> {
   switch (atsType) {
     case "greenhouse":
       return scrapeGreenhouse(slug);
@@ -17,7 +21,9 @@ export async function scrapeCompany(atsType: string, slug: string, prefs?: Parse
     case "manual":
       return scrapeManual(slug, prefs);
     default:
-      console.warn(`[JobTracker] Unknown ATS type "${atsType}" for slug "${slug}". Skipping.`);
+      console.warn(
+        `[Shortlist8x] Unknown ATS type "${atsType}" for slug "${slug}". Skipping.`,
+      );
       return [];
   }
 }

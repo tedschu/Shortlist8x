@@ -78,7 +78,7 @@ function buildHtml(jobs: ScoredJob[], stats: EmailStats): string {
           padding: 3px 10px;
         ">LinkedIn connections &rarr;</a>
       </td>
-    </tr>`
+    </tr>`,
     )
     .join("");
 
@@ -121,23 +121,28 @@ function buildHtml(jobs: ScoredJob[], stats: EmailStats): string {
       </div>
 
       <!-- Jobs -->
-      ${qualifying.length === 0
-        ? `<div style="padding: 40px; text-align: center; color: #9ca3af; font-size: 14px;">No new jobs matched your criteria today.</div>`
-        : `<table style="width: 100%; border-collapse: collapse;">${jobRows}</table>`
+      ${
+        qualifying.length === 0
+          ? `<div style="padding: 40px; text-align: center; color: #9ca3af; font-size: 14px;">No new jobs matched your criteria today.</div>`
+          : `<table style="width: 100%; border-collapse: collapse;">${jobRows}</table>`
       }
 
       <!-- Company breakdown -->
-      ${stats.companyStats.length > 0 ? `
+      ${
+        stats.companyStats.length > 0
+          ? `
       <div style="padding: 12px 20px; border-top: 1px solid #e5e7eb; background: #fafafa;">
         <p style="margin: 0 0 8px; font-size: 12px; font-weight: 600; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.05em;">Company breakdown</p>
         <table style="width: 100%; border-collapse: collapse;">
           ${companyRows}
         </table>
-      </div>` : ""}
+      </div>`
+          : ""
+      }
 
       <!-- Footer -->
       <div style="padding: 16px 20px; background: #f9fafb; border-top: 1px solid #e5e7eb; font-size: 12px; color: #9ca3af; text-align: center;">
-        Sent by JobTracker &bull; Minimum score threshold: ${MIN_RELEVANCE_SCORE}/10
+        Sent by Shortlist8x &bull; Minimum score threshold: ${MIN_RELEVANCE_SCORE}/10
       </div>
     </div>
   </div>
@@ -148,15 +153,21 @@ function buildHtml(jobs: ScoredJob[], stats: EmailStats): string {
 export async function sendDigestEmail(
   jobs: ScoredJob[],
   stats: EmailStats,
-  toEmail: string
+  toEmail: string,
 ): Promise<void> {
   const from = process.env.RESEND_FROM_EMAIL ?? "onboarding@resend.dev";
   const to = toEmail;
 
-  const qualifying = jobs.filter((j) => (j.relevanceScore ?? 0) >= MIN_RELEVANCE_SCORE);
+  const qualifying = jobs.filter(
+    (j) => (j.relevanceScore ?? 0) >= MIN_RELEVANCE_SCORE,
+  );
 
-  const date = new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-  const subject = `JobTracker Digest — ${qualifying.length} match${qualifying.length !== 1 ? "es" : ""} — ${date}`;
+  const date = new Date().toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+  const subject = `Shortlist8x Digest — ${qualifying.length} match${qualifying.length !== 1 ? "es" : ""} — ${date}`;
 
   await resend.emails.send({
     from,

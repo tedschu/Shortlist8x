@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "JobTracker",
+  title: "Shortlist8x",
   description: "Daily job digest from your target companies",
 };
 

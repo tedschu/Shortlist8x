@@ -29,7 +29,7 @@ export default function Nav() {
       <div className="mx-auto max-w-6xl px-4">
         {/* Top bar */}
         <div className="flex h-14 items-center justify-between">
-          <span className="font-semibold text-gray-900">JobTracker</span>
+          <span className="font-semibold text-gray-900">Shortlist8x</span>
 
           {/* Desktop links */}
           <div className="hidden sm:flex items-center gap-1">
@@ -48,7 +48,9 @@ export default function Nav() {
             ))}
             {session && (
               <>
-                <span className="ml-2 text-xs text-gray-400">{session.user?.name ?? session.user?.email}</span>
+                <span className="ml-2 text-xs text-gray-400">
+                  {session.user?.name ?? session.user?.email}
+                </span>
                 <button
                   onClick={() => signOut({ callbackUrl: "/login" })}
                   className="ml-1 rounded-md px-3 py-1.5 text-sm font-medium text-gray-500 hover:bg-gray-50 hover:text-gray-900 transition-colors"
@@ -67,11 +69,19 @@ export default function Nav() {
           >
             {open ? (
               <svg className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+                <path
+                  fillRule="evenodd"
+                  d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
+                  clipRule="evenodd"
+                />
               </svg>
             ) : (
               <svg className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                <path fillRule="evenodd" d="M3 5a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 10a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 15a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z" clipRule="evenodd" />
+                <path
+                  fillRule="evenodd"
+                  d="M3 5a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 10a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 15a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z"
+                  clipRule="evenodd"
+                />
               </svg>
             )}
           </button>

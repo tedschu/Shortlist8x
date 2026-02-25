@@ -3,7 +3,7 @@ export default function AboutPage() {
     <div className="max-w-2xl space-y-8">
       <div>
         <h1 className="text-2xl font-bold text-gray-900">
-          Why we built JobTracker
+          Why we built Shortlist8x
         </h1>
       </div>
 
@@ -83,7 +83,7 @@ export default function AboutPage() {
           where you can succeed.
         </p>
         <p>Thank you!</p>
-        <p>Ted (Creator of JobTracker)</p>
+        <p>Ted (Creator of Shortlist8x)</p>
         <p>ted@planible.co</p>
       </div>
 
