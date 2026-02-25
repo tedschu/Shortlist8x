@@ -1,0 +1,181 @@
+"use client";
+
+import { useState } from "react";
+import CompanyForm from "./CompanyForm";
+import type { Company } from "@/types";
+
+const ATS_LABELS: Record<string, string> = {
+  greenhouse: "Greenhouse",
+  lever: "Lever",
+  ashby: "Ashby",
+  manual: "Manual",
+};
+
+interface Props {
+  initialCompanies: Company[];
+}
+
+export default function CompanyList({ initialCompanies }: Props) {
+  const [companies, setCompanies] = useState<Company[]>(initialCompanies);
+  const [showForm, setShowForm] = useState(false);
+  const [editing, setEditing] = useState<Company | null>(null);
+  const [deleting, setDeleting] = useState<number | null>(null);
+
+  function handleCreated(company: Company) {
+    setCompanies((prev) => [...prev, company].sort((a, b) => a.name.localeCompare(b.name)));
+    setShowForm(false);
+  }
+
+  function handleUpdated(company: Company) {
+    setCompanies((prev) => prev.map((c) => (c.id === company.id ? company : c)));
+    setEditing(null);
+  }
+
+  async function handleDelete(id: number) {
+    if (!confirm("Delete this company and all its scraped jobs?")) return;
+    setDeleting(id);
+    try {
+      await fetch(`/api/companies/${id}`, { method: "DELETE" });
+      setCompanies((prev) => prev.filter((c) => c.id !== id));
+    } finally {
+      setDeleting(null);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      {companies.length === 0 && !showForm ? (
+        <div className="rounded-lg border border-dashed border-gray-300 bg-white p-10 text-center">
+          <p className="text-sm text-gray-500">No companies yet.</p>
+          <button
+            onClick={() => setShowForm(true)}
+            className="mt-3 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+          >
+            Add your first company
+          </button>
+        </div>
+      ) : (
+        <>
+          {/* ── Mobile card list ── */}
+          <div className="sm:hidden space-y-3">
+            {companies.map((company) => (
+              <div key={company.id} className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
+                {editing?.id === company.id ? (
+                  <CompanyForm
+                    initial={editing}
+                    onSuccess={handleUpdated}
+                    onCancel={() => setEditing(null)}
+                  />
+                ) : (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-medium text-gray-900">{company.name}</span>
+                      <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${
+                        company.isActive ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-500"
+                      }`}>
+                        {company.isActive ? "Active" : "Paused"}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2 text-xs text-gray-500">
+                      <span className="rounded bg-gray-100 px-1.5 py-0.5 font-medium text-gray-600">
+                        {ATS_LABELS[company.atsType]}
+                      </span>
+                      <span className="font-mono truncate text-gray-400" title={company.slug}>
+                        {company.slug}
+                      </span>
+                    </div>
+                    <div className="flex gap-3 pt-1">
+                      <button onClick={() => setEditing(company)} className="text-sm text-blue-600 hover:underline">
+                        Edit
+                      </button>
+                      <button
+                        onClick={() => handleDelete(company.id)}
+                        disabled={deleting === company.id}
+                        className="text-sm text-red-500 hover:underline disabled:opacity-50"
+                      >
+                        {deleting === company.id ? "Deleting…" : "Delete"}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+
+          {/* ── Desktop table ── */}
+          <div className="hidden sm:block overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
+            <table className="min-w-full divide-y divide-gray-200 text-sm">
+              <thead className="bg-gray-50">
+                <tr>
+                  <th className="px-4 py-3 text-left font-medium text-gray-500">Company</th>
+                  <th className="px-4 py-3 text-left font-medium text-gray-500">ATS</th>
+                  <th className="px-4 py-3 text-left font-medium text-gray-500">Slug</th>
+                  <th className="px-4 py-3 text-left font-medium text-gray-500">Status</th>
+                  <th className="px-4 py-3" />
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {companies.map((company) => (
+                  <tr key={company.id}>
+                    {editing?.id === company.id ? (
+                      <td colSpan={5} className="px-4 py-4">
+                        <CompanyForm
+                          initial={editing}
+                          onSuccess={handleUpdated}
+                          onCancel={() => setEditing(null)}
+                        />
+                      </td>
+                    ) : (
+                      <>
+                        <td className="px-4 py-3 font-medium text-gray-900">{company.name}</td>
+                        <td className="px-4 py-3 text-gray-600">{ATS_LABELS[company.atsType]}</td>
+                        <td className="max-w-xs px-4 py-3">
+                          <span className="block truncate font-mono text-gray-500 text-xs" title={company.slug}>
+                            {company.slug}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3">
+                          <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${
+                            company.isActive ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-500"
+                          }`}>
+                            {company.isActive ? "Active" : "Paused"}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <button onClick={() => setEditing(company)} className="mr-3 text-blue-600 hover:underline">
+                            Edit
+                          </button>
+                          <button
+                            onClick={() => handleDelete(company.id)}
+                            disabled={deleting === company.id}
+                            className="text-red-500 hover:underline disabled:opacity-50"
+                          >
+                            {deleting === company.id ? "Deleting…" : "Delete"}
+                          </button>
+                        </td>
+                      </>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {showForm ? (
+            <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
+              <h2 className="mb-4 text-base font-semibold text-gray-900">Add company</h2>
+              <CompanyForm onSuccess={handleCreated} onCancel={() => setShowForm(false)} />
+            </div>
+          ) : (
+            <button
+              onClick={() => setShowForm(true)}
+              className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+            >
+              + Add company
+            </button>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
