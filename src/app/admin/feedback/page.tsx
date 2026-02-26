@@ -3,6 +3,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
 import Link from "next/link";
+import DeleteButton from "./DeleteButton";
 
 const TYPE_LABELS: Record<string, string> = {
   bug: "Bug",
@@ -128,9 +129,12 @@ export default async function AdminFeedbackPage({ searchParams }: Props) {
                     })}
                   </span>
                 </div>
-                <span className="text-xs text-gray-400">
-                  {fb.user?.email ?? fb.contact ?? "Anonymous"}
-                </span>
+                <div className="flex items-center gap-3">
+                  <span className="text-xs text-gray-400">
+                    {fb.user?.email ?? fb.contact ?? "Anonymous"}
+                  </span>
+                  <DeleteButton id={fb.id} />
+                </div>
               </div>
               <p className="text-sm text-gray-800 whitespace-pre-wrap">{fb.message}</p>
             </div>
