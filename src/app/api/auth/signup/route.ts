@@ -38,10 +38,11 @@ export async function POST(req: Request) {
       },
     });
 
-    // Fire-and-forget — don't fail signup if email delivery errors
-    sendVerificationEmail(email, token).catch((err) =>
-      console.error("[signup] Failed to send verification email:", err)
-    );
+    try {
+      await sendVerificationEmail(email, token);
+    } catch (err) {
+      console.error("[signup] Failed to send verification email:", err);
+    }
 
     return NextResponse.json({ ok: true }, { status: 201 });
   } catch (err) {

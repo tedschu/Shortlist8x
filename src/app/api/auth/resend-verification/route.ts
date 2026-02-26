@@ -26,9 +26,11 @@ export async function POST(req: Request) {
       data: { emailVerificationToken: token, emailVerificationExpiry: expiry },
     });
 
-    sendVerificationEmail(email, token).catch((err) =>
-      console.error("[resend-verification] Failed to send email:", err)
-    );
+    try {
+      await sendVerificationEmail(email, token);
+    } catch (err) {
+      console.error("[resend-verification] Failed to send email:", err);
+    }
 
     return NextResponse.json({ ok: true });
   } catch (err) {
