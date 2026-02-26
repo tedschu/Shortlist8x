@@ -16,7 +16,7 @@ export default async function DigestsPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-gray-900">Digests</h1>
-        <p className="mt-1 text-sm text-gray-500">History of all pipeline runs.</p>
+        <p className="mt-1 text-sm text-gray-500">History of all your job digests.</p>
       </div>
 
       {digests.length === 0 ? (
@@ -27,6 +27,11 @@ export default async function DigestsPage() {
         <>
           {/* ── Mobile card list ── */}
           <div className="sm:hidden space-y-3">
+          <div className="rounded-md bg-gray-50 px-4 py-3 text-xs text-gray-500 space-y-1 ring-1 ring-black/5">
+            <p><span className="font-medium text-gray-700">Scraped</span> — total listings found across your companies</p>
+            <p><span className="font-medium text-gray-700">Filtered</span> — new listings auto-excluded before scoring (wrong location, role type, etc.)</p>
+            <p><span className="font-medium text-gray-700">Scored</span> — new listings sent to AI for relevance ranking</p>
+          </div>
             {digests.map((digest) => (
               <div key={digest.id} className="rounded-lg bg-white p-4 shadow-sm ring-1 ring-black/5 space-y-2">
                 <div className="flex items-start justify-between gap-2">
@@ -61,9 +66,18 @@ export default async function DigestsPage() {
               <thead className="bg-gray-50">
                 <tr>
                   <th className="px-4 py-3 text-left font-medium text-gray-500">Date</th>
-                  <th className="px-4 py-3 text-left font-medium text-gray-500">Scraped</th>
-                  <th className="px-4 py-3 text-left font-medium text-gray-500">Filtered</th>
-                  <th className="px-4 py-3 text-left font-medium text-gray-500">Scored</th>
+                  <th className="px-4 py-3 text-left font-medium text-gray-500">
+                    Scraped
+                    <span className="block font-normal text-xs text-gray-400 mt-0.5">total listings found</span>
+                  </th>
+                  <th className="px-4 py-3 text-left font-medium text-gray-500">
+                    Filtered
+                    <span className="block font-normal text-xs text-gray-400 mt-0.5">auto-excluded before scoring</span>
+                  </th>
+                  <th className="px-4 py-3 text-left font-medium text-gray-500">
+                    Scored
+                    <span className="block font-normal text-xs text-gray-400 mt-0.5">AI-ranked for your resume</span>
+                  </th>
                   <th className="px-4 py-3 text-left font-medium text-gray-500">Email</th>
                   <th className="px-4 py-3 text-left font-medium text-gray-500">Status</th>
                   <th className="px-4 py-3" />
