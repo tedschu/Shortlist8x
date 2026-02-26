@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useSession, signOut } from "next-auth/react";
 
 const links = [
@@ -15,21 +15,43 @@ const links = [
   { href: "/about", label: "About" },
 ];
 
+const adminLinks = [
+  { href: "/admin/feedback", label: "Feedback" },
+];
+
 export default function Nav() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [adminOpen, setAdminOpen] = useState(false);
   const { data: session } = useSession();
+  const adminRef = useRef<HTMLDivElement>(null);
+
+  const isAdmin = (session?.user as { isAdmin?: boolean })?.isAdmin;
 
   function isActive(href: string) {
     return href === "/" ? pathname === "/" : pathname.startsWith(href);
   }
+
+  // Close admin dropdown on outside click
+  useEffect(() => {
+    function handleClick(e: MouseEvent) {
+      if (adminRef.current && !adminRef.current.contains(e.target as Node)) {
+        setAdminOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClick);
+    return () => document.removeEventListener("mousedown", handleClick);
+  }, []);
+
+  // Close admin dropdown on route change
+  useEffect(() => { setAdminOpen(false); }, [pathname]);
 
   return (
     <nav className="bg-[#0F0F1A]">
       <div className="mx-auto max-w-6xl px-4">
         {/* Top bar */}
         <div className="flex h-14 items-center justify-between">
-          <span className="text-xl font-bold text-white tracking-tight">Shortlist<span className="text-indigo-400">8x</span></span>
+          <Link href="/" className="text-xl font-bold text-white tracking-tight hover:opacity-80 transition-opacity">Shortlist<span className="text-indigo-400">8x</span></Link>
 
           {/* Desktop links */}
           <div className="hidden sm:flex items-center gap-0.5">
@@ -46,6 +68,44 @@ export default function Nav() {
                 {label}
               </Link>
             ))}
+
+            {/* Admin dropdown */}
+            {isAdmin && (
+              <div ref={adminRef} className="relative ml-1">
+                <button
+                  onClick={() => setAdminOpen((o) => !o)}
+                  className={`flex items-center gap-1 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+                    pathname.startsWith("/admin")
+                      ? "bg-white/10 text-amber-400"
+                      : "text-amber-400/70 hover:bg-white/10 hover:text-amber-400"
+                  }`}
+                >
+                  Admin
+                  <svg className="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor">
+                    <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
+                  </svg>
+                </button>
+                {adminOpen && (
+                  <div className="absolute right-0 top-full mt-1 w-44 rounded-md bg-white py-1 shadow-lg ring-1 ring-black/10 z-50">
+                    {adminLinks.map(({ href, label }) => (
+                      <Link
+                        key={href}
+                        href={href}
+                        onClick={() => setAdminOpen(false)}
+                        className={`block px-4 py-2 text-sm transition-colors ${
+                          isActive(href)
+                            ? "bg-indigo-50 text-indigo-700 font-medium"
+                            : "text-gray-700 hover:bg-gray-50"
+                        }`}
+                      >
+                        {label}
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
             {session && (
               <>
                 <span className="ml-3 text-xs text-white/30">
@@ -96,6 +156,25 @@ export default function Nav() {
                 {label}
               </Link>
             ))}
+            {isAdmin && (
+              <>
+                <div className="px-3 pt-2 pb-0.5 text-xs font-medium text-white/30 uppercase tracking-wider">Admin</div>
+                {adminLinks.map(({ href, label }) => (
+                  <Link
+                    key={href}
+                    href={href}
+                    onClick={() => setOpen(false)}
+                    className={`rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                      isActive(href)
+                        ? "bg-white/10 text-white"
+                        : "text-white/60 hover:bg-white/10 hover:text-white"
+                    }`}
+                  >
+                    {label}
+                  </Link>
+                ))}
+              </>
+            )}
             {session && (
               <button
                 onClick={() => signOut({ callbackUrl: "/login" })}
