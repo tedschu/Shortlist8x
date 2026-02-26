@@ -1,11 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
+const base = () => process.env.NEXTAUTH_URL ?? "http://localhost:3000";
+
 export async function GET(req: NextRequest) {
   const token = req.nextUrl.searchParams.get("token");
 
   if (!token) {
-    return NextResponse.redirect(new URL("/login?error=verification_failed", req.url));
+    return NextResponse.redirect(new URL("/login?error=verification_failed", base()));
   }
 
   const user = await prisma.user.findFirst({
@@ -16,7 +18,7 @@ export async function GET(req: NextRequest) {
   });
 
   if (!user) {
-    return NextResponse.redirect(new URL("/login?error=verification_failed", req.url));
+    return NextResponse.redirect(new URL("/login?error=verification_failed", base()));
   }
 
   await prisma.user.update({
@@ -28,5 +30,5 @@ export async function GET(req: NextRequest) {
     },
   });
 
-  return NextResponse.redirect(new URL("/login?verified=1", req.url));
+  return NextResponse.redirect(new URL("/login?verified=1", base()));
 }
