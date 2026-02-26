@@ -18,6 +18,12 @@ export default async function DashboardPage() {
     prisma.user.findUnique({ where: { id: userId }, select: { emailVerified: true, isAdmin: true } }),
   ]);
 
+  const hasPreferences = !!(prefs && (
+    JSON.parse(prefs.targetRoles).length > 0 ||
+    JSON.parse(prefs.keywords).length > 0 ||
+    JSON.parse(prefs.seniorityLevels).length > 0
+  ));
+
   const scheduleConfig = {
     enabled: prefs?.scheduleEnabled ?? false,
     cadence: (prefs?.scheduleCadence ?? "daily_weekdays") as "daily" | "daily_weekdays" | "weekly",
@@ -84,7 +90,7 @@ export default async function DashboardPage() {
         ))}
       </div>
 
-      <PipelinePanel initialSchedule={scheduleConfig} />
+      <PipelinePanel initialSchedule={scheduleConfig} companyCount={companyCount} hasPreferences={hasPreferences} />
 
       <div className="rounded-lg border border-indigo-200 bg-indigo-50 p-6 shadow-sm">
         <h2 className="text-base font-semibold text-indigo-900">Your scoring improves over time</h2>

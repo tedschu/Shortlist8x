@@ -82,8 +82,12 @@ function Modal({ type, onClose }: { type: ModalType; onClose: () => void }) {
 
 export default function PipelinePanel({
   initialSchedule,
+  companyCount,
+  hasPreferences,
 }: {
   initialSchedule: ScheduleConfig;
+  companyCount: number;
+  hasPreferences: boolean;
 }) {
   const [view, setView] = useState<PanelView>("run");
 
@@ -161,7 +165,7 @@ export default function PipelinePanel({
       <div className="rounded-lg bg-white p-6 shadow-sm ring-1 ring-black/5">
         {/* Header + tabs */}
         <div className="flex items-center justify-between gap-4 mb-5">
-          <h2 className="text-base font-semibold text-gray-900">Pipeline</h2>
+          <h2 className="text-base font-semibold text-gray-900">Run a Digest</h2>
           <div className="flex rounded-md border border-gray-200 overflow-hidden text-sm">
             <button
               onClick={() => setView("run")}
@@ -192,11 +196,26 @@ export default function PipelinePanel({
             <p className="text-sm text-gray-500 mb-4">
               Scrape all active companies, AI-rank new jobs, and send the digest email.
             </p>
+
+            {(!companyCount || !hasPreferences) && (
+              <div className="mb-4 rounded-md bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-800">
+                <p className="font-medium mb-1">Complete setup before running:</p>
+                <ul className="space-y-0.5">
+                  {!companyCount && (
+                    <li>• <a href="/companies" className="underline underline-offset-2 hover:text-amber-900">Add at least one company</a></li>
+                  )}
+                  {!hasPreferences && (
+                    <li>• <a href="/preferences" className="underline underline-offset-2 hover:text-amber-900">Set your job preferences</a></li>
+                  )}
+                </ul>
+              </div>
+            )}
+
             <button
               onClick={handleRun}
-              disabled={runStatus === "running"}
+              disabled={runStatus === "running" || !companyCount}
               className={`rounded-lg px-5 py-2.5 text-sm font-semibold text-white transition-colors disabled:opacity-50 ${
-                runStatus === "running"
+                runStatus === "running" || !companyCount
                   ? "bg-gray-400 cursor-not-allowed"
                   : "bg-indigo-600 hover:bg-indigo-700"
               }`}
