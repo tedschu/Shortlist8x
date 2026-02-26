@@ -55,7 +55,7 @@ export default function Nav() {
 
           {/* Desktop links */}
           <div className="hidden sm:flex items-center gap-0.5">
-            {links.map(({ href, label }) => (
+            {(session ? links : links.filter((l) => l.href === "/about")).map(({ href, label }) => (
               <Link
                 key={href}
                 href={href}
@@ -142,7 +142,7 @@ export default function Nav() {
         {/* Mobile dropdown */}
         {open && (
           <div className="sm:hidden border-t border-white/10 py-2 flex flex-col gap-0.5">
-            {links.map(({ href, label }) => (
+            {(session ? links : links.filter((l) => l.href === "/about")).map(({ href, label }) => (
               <Link
                 key={href}
                 href={href}
