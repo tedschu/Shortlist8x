@@ -2,6 +2,7 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
+import Link from "next/link";
 
 const TYPE_LABELS: Record<string, string> = {
   bug: "Bug",
@@ -15,14 +16,48 @@ const TYPE_COLORS: Record<string, string> = {
   other: "bg-gray-100 text-gray-600",
 };
 
-export default async function AdminFeedbackPage() {
+const DATE_RANGES = [
+  { label: "All time", value: "" },
+  { label: "Last 7 days", value: "7" },
+  { label: "Last 30 days", value: "30" },
+  { label: "Last 90 days", value: "90" },
+];
+
+const TYPE_FILTERS = [
+  { label: "All", value: "" },
+  { label: "Bugs", value: "bug" },
+  { label: "Features", value: "feature" },
+  { label: "Other", value: "other" },
+];
+
+type Props = { searchParams: Promise<{ type?: string; days?: string }> };
+
+export default async function AdminFeedbackPage({ searchParams }: Props) {
   const session = await getServerSession(authOptions);
   if (!session?.user?.isAdmin) redirect("/");
 
+  const { type, days } = await searchParams;
+
+  const since = days ? new Date(Date.now() - parseInt(days) * 86400000) : undefined;
+
   const feedbacks = await prisma.feedback.findMany({
+    where: {
+      ...(type ? { type } : {}),
+      ...(since ? { createdAt: { gte: since } } : {}),
+    },
     orderBy: { createdAt: "desc" },
     include: { user: { select: { email: true, name: true } } },
   });
+
+  function filterUrl(newType?: string, newDays?: string) {
+    const params = new URLSearchParams();
+    const t = newType !== undefined ? newType : (type ?? "");
+    const d = newDays !== undefined ? newDays : (days ?? "");
+    if (t) params.set("type", t);
+    if (d) params.set("days", d);
+    const qs = params.toString();
+    return `/admin/feedback${qs ? `?${qs}` : ""}`;
+  }
 
   return (
     <div className="space-y-6">
@@ -31,9 +66,48 @@ export default async function AdminFeedbackPage() {
         <p className="mt-1 text-sm text-gray-500">{feedbacks.length} submission{feedbacks.length !== 1 ? "s" : ""}</p>
       </div>
 
+      {/* Filters */}
+      <div className="flex flex-wrap gap-4">
+        {/* Type filter */}
+        <div className="flex items-center gap-1.5">
+          <span className="text-xs font-medium text-gray-500 mr-1">Type</span>
+          {TYPE_FILTERS.map((f) => (
+            <Link
+              key={f.value}
+              href={filterUrl(f.value, undefined)}
+              className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+                (type ?? "") === f.value
+                  ? "bg-indigo-600 text-white"
+                  : "bg-white text-gray-600 ring-1 ring-black/10 hover:bg-gray-50"
+              }`}
+            >
+              {f.label}
+            </Link>
+          ))}
+        </div>
+
+        {/* Date range filter */}
+        <div className="flex items-center gap-1.5">
+          <span className="text-xs font-medium text-gray-500 mr-1">Period</span>
+          {DATE_RANGES.map((r) => (
+            <Link
+              key={r.value}
+              href={filterUrl(undefined, r.value)}
+              className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+                (days ?? "") === r.value
+                  ? "bg-indigo-600 text-white"
+                  : "bg-white text-gray-600 ring-1 ring-black/10 hover:bg-gray-50"
+              }`}
+            >
+              {r.label}
+            </Link>
+          ))}
+        </div>
+      </div>
+
       {feedbacks.length === 0 ? (
         <div className="rounded-lg border border-dashed border-gray-300 bg-white p-10 text-center text-sm text-gray-500">
-          No feedback yet.
+          No feedback matching these filters.
         </div>
       ) : (
         <div className="space-y-3">
