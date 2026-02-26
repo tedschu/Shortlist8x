@@ -23,11 +23,133 @@ const adminLinks = [
   { href: "/admin/feedback", label: "Feedback" },
 ];
 
+type DeleteStep = 0 | 1 | 2;
+
+function AccountModal({
+  name,
+  email,
+  onClose,
+}: {
+  name: string;
+  email: string;
+  onClose: () => void;
+}) {
+  const [deleteStep, setDeleteStep] = useState<DeleteStep>(0);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  async function handleDelete() {
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      const res = await fetch("/api/auth/account", { method: "DELETE" });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setDeleteError(data.error ?? "Failed to delete account.");
+        setDeleting(false);
+        return;
+      }
+      await signOut({ callbackUrl: "/login" });
+    } catch {
+      setDeleteError("An unexpected error occurred.");
+      setDeleting(false);
+    }
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl mx-4"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {deleteStep === 0 && (
+          <>
+            <h3 className="text-base font-semibold text-gray-900">Account</h3>
+            <div className="mt-3 space-y-0.5">
+              <p className="text-sm font-medium text-gray-800">{name}</p>
+              <p className="text-xs text-gray-400">{email}</p>
+            </div>
+            <div className="mt-6 flex items-center justify-between border-t border-gray-100 pt-4">
+              <button
+                onClick={() => setDeleteStep(1)}
+                className="text-xs text-red-500 hover:text-red-700 hover:underline"
+              >
+                Delete account…
+              </button>
+              <button
+                onClick={onClose}
+                className="rounded-md border border-gray-200 px-4 py-1.5 text-sm text-gray-600 hover:bg-gray-50"
+              >
+                Close
+              </button>
+            </div>
+          </>
+        )}
+
+        {deleteStep === 1 && (
+          <>
+            <h3 className="text-base font-semibold text-gray-900">Delete your account?</h3>
+            <p className="mt-2 text-sm text-gray-600 leading-relaxed">
+              This will permanently delete your account and all associated data — companies, jobs, digests, resumes, and preferences. This cannot be undone.
+            </p>
+            <div className="mt-5 flex gap-2">
+              <button
+                onClick={() => setDeleteStep(2)}
+                className="flex-1 rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700"
+              >
+                Yes, delete it
+              </button>
+              <button
+                onClick={() => setDeleteStep(0)}
+                className="flex-1 rounded-md border border-gray-200 px-4 py-2 text-sm text-gray-600 hover:bg-gray-50"
+              >
+                Cancel
+              </button>
+            </div>
+          </>
+        )}
+
+        {deleteStep === 2 && (
+          <>
+            <h3 className="text-base font-semibold text-red-700">Are you absolutely sure?</h3>
+            <p className="mt-2 text-sm text-gray-600 leading-relaxed">
+              Last chance — everything will be gone forever. There is no recovery.
+            </p>
+            {deleteError && (
+              <p className="mt-2 text-sm text-red-600">{deleteError}</p>
+            )}
+            <div className="mt-5 flex gap-2">
+              <button
+                onClick={handleDelete}
+                disabled={deleting}
+                className="flex-1 rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+              >
+                {deleting ? "Deleting…" : "Delete everything"}
+              </button>
+              <button
+                onClick={() => setDeleteStep(0)}
+                disabled={deleting}
+                className="flex-1 rounded-md border border-gray-200 px-4 py-2 text-sm text-gray-600 hover:bg-gray-50 disabled:opacity-50"
+              >
+                Cancel
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export default function Nav() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [setupOpen, setSetupOpen] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
   const { data: session } = useSession();
   const setupRef = useRef<HTMLDivElement>(null);
   const adminRef = useRef<HTMLDivElement>(null);
@@ -61,6 +183,14 @@ export default function Nav() {
 
   return (
     <nav className="bg-[#0F0F1A]">
+      {accountOpen && session?.user && (
+        <AccountModal
+          name={session.user.name ?? session.user.email ?? ""}
+          email={session.user.email ?? ""}
+          onClose={() => setAccountOpen(false)}
+        />
+      )}
+
       <div className="mx-auto max-w-6xl px-4">
         {/* Top bar */}
         <div className="flex h-14 items-center justify-between">
@@ -169,9 +299,12 @@ export default function Nav() {
 
             {session && (
               <>
-                <span className="ml-3 text-xs text-white/30">
+                <button
+                  onClick={() => setAccountOpen(true)}
+                  className="ml-3 text-xs text-white/30 hover:text-white/60 transition-colors"
+                >
                   {session.user?.name ?? session.user?.email}
-                </span>
+                </button>
                 <button
                   onClick={() => signOut({ callbackUrl: "/login" })}
                   className="ml-1 rounded-md px-3 py-1.5 text-sm font-medium text-white/60 hover:bg-white/10 hover:text-white transition-colors"
@@ -268,12 +401,20 @@ export default function Nav() {
               </>
             )}
             {session && (
-              <button
-                onClick={() => signOut({ callbackUrl: "/login" })}
-                className="rounded-md px-3 py-2 text-sm font-medium text-left text-white/60 hover:bg-white/10 hover:text-white transition-colors"
-              >
-                Sign out ({session.user?.name ?? session.user?.email})
-              </button>
+              <>
+                <button
+                  onClick={() => { setOpen(false); setAccountOpen(true); }}
+                  className="rounded-md px-3 py-2 text-sm font-medium text-left text-white/40 hover:bg-white/10 hover:text-white/70 transition-colors"
+                >
+                  {session.user?.name ?? session.user?.email}
+                </button>
+                <button
+                  onClick={() => signOut({ callbackUrl: "/login" })}
+                  className="rounded-md px-3 py-2 text-sm font-medium text-left text-white/60 hover:bg-white/10 hover:text-white transition-colors"
+                >
+                  Sign out
+                </button>
+              </>
             )}
           </div>
         )}
