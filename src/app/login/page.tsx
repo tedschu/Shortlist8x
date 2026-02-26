@@ -54,15 +54,9 @@ export default function LoginPage() {
 
   return (
     <div className="flex min-h-[calc(100vh-7.5rem)] items-center justify-center">
-      <div className="w-full max-w-4xl flex rounded-xl overflow-hidden shadow-lg ring-1 ring-black/10">
+      <div className="w-full max-w-4xl flex flex-col lg:flex-row rounded-xl overflow-hidden shadow-lg ring-1 ring-black/10">
       {/* Left: brand panel */}
-      <div className="hidden lg:flex lg:w-1/2 bg-[#0F0F1A] flex-col justify-between p-10">
-        <div className="mb-12">
-          <span className="text-2xl font-bold text-white tracking-tight">
-            Shortlist<span className="text-indigo-400">8x</span>
-          </span>
-        </div>
-
+      <div className="flex w-full lg:w-1/2 bg-[#0F0F1A] flex-col justify-between p-8 lg:p-10">
         <div className="space-y-8">
           <div className="space-y-2">
             <h2 className="text-3xl font-bold text-white leading-snug">
@@ -98,13 +92,6 @@ export default function LoginPage() {
       {/* Right: form */}
       <div className="flex flex-1 items-center justify-center px-6 py-12">
         <div className="w-full max-w-sm space-y-6">
-          {/* Mobile-only logo */}
-          <div className="lg:hidden text-center">
-            <span className="text-2xl font-bold text-gray-900">
-              Shortlist<span className="text-indigo-500">8x</span>
-            </span>
-          </div>
-
           <div>
             <h1 className="text-xl font-bold text-gray-900">Sign in</h1>
             <p className="mt-1 text-sm text-gray-500">Welcome back.</p>

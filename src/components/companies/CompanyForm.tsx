@@ -171,7 +171,7 @@ export default function CompanyForm({ initial, onSuccess, onCancel }: Props) {
             onBlur={(e) => {
               if (e.target.value.trim() && !detected) detectAts(e.target.value);
             }}
-            placeholder="https://stripe.com/jobs  or  boards.greenhouse.io/stripe"
+            placeholder="https://stripe.com/jobs?location=us  (tip: filter by location or team first if the site allows it)"
             className="block flex-1 rounded-md border border-gray-300 px-3 py-2 text-sm font-mono shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
           />
           <button
