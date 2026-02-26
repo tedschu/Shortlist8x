@@ -20,6 +20,10 @@ export const authOptions: NextAuthOptions = {
         if (!user?.passwordHash) return null;
         const valid = await bcrypt.compare(credentials.password, user.passwordHash);
         if (!valid) return null;
+        await prisma.user.update({
+          where: { id: user.id },
+          data: { lastLoginAt: new Date(), loginCount: { increment: 1 } },
+        });
         return { id: user.id, email: user.email, name: user.name, isAdmin: user.isAdmin };
       },
     }),
