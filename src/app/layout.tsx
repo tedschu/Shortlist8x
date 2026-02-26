@@ -16,8 +16,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Shortlist8x",
-  description: "Daily job digest from your target companies",
+  title: "Shortlist8x — AI job tracking for your target companies",
+  description: "Stop mass-applying. Shortlist8x monitors job boards at your target companies, AI-ranks new postings against your resume, and sends you a daily curated digest.",
 };
 
 export default function RootLayout({
