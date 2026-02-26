@@ -23,11 +23,7 @@ export async function GET(req: NextRequest) {
 
   await prisma.user.update({
     where: { id: user.id },
-    data: {
-      emailVerified: new Date(),
-      emailVerificationToken: null,
-      emailVerificationExpiry: null,
-    },
+    data: { emailVerified: new Date() },
   });
 
   return NextResponse.redirect(new URL("/login?verified=1", base()));
