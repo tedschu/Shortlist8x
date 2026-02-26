@@ -201,7 +201,8 @@ export async function runPipeline(userId: string, userEmail: string): Promise<Pi
       await sendDigestEmail(
         scoredJobs,
         { scraped: totalScraped, filtered: totalFiltered, scored: scored.length, companyStats },
-        userEmail
+        userEmail,
+        digest.id
       );
       emailSentAt = new Date();
     } catch (emailErr) {

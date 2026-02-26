@@ -2,12 +2,18 @@ export default function AboutPage() {
   return (
     <div className="max-w-2xl space-y-10">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight text-gray-900">About Shortlist8x</h1>
-        <p className="mt-2 text-sm text-gray-500">Why we built it, and who we built it for.</p>
+        <h1 className="text-3xl font-bold tracking-tight text-gray-900">
+          About Shortlist8x
+        </h1>
+        <p className="mt-2 text-sm text-gray-500">
+          Why we built it, and who we built it for.
+        </p>
       </div>
 
       <div className="rounded-lg bg-white p-8 shadow-sm ring-1 ring-black/5 space-y-5 text-gray-700 text-[15px] leading-relaxed">
-        <h2 className="text-xl font-semibold text-gray-900">Why we built Shortlist8x</h2>
+        <h2 className="text-xl font-semibold text-gray-900">
+          Why we built Shortlist8x
+        </h2>
         <p>
           Most job searches look the same: open Indeed, search &ldquo;React
           developer,&rdquo; apply to 50 listings, and wait. It feels productive.
@@ -51,18 +57,20 @@ export default function AboutPage() {
       </div>
 
       <div className="rounded-lg bg-white p-8 shadow-sm ring-1 ring-black/5 space-y-5 text-gray-700 text-[15px] leading-relaxed">
-        <h2 className="text-xl font-semibold text-gray-900">It&apos;s personal</h2>
+        <h2 className="text-xl font-semibold text-gray-900">
+          It&apos;s personal
+        </h2>
         <p>
           In mid-2024 I was laid off from my role in product strategy and UX
-          research at Google, and decided it was a good time to rethink things.
-          I completed a software engineering program, and have been designing,
-          building, and refining projects since - including planible.co and this
-          one.
+          research at Google, and decided it was a good time to rethink my
+          career. I completed a software engineering program, and have been
+          designing, building, and refining projects since - including
+          planible.co and this one.
         </p>
         <p>
           My goal was always to go back into the job market, better equipped.
-          And the more I&apos;ve built, the clearer it&apos;s become what I want to do:
-          understand technology and businesses, and help{" "}
+          And the more I&apos;ve built, the clearer it&apos;s become what I want
+          to do: understand technology and businesses, and help{" "}
           <span className="font-bold">make products work for people.</span>
         </p>
         <p>
@@ -70,15 +78,20 @@ export default function AboutPage() {
           made it easy to post jobs, filter applicants, mass-apply, and
           mass-generate cover letters — which means the signal-to-noise ratio
           for everyone has gotten worse. The answer, as the data above suggests,
-          isn&apos;t to play that game harder. It&apos;s to play a different one entirely.
-          And so, I hope this site can be even one small part of helping you to
-          connect better with the people and companies that work for you, and
-          where you can succeed.
+          isn&apos;t to play that game harder. It&apos;s to play a different one
+          entirely. And so, I hope this site can be even one small part of
+          helping you to connect better with the people and companies that work
+          for you, and where you can succeed.
         </p>
         <p>Thank you!</p>
-        <p className="text-gray-900 font-medium">Ted (Creator of Shortlist8x)</p>
+        <p className="text-gray-900 font-medium">
+          Ted (Creator of Shortlist8x)
+        </p>
         <p>
-          <a href="mailto:ted@planible.co" className="text-indigo-600 hover:underline">
+          <a
+            href="mailto:ted@planible.co"
+            className="text-indigo-600 hover:underline"
+          >
             ted@planible.co
           </a>
         </p>
@@ -87,21 +100,21 @@ export default function AboutPage() {
       <div className="rounded-lg bg-white p-8 shadow-sm ring-1 ring-black/5 space-y-5 text-gray-700 text-[15px] leading-relaxed">
         <h2 className="text-xl font-semibold text-gray-900">How we built it</h2>
         <p>
-          I&apos;ve seen, just in the past 1.5 years that I&apos;ve been learning to
-          design and build software, how much AI has changed the game. I started
-          off with a healthy skepticism, wanting to stay away from AI tools so
-          that I could learn in the way that humans tend to actually learn,
-          meaning, actually taking the time to struggle through problems, read
-          documentation, test and iterate, and get feedback from real humans.
-          This changed recently when I experimented with Claude Code.
+          I&apos;ve seen, just in the past 1.5 years that I&apos;ve been
+          learning to design and build software, how much AI has changed the
+          game. I started with a healthy skepticism of these tools, wanting to
+          learn the way humans actually learn &mdash; struggling through
+          problems, reading documentation, testing and iterating, and getting
+          feedback from real people. That changed when I finally experimented
+          with Claude Code.
         </p>
         <p>
-          No longer are these tools just capable of writing some code - now they
-          can handle fully-functional software. Even rather complex software, as
-          long as the AI is guided by someone that knows how software works. And
-          so, I would estimate that 95% of this site was written by AI, with me
-          guiding on decisions like architectural approaches, where to host,
-          design / UI, etc.
+          What I found surprised me. These tools have moved well beyond
+          generating snippets of code &mdash; they can now handle
+          fully-functional, reasonably complex software, as long as someone who
+          understands how software works is steering. I&apos;d estimate that 95%
+          of this site was written by AI, with me guiding decisions around
+          architecture, hosting, design, and UI.
         </p>
       </div>
     </div>

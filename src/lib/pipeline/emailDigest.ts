@@ -23,7 +23,7 @@ function linkedInConnectionsUrl(companyName: string): string {
   return `https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(companyName)}&network=%5B%22F%22%2C%22S%22%5D`;
 }
 
-function buildHtml(jobs: ScoredJob[], stats: EmailStats): string {
+function buildHtml(jobs: ScoredJob[], stats: EmailStats, digestId: number): string {
   const qualifying = jobs
     .filter((j) => (j.relevanceScore ?? 0) >= MIN_RELEVANCE_SCORE)
     .sort((a, b) => (b.relevanceScore ?? 0) - (a.relevanceScore ?? 0));
@@ -140,6 +140,20 @@ function buildHtml(jobs: ScoredJob[], stats: EmailStats): string {
           : ""
       }
 
+      <!-- View & Rate button -->
+      <div style="padding: 20px; border-top: 1px solid #e5e7eb; text-align: center;">
+        <a href="${process.env.NEXTAUTH_URL}/digests/${digestId}" style="
+          display: inline-block;
+          font-size: 14px;
+          font-weight: 600;
+          color: white;
+          background: #4f46e5;
+          text-decoration: none;
+          border-radius: 8px;
+          padding: 10px 24px;
+        ">View &amp; Rate Digest &rarr;</a>
+      </div>
+
       <!-- Footer -->
       <div style="padding: 16px 20px; background: #f9fafb; border-top: 1px solid #e5e7eb; font-size: 12px; color: #9ca3af; text-align: center;">
         Sent by Shortlist8x &bull; Minimum score threshold: ${MIN_RELEVANCE_SCORE}/10
@@ -154,6 +168,7 @@ export async function sendDigestEmail(
   jobs: ScoredJob[],
   stats: EmailStats,
   toEmail: string,
+  digestId: number,
 ): Promise<void> {
   const from = process.env.RESEND_FROM_EMAIL ?? "onboarding@resend.dev";
   const to = toEmail;
@@ -173,6 +188,6 @@ export async function sendDigestEmail(
     from,
     to,
     subject,
-    html: buildHtml(jobs, stats),
+    html: buildHtml(jobs, stats, digestId),
   });
 }

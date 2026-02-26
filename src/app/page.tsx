@@ -40,6 +40,20 @@ export default async function DashboardPage() {
         </p>
       </div>
 
+      {companyCount === 0 && (
+        <div className="rounded-lg bg-white p-6 shadow-sm ring-1 ring-black/5">
+          <h2 className="text-base font-semibold text-gray-900">Welcome to Shortlist8x</h2>
+          <p className="mt-2 text-sm text-gray-600">
+            Shortlist8x monitors job boards at companies you choose, AI-ranks new postings against your resume and preferences each day, and emails you a curated digest. The goal: spend less time searching and more time applying where it actually matters.
+          </p>
+          <p className="mt-3 text-sm">
+            <Link href="/about" className="text-indigo-600 hover:underline">
+              Learn more about the strategy →
+            </Link>
+          </p>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[
           { label: "Active companies", href: "/companies", value: companyCount },
