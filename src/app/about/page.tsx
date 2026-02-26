@@ -21,7 +21,7 @@ export default function AboutPage() {
           online applications somewhere between 0.1% and 2%, meaning you may
           need to submit hundreds of applications to land a single offer.
           Meanwhile, referrals convert at roughly 30–40%, and referred
-          candidates are 7x more likely to be hired than those coming through
+          candidates are 7-8x more likely to be hired than those coming through
           job boards{" "}
           <span className="text-gray-400 text-sm">
             (Pinpoint, analysis of 4.5 million applications)
