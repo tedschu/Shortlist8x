@@ -29,7 +29,7 @@ export default function Nav() {
       <div className="mx-auto max-w-6xl px-4">
         {/* Top bar */}
         <div className="flex h-14 items-center justify-between">
-          <span className="font-bold text-white tracking-tight">Shortlist8x</span>
+          <span className="text-xl font-bold text-white tracking-tight">Shortlist<span className="text-indigo-400">8x</span></span>
 
           {/* Desktop links */}
           <div className="hidden sm:flex items-center gap-0.5">
