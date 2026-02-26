@@ -16,6 +16,7 @@ const links = [
 ];
 
 const adminLinks = [
+  { href: "/admin/dashboard", label: "Dashboard" },
   { href: "/admin/feedback", label: "Feedback" },
 ];
 

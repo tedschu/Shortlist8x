@@ -102,19 +102,31 @@ export default function AboutPage() {
         <p>
           I&apos;ve seen, just in the past 1.5 years that I&apos;ve been
           learning to design and build software, how much AI has changed the
-          game. I started with a healthy skepticism of these tools, wanting to
-          learn the way humans actually learn &mdash; struggling through
-          problems, reading documentation, testing and iterating, and getting
-          feedback from real people. That changed when I finally experimented
-          with Claude Code.
+          game. I started with a healthy skepticism of AI and coding, wanting to
+          learn the way that we most effectively learn &mdash; struggling
+          through problems, reading documentation, testing and iterating, and
+          getting feedback from real people. I used AI mostly as a partner
+          engineer, where I could ask for feedback and guidance on questions,
+          and also to check through my code for errors and optimizations.
         </p>
         <p>
-          What I found surprised me. These tools have moved well beyond
-          generating snippets of code &mdash; they can now handle
-          fully-functional, reasonably complex software, as long as someone who
-          understands how software works is steering. I&apos;d estimate that 95%
-          of this site was written by AI, with me guiding decisions around
-          architecture, hosting, design, and UI.
+          Experimenting with Claude Code changed all of that. These embedded,
+          agentic tools (e.g. AIs supervising other AIs, and able to work within
+          your computer) have moved well beyond generating snippets of code
+          &mdash; they can now handle fully-functional, reasonably complex
+          software, as long as someone who understands how software works is
+          steering. I&apos;d estimate that 90% of this site was written by AI,
+          with me guiding decisions around architecture, hosting, design, and
+          user experience. The capabilities of these tools are undoubtedly
+          brilliant, which makes me both excited and a little anxious about the
+          implications for how we work and what it means for the job market.
+        </p>
+        <p>
+          But, what this technology does do, in this context, is to enable me to
+          focus on shipping features for users, iterating on feedback, and focus
+          more exclusively on creating interesting products that solve real
+          problems. It's been incredibly fulfilling - and fun - to work this
+          way. More to come!
         </p>
       </div>
     </div>

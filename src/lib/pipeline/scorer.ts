@@ -20,6 +20,8 @@ interface ScoredJob {
 export interface ScorerResult {
   scored: ScoredJob[];
   scorerErrors: string[];
+  inputTokens: number;
+  outputTokens: number;
 }
 
 interface ScoreItem {
@@ -103,10 +105,12 @@ export async function scoreJobs(
   prefs: ParsedPreferences,
   learnedInsights?: string | null
 ): Promise<ScorerResult> {
-  if (jobs.length === 0) return { scored: [], scorerErrors: [] };
+  if (jobs.length === 0) return { scored: [], scorerErrors: [], inputTokens: 0, outputTokens: 0 };
 
   const scored: ScoredJob[] = [];
   const scorerErrors: string[] = [];
+  let inputTokens = 0;
+  let outputTokens = 0;
 
   const systemPrompt = learnedInsights
     ? `${SYSTEM_PROMPT}\n\n## Learned insights from candidate's past ratings\n${learnedInsights}`
@@ -130,6 +134,8 @@ export async function scoreJobs(
         ],
       });
       content = response.choices[0]?.message?.content ?? "";
+      inputTokens += response.usage?.prompt_tokens ?? 0;
+      outputTokens += response.usage?.completion_tokens ?? 0;
     } catch (err) {
       const msg = `Scorer API error for ${batchLabel}: ${String(err)}`;
       console.error(`[scorer] ${msg}`);
@@ -171,5 +177,5 @@ export async function scoreJobs(
     }
   }
 
-  return { scored, scorerErrors };
+  return { scored, scorerErrors, inputTokens, outputTokens };
 }

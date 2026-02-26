@@ -92,9 +92,12 @@ model Digest {
   totalScraped  Int
   totalFiltered Int
   totalScored   Int
-  emailSentAt   DateTime?
-  errorMessage  String?
-  companyStats  String     @default("[]") // JSON: CompanyStat[]
+  emailSentAt       DateTime?
+  errorMessage      String?
+  companyStats      String     @default("[]") // JSON: CompanyStat[]
+  totalInputTokens  Int?
+  totalOutputTokens Int?
+  apiCostUsd        Float?
   userId        String     @default("cld_ted_seed_001")
   user          User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   digestJobs    DigestJob[]

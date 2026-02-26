@@ -173,8 +173,13 @@ export async function runPipeline(userId: string, userEmail: string): Promise<Pi
     });
     jobsToScore.push(...unstored);
 
-    // ── Step 5: Score with Claude ──────────────────────────────────────────
-    const { scored, scorerErrors } = await scoreJobs(jobsToScore, resumes, prefs, prefs.learnedInsights);
+    // ── Step 5: Score with Gemini ─────────────────────────────────────────
+    // Gemini Flash approximate pricing — $0.10/M input, $0.40/M output (update if model changes)
+    const COST_PER_INPUT_TOKEN = 0.10 / 1_000_000;
+    const COST_PER_OUTPUT_TOKEN = 0.40 / 1_000_000;
+
+    const { scored, scorerErrors, inputTokens, outputTokens } = await scoreJobs(jobsToScore, resumes, prefs, prefs.learnedInsights);
+    const apiCostUsd = inputTokens * COST_PER_INPUT_TOKEN + outputTokens * COST_PER_OUTPUT_TOKEN;
 
     for (const { jobId, relevanceScore, claudeNote } of scored) {
       await prisma.job.update({
@@ -185,7 +190,7 @@ export async function runPipeline(userId: string, userEmail: string): Promise<Pi
 
     await prisma.digest.update({
       where: { id: digest.id },
-      data: { totalScored: scored.length },
+      data: { totalScored: scored.length, totalInputTokens: inputTokens, totalOutputTokens: outputTokens, apiCostUsd },
     });
 
     // ── Step 6: Build and send email ───────────────────────────────────────
