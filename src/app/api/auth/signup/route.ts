@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
+import crypto from "crypto";
+import { sendVerificationEmail } from "@/lib/email/sendVerificationEmail";
 
 export async function POST(req: Request) {
   try {
@@ -23,7 +25,23 @@ export async function POST(req: Request) {
     }
 
     const passwordHash = await bcrypt.hash(password, 12);
-    await prisma.user.create({ data: { email, name, passwordHash } });
+    const token = crypto.randomBytes(32).toString("hex");
+    const expiry = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
+
+    await prisma.user.create({
+      data: {
+        email,
+        name,
+        passwordHash,
+        emailVerificationToken: token,
+        emailVerificationExpiry: expiry,
+      },
+    });
+
+    // Fire-and-forget — don't fail signup if email delivery errors
+    sendVerificationEmail(email, token).catch((err) =>
+      console.error("[signup] Failed to send verification email:", err)
+    );
 
     return NextResponse.json({ ok: true }, { status: 201 });
   } catch (err) {

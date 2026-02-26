@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { signIn } from "next-auth/react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 
 const features = [
@@ -30,6 +30,11 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const router = useRouter();
+  const searchParams = useSearchParams();
+
+  const registered = searchParams.get("registered") === "1";
+  const verified = searchParams.get("verified") === "1";
+  const verificationFailed = searchParams.get("error") === "verification_failed";
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -96,6 +101,24 @@ export default function LoginPage() {
             <h1 className="text-xl font-bold text-gray-900">Sign in</h1>
             <p className="mt-1 text-sm text-gray-500">Welcome back.</p>
           </div>
+
+          {registered && (
+            <div className="rounded-md bg-blue-50 px-4 py-3 text-sm text-blue-800">
+              Account created! Check your email for a verification link before using the pipeline.
+            </div>
+          )}
+
+          {verified && (
+            <div className="rounded-md bg-green-50 px-4 py-3 text-sm text-green-800">
+              Email verified! You can now sign in.
+            </div>
+          )}
+
+          {verificationFailed && (
+            <div className="rounded-md bg-red-50 px-4 py-3 text-sm text-red-800">
+              Verification link is invalid or expired. Sign in and use the banner to resend it.
+            </div>
+          )}
 
           <form
             onSubmit={handleSubmit}

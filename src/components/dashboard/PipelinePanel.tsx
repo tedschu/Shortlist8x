@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 type RunStatus = "idle" | "running" | "success" | "error";
 type PanelView = "run" | "schedule";
 type ScheduleCadence = "daily" | "daily_weekdays" | "weekly";
+type ModalType = null | "unverified" | "rateLimit";
 
 interface RunResult {
   digestId: number;
@@ -43,6 +44,42 @@ function scheduleDescription(s: ScheduleConfig) {
   return `${CADENCE_LABELS[s.cadence]} at ${hourLabel(s.hour)}`;
 }
 
+function Modal({ type, onClose }: { type: ModalType; onClose: () => void }) {
+  if (!type) return null;
+
+  const content =
+    type === "unverified"
+      ? {
+          title: "Email verification required",
+          body: "Please verify your email address before running the pipeline. Check your inbox for a verification link, or use the banner on this page to resend it.",
+        }
+      : {
+          title: "Daily limit reached",
+          body: "You've reached today's limit of 2 digests. This limit helps keep processing costs manageable for everyone. Your limit resets at midnight UTC — come back tomorrow to run again.",
+        };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl mx-4"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <h3 className="text-base font-semibold text-gray-900">{content.title}</h3>
+        <p className="mt-2 text-sm text-gray-600 leading-relaxed">{content.body}</p>
+        <button
+          onClick={onClose}
+          className="mt-5 w-full rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+        >
+          Got it
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export default function PipelinePanel({
   initialSchedule,
 }: {
@@ -54,6 +91,7 @@ export default function PipelinePanel({
   const [runStatus, setRunStatus] = useState<RunStatus>("idle");
   const [runError, setRunError] = useState<string | null>(null);
   const [result, setResult] = useState<RunResult | null>(null);
+  const [modal, setModal] = useState<ModalType>(null);
   const router = useRouter();
 
   // Schedule state
@@ -68,12 +106,21 @@ export default function PipelinePanel({
     setRunStatus("running");
     setRunError(null);
     setResult(null);
+    setModal(null);
     try {
       const res = await fetch("/api/pipeline/run", { method: "POST" });
       const data = await res.json();
       if (!res.ok) {
-        setRunStatus("error");
-        setRunError(data.error ?? "Pipeline failed");
+        if (res.status === 403) {
+          setRunStatus("idle");
+          setModal("unverified");
+        } else if (res.status === 429) {
+          setRunStatus("idle");
+          setModal("rateLimit");
+        } else {
+          setRunStatus("error");
+          setRunError(data.error ?? "Pipeline failed");
+        }
         return;
       }
       setRunStatus("success");
@@ -109,206 +156,209 @@ export default function PipelinePanel({
   }
 
   return (
-    <div className="rounded-lg bg-white p-6 shadow-sm ring-1 ring-black/5">
-      {/* Header + tabs */}
-      <div className="flex items-center justify-between gap-4 mb-5">
-        <h2 className="text-base font-semibold text-gray-900">Pipeline</h2>
-        <div className="flex rounded-md border border-gray-200 overflow-hidden text-sm">
-          <button
-            onClick={() => setView("run")}
-            className={`px-4 py-1.5 font-medium transition-colors ${
-              view === "run"
-                ? "bg-indigo-600 text-white"
-                : "text-gray-600 hover:bg-gray-50"
-            }`}
-          >
-            Run Now
-          </button>
-          <button
-            onClick={() => setView("schedule")}
-            className={`px-4 py-1.5 font-medium transition-colors border-l border-gray-200 ${
-              view === "schedule"
-                ? "bg-indigo-600 text-white"
-                : "text-gray-600 hover:bg-gray-50"
-            }`}
-          >
-            Schedule
-          </button>
+    <>
+      <Modal type={modal} onClose={() => setModal(null)} />
+      <div className="rounded-lg bg-white p-6 shadow-sm ring-1 ring-black/5">
+        {/* Header + tabs */}
+        <div className="flex items-center justify-between gap-4 mb-5">
+          <h2 className="text-base font-semibold text-gray-900">Pipeline</h2>
+          <div className="flex rounded-md border border-gray-200 overflow-hidden text-sm">
+            <button
+              onClick={() => setView("run")}
+              className={`px-4 py-1.5 font-medium transition-colors ${
+                view === "run"
+                  ? "bg-indigo-600 text-white"
+                  : "text-gray-600 hover:bg-gray-50"
+              }`}
+            >
+              Run Now
+            </button>
+            <button
+              onClick={() => setView("schedule")}
+              className={`px-4 py-1.5 font-medium transition-colors border-l border-gray-200 ${
+                view === "schedule"
+                  ? "bg-indigo-600 text-white"
+                  : "text-gray-600 hover:bg-gray-50"
+              }`}
+            >
+              Schedule
+            </button>
+          </div>
         </div>
-      </div>
 
-      {/* ── Run Now ── */}
-      {view === "run" && (
-        <div>
-          <p className="text-sm text-gray-500 mb-4">
-            Scrape all active companies, AI-rank new jobs, and send the digest email.
-          </p>
-          <button
-            onClick={handleRun}
-            disabled={runStatus === "running"}
-            className={`rounded-lg px-5 py-2.5 text-sm font-semibold text-white transition-colors disabled:opacity-50 ${
-              runStatus === "running"
-                ? "bg-gray-400 cursor-not-allowed"
-                : "bg-indigo-600 hover:bg-indigo-700"
-            }`}
-          >
-            {runStatus === "running" ? (
-              <span className="flex items-center gap-2">
-                <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
-                </svg>
-                Running…
-              </span>
-            ) : (
-              "Run Now"
-            )}
-          </button>
+        {/* ── Run Now ── */}
+        {view === "run" && (
+          <div>
+            <p className="text-sm text-gray-500 mb-4">
+              Scrape all active companies, AI-rank new jobs, and send the digest email.
+            </p>
+            <button
+              onClick={handleRun}
+              disabled={runStatus === "running"}
+              className={`rounded-lg px-5 py-2.5 text-sm font-semibold text-white transition-colors disabled:opacity-50 ${
+                runStatus === "running"
+                  ? "bg-gray-400 cursor-not-allowed"
+                  : "bg-indigo-600 hover:bg-indigo-700"
+              }`}
+            >
+              {runStatus === "running" ? (
+                <span className="flex items-center gap-2">
+                  <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
+                  </svg>
+                  Running…
+                </span>
+              ) : (
+                "Run Now"
+              )}
+            </button>
 
-          {runStatus === "success" && result && (
-            <div className="mt-4 rounded-md bg-green-50 px-4 py-3 text-sm text-green-800 space-y-1">
-              <p className="font-medium">
-                Done — Digest #{result.digestId} · {result.scraped} scraped ·{" "}
-                {result.filtered} filtered · {result.scored} scored ·{" "}
-                email {result.emailSent ? "sent ✓" : "not sent"}
-              </p>
-              {!result.emailSent && result.emailError && (
-                <p className="text-amber-700">
-                  <span className="font-medium">Email error:</span> {result.emailError}
+            {runStatus === "success" && result && (
+              <div className="mt-4 rounded-md bg-green-50 px-4 py-3 text-sm text-green-800 space-y-1">
+                <p className="font-medium">
+                  Done — Digest #{result.digestId} · {result.scraped} scraped ·{" "}
+                  {result.filtered} filtered · {result.scored} scored ·{" "}
+                  email {result.emailSent ? "sent ✓" : "not sent"}
                 </p>
-              )}
-              {result.scrapeErrors.length > 0 && (
-                <div className="mt-2 space-y-1 border-t border-green-200 pt-2">
-                  <p className="font-medium text-amber-700">
-                    Scrape errors ({result.scrapeErrors.length}):
+                {!result.emailSent && result.emailError && (
+                  <p className="text-amber-700">
+                    <span className="font-medium">Email error:</span> {result.emailError}
                   </p>
-                  {result.scrapeErrors.map(({ company, error: err }) => (
-                    <p key={company} className="text-amber-700">
-                      <span className="font-medium">{company}:</span> {err}
+                )}
+                {result.scrapeErrors.length > 0 && (
+                  <div className="mt-2 space-y-1 border-t border-green-200 pt-2">
+                    <p className="font-medium text-amber-700">
+                      Scrape errors ({result.scrapeErrors.length}):
                     </p>
-                  ))}
-                </div>
-              )}
-              {result.scorerErrors.length > 0 && (
-                <div className="mt-2 space-y-1 border-t border-green-200 pt-2">
-                  <p className="font-medium text-amber-700">
-                    Scorer errors ({result.scorerErrors.length}):
-                  </p>
-                  {result.scorerErrors.map((err, i) => (
-                    <p key={i} className="text-amber-700">{err}</p>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
-          {runStatus === "error" && runError && (
-            <div className="mt-4 rounded-md bg-red-50 px-4 py-3 text-sm text-red-800">
-              {runError}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* ── Schedule ── */}
-      {view === "schedule" && (
-        <div>
-          {!editing ? (
-            <div className="flex items-start justify-between gap-4">
-              <p className="text-sm font-medium text-gray-800">
-                {scheduleDescription(schedule)}
-              </p>
-              <button
-                onClick={() => {
-                  setDraft(schedule);
-                  setEditing(true);
-                }}
-                className="shrink-0 text-sm text-indigo-600 hover:underline"
-              >
-                Edit
-              </button>
-            </div>
-          ) : (
-            <div className="space-y-4">
-              {/* Enable toggle */}
-              <label className="flex items-center gap-3 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={draft.enabled}
-                  onChange={(e) =>
-                    setDraft((d) => ({ ...d, enabled: e.target.checked }))
-                  }
-                  className="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
-                />
-                <span className="text-sm text-gray-700">Enable automatic scheduling</span>
-              </label>
-
-              {draft.enabled && (
-                <>
-                  <div>
-                    <label className="block text-xs font-medium text-gray-500 mb-1">
-                      Cadence
-                    </label>
-                    <select
-                      value={draft.cadence}
-                      onChange={(e) =>
-                        setDraft((d) => ({
-                          ...d,
-                          cadence: e.target.value as ScheduleCadence,
-                        }))
-                      }
-                      className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                    >
-                      <option value="daily_weekdays">Weekdays only (Mon–Fri)</option>
-                      <option value="daily">Every day</option>
-                      <option value="weekly">Weekly (Mondays)</option>
-                    </select>
+                    {result.scrapeErrors.map(({ company, error: err }) => (
+                      <p key={company} className="text-amber-700">
+                        <span className="font-medium">{company}:</span> {err}
+                      </p>
+                    ))}
                   </div>
-
-                  <div>
-                    <label className="block text-xs font-medium text-gray-500 mb-1">
-                      Time (UTC)
-                    </label>
-                    <select
-                      value={draft.hour}
-                      onChange={(e) =>
-                        setDraft((d) => ({ ...d, hour: Number(e.target.value) }))
-                      }
-                      className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                    >
-                      {HOURS.map((h) => (
-                        <option key={h} value={h}>
-                          {hourLabel(h)}
-                        </option>
-                      ))}
-                    </select>
+                )}
+                {result.scorerErrors.length > 0 && (
+                  <div className="mt-2 space-y-1 border-t border-green-200 pt-2">
+                    <p className="font-medium text-amber-700">
+                      Scorer errors ({result.scorerErrors.length}):
+                    </p>
+                    {result.scorerErrors.map((err, i) => (
+                      <p key={i} className="text-amber-700">{err}</p>
+                    ))}
                   </div>
-                </>
-              )}
+                )}
+              </div>
+            )}
 
-              {saveError && (
-                <p className="text-sm text-red-600">{saveError}</p>
-              )}
+            {runStatus === "error" && runError && (
+              <div className="mt-4 rounded-md bg-red-50 px-4 py-3 text-sm text-red-800">
+                {runError}
+              </div>
+            )}
+          </div>
+        )}
 
-              <div className="flex gap-2">
+        {/* ── Schedule ── */}
+        {view === "schedule" && (
+          <div>
+            {!editing ? (
+              <div className="flex items-start justify-between gap-4">
+                <p className="text-sm font-medium text-gray-800">
+                  {scheduleDescription(schedule)}
+                </p>
                 <button
-                  onClick={handleSaveSchedule}
-                  disabled={saving}
-                  className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+                  onClick={() => {
+                    setDraft(schedule);
+                    setEditing(true);
+                  }}
+                  className="shrink-0 text-sm text-indigo-600 hover:underline"
                 >
-                  {saving ? "Saving…" : "Save"}
-                </button>
-                <button
-                  onClick={() => setEditing(false)}
-                  className="rounded-md border border-gray-300 px-4 py-2 text-sm text-gray-600 hover:bg-gray-50"
-                >
-                  Cancel
+                  Edit
                 </button>
               </div>
-            </div>
-          )}
-        </div>
-      )}
-    </div>
+            ) : (
+              <div className="space-y-4">
+                {/* Enable toggle */}
+                <label className="flex items-center gap-3 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={draft.enabled}
+                    onChange={(e) =>
+                      setDraft((d) => ({ ...d, enabled: e.target.checked }))
+                    }
+                    className="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+                  />
+                  <span className="text-sm text-gray-700">Enable automatic scheduling</span>
+                </label>
+
+                {draft.enabled && (
+                  <>
+                    <div>
+                      <label className="block text-xs font-medium text-gray-500 mb-1">
+                        Cadence
+                      </label>
+                      <select
+                        value={draft.cadence}
+                        onChange={(e) =>
+                          setDraft((d) => ({
+                            ...d,
+                            cadence: e.target.value as ScheduleCadence,
+                          }))
+                        }
+                        className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      >
+                        <option value="daily_weekdays">Weekdays only (Mon–Fri)</option>
+                        <option value="daily">Every day</option>
+                        <option value="weekly">Weekly (Mondays)</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-gray-500 mb-1">
+                        Time (UTC)
+                      </label>
+                      <select
+                        value={draft.hour}
+                        onChange={(e) =>
+                          setDraft((d) => ({ ...d, hour: Number(e.target.value) }))
+                        }
+                        className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      >
+                        {HOURS.map((h) => (
+                          <option key={h} value={h}>
+                            {hourLabel(h)}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </>
+                )}
+
+                {saveError && (
+                  <p className="text-sm text-red-600">{saveError}</p>
+                )}
+
+                <div className="flex gap-2">
+                  <button
+                    onClick={handleSaveSchedule}
+                    disabled={saving}
+                    className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+                  >
+                    {saving ? "Saving…" : "Save"}
+                  </button>
+                  <button
+                    onClick={() => setEditing(false)}
+                    className="rounded-md border border-gray-300 px-4 py-2 text-sm text-gray-600 hover:bg-gray-50"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </>
   );
 }

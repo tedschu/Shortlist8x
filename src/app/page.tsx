@@ -3,17 +3,19 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import PipelinePanel from "@/components/dashboard/PipelinePanel";
+import ResendVerificationButton from "@/components/dashboard/ResendVerificationButton";
 
 export default async function DashboardPage() {
   const session = await getServerSession(authOptions);
   const userId = session!.user!.id;
 
-  const [companyCount, jobCount, digestCount, lastDigest, prefs] = await Promise.all([
+  const [companyCount, jobCount, digestCount, lastDigest, prefs, userRecord] = await Promise.all([
     prisma.company.count({ where: { isActive: true, userId } }),
     prisma.job.count({ where: { company: { userId } } }),
     prisma.digest.count({ where: { emailSentAt: { not: null }, userId } }),
     prisma.digest.findFirst({ where: { userId }, orderBy: { ranAt: "desc" } }),
     prisma.preferences.findUnique({ where: { userId } }),
+    prisma.user.findUnique({ where: { id: userId }, select: { emailVerified: true, isAdmin: true } }),
   ]);
 
   const scheduleConfig = {
@@ -31,6 +33,8 @@ export default async function DashboardPage() {
       })
     : "Never";
 
+  const showVerificationBanner = !userRecord?.emailVerified && !userRecord?.isAdmin;
+
   return (
     <div className="space-y-8">
       <div>
@@ -39,6 +43,14 @@ export default async function DashboardPage() {
           Monitor job postings across your target companies
         </p>
       </div>
+
+      {showVerificationBanner && (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-800">
+          <strong>Verify your email to use the pipeline.</strong>{" "}
+          Check your inbox for a verification link, or{" "}
+          <ResendVerificationButton />
+        </div>
+      )}
 
       {companyCount === 0 && (
         <div className="rounded-lg bg-white p-6 shadow-sm ring-1 ring-black/5">
@@ -94,6 +106,9 @@ export default async function DashboardPage() {
 
       <div className="rounded-lg bg-white p-6 shadow-sm ring-1 ring-black/5">
         <h2 className="text-base font-semibold text-gray-900">Quick start</h2>
+        <p className="mt-1 text-sm text-gray-500">
+          Open <span className="font-medium text-gray-700">Setup</span> in the nav to complete these steps:
+        </p>
         <ol className="mt-3 space-y-2 text-sm text-gray-600">
           <li>
             1.{" "}

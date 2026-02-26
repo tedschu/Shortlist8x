@@ -14,7 +14,7 @@ export async function register() {
         // Find all users with scheduling enabled whose schedule hour matches now
         const enabledPrefs = await prisma.preferences.findMany({
           where: { scheduleEnabled: true, scheduleHour: currentHour },
-          include: { user: { select: { id: true, email: true } } },
+          include: { user: { select: { id: true, email: true, isAdmin: true } } },
         });
 
         if (enabledPrefs.length === 0) return;
@@ -36,6 +36,19 @@ export async function register() {
             where: { userId, ranAt: { gte: windowStart } },
           });
           if (alreadyRan) continue;
+
+          // Enforce daily limit (2 per UTC calendar day) for non-admin users
+          if (!prefs.user.isAdmin) {
+            const todayStart = new Date(now);
+            todayStart.setUTCHours(0, 0, 0, 0);
+            const todayCount = await prisma.digest.count({
+              where: { userId, ranAt: { gte: todayStart } },
+            });
+            if (todayCount >= 2) {
+              console.log(`[scheduler] Daily limit reached for ${userEmail}, skipping.`);
+              continue;
+            }
+          }
 
           console.log(`[scheduler] Running scheduled pipeline for ${userEmail}...`);
           try {
