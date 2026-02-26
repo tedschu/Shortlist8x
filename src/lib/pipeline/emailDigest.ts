@@ -60,9 +60,9 @@ function buildHtml(jobs: ScoredJob[], stats: EmailStats, digestId: number): stri
           display: inline-block;
           font-size: 12px;
           font-weight: 500;
-          color: #1d4ed8;
+          color: #4f46e5;
           text-decoration: none;
-          border: 1px solid #bfdbfe;
+          border: 1px solid #c7d2fe;
           border-radius: 4px;
           padding: 3px 10px;
           margin-right: 6px;
@@ -107,13 +107,13 @@ function buildHtml(jobs: ScoredJob[], stats: EmailStats, digestId: number): stri
     <div style="background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
 
       <!-- Header -->
-      <div style="background: #1e40af; padding: 24px;">
-        <h1 style="margin: 0; font-size: 20px; font-weight: 700; color: white;">JobTracker Daily Digest</h1>
-        <p style="margin: 4px 0 0; font-size: 13px; color: #bfdbfe;">${date}</p>
+      <div style="background: #0F0F1A; padding: 24px;">
+        <h1 style="margin: 0; font-size: 20px; font-weight: 700; color: white;">Shortlist<span style="color: #818cf8;">8x</span> Daily Digest</h1>
+        <p style="margin: 4px 0 0; font-size: 13px; color: rgba(255,255,255,0.4);">${date}</p>
       </div>
 
       <!-- Summary bar -->
-      <div style="background: #eff6ff; padding: 12px 20px; border-bottom: 1px solid #dbeafe; font-size: 13px; color: #1e40af;">
+      <div style="background: #eef2ff; padding: 12px 20px; border-bottom: 1px solid #e0e7ff; font-size: 13px; color: #4338ca;">
         <strong>${qualifying.length}</strong> relevant job${qualifying.length !== 1 ? "s" : ""} &bull;
         ${stats.scraped} scraped across ${stats.companyStats.length} companies &bull;
         ${stats.filtered} pre-filtered &bull;
