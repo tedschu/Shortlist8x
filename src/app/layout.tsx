@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import Nav from "@/components/layout/Nav";
+import FeedbackButton from "@/components/feedback/FeedbackButton";
 import Providers from "./providers";
 import "./globals.css";
 
@@ -32,6 +33,7 @@ export default function RootLayout({
         <Providers>
           <Nav />
           <main className="mx-auto max-w-6xl px-4 py-8">{children}</main>
+          <FeedbackButton />
         </Providers>
       </body>
     </html>

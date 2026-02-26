@@ -38,13 +38,18 @@ export default function SignupPage() {
     <div className="min-h-screen bg-[#F8F8FC] flex items-center justify-center px-4">
       <div className="w-full max-w-sm space-y-6">
         <div className="text-center">
-          <h1 className="text-2xl font-bold text-gray-900">JobTracker</h1>
+          <h1 className="text-2xl font-bold text-gray-900">Shortlist<span className="text-indigo-500">8x</span></h1>
           <p className="mt-1 text-sm text-gray-500">Create your account</p>
         </div>
 
-        <form onSubmit={handleSubmit} className="rounded-lg bg-white p-6 shadow-sm ring-1 ring-black/5 space-y-4">
+        <form
+          onSubmit={handleSubmit}
+          className="rounded-lg bg-white p-6 shadow-sm ring-1 ring-black/5 space-y-4"
+        >
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Name</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Name
+            </label>
             <input
               type="text"
               value={name}
@@ -57,7 +62,9 @@ export default function SignupPage() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Email
+            </label>
             <input
               type="email"
               value={email}
@@ -69,7 +76,9 @@ export default function SignupPage() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Password</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Password
+            </label>
             <input
               type="password"
               value={password}

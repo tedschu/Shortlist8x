@@ -19,6 +19,7 @@ model User {
   preferences Preferences?
   resumes     Resume[]
   digests     Digest[]
+  feedbacks   Feedback[]
 }
 
 model Company {
@@ -111,4 +112,14 @@ model DigestJob {
   job            Job     @relation(fields: [jobId], references: [id], onDelete: Cascade)
 
   @@unique([digestId, jobId])
+}
+
+model Feedback {
+  id        Int      @id @default(autoincrement())
+  type      String   // "bug" | "feature" | "other"
+  message   String
+  contact   String?
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now())
 }

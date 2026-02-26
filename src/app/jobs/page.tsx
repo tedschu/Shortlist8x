@@ -22,9 +22,8 @@ export default async function JobsPage({ searchParams }: Props) {
     prisma.job.findMany({
       where: {
         company: { userId },
-        ...(companyId
-          ? { companyId }
-          : { isPrefiltered: false }),
+        isPrefiltered: false,
+        ...(companyId ? { companyId } : {}),
       },
       include: {
         company: { select: { id: true, name: true } },

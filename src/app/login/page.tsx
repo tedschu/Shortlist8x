@@ -37,7 +37,7 @@ export default function LoginPage() {
     <div className="min-h-screen bg-[#F8F8FC] flex items-center justify-center px-4">
       <div className="w-full max-w-sm space-y-6">
         <div className="text-center">
-          <h1 className="text-2xl font-bold text-gray-900">Shortlist8x</h1>
+          <h1 className="text-2xl font-bold text-gray-900">Shortlist<span className="text-indigo-500">8x</span></h1>
           <p className="mt-1 text-sm text-gray-500">Sign in to your account</p>
         </div>
 
