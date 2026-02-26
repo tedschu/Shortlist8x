@@ -30,7 +30,7 @@ function Chart({ data, label, color, formatValue }: {
             <XAxis dataKey="date" tick={{ fontSize: 11, fill: "#9ca3af" }} tickLine={false} axisLine={false} />
             <YAxis tick={{ fontSize: 11, fill: "#9ca3af" }} tickLine={false} axisLine={false} />
             <Tooltip
-              formatter={(v: number) => [formatValue ? formatValue(v) : v, label]}
+              formatter={(v: number | undefined) => [v != null && formatValue ? formatValue(v) : (v ?? 0), label]}
               contentStyle={{ fontSize: 12, borderRadius: 6, border: "1px solid #e5e7eb" }}
             />
             <Bar dataKey="value" fill={color} radius={[3, 3, 0, 0]} />
