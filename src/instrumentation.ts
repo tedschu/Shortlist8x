@@ -17,6 +17,36 @@ export async function register() {
           include: { user: { select: { id: true, email: true, isAdmin: true } } },
         });
 
+        // ── Weekly insights refresh (Monday at 1 AM UTC) ───────────────────
+        if (dow === 1 && currentHour === 1) {
+          const sevenDaysAgo = new Date(now);
+          sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+
+          // Refresh only if: rated something in last 7 days AND last refresh was >7 days ago (or never)
+          const needsRefresh = await prisma.preferences.findMany({
+            where: {
+              lastRatingAt: { gte: sevenDaysAgo },
+              OR: [
+                { insightsRefreshedAt: null },
+                { insightsRefreshedAt: { lt: sevenDaysAgo } },
+              ],
+            },
+            include: { user: { select: { email: true } } },
+          });
+
+          if (needsRefresh.length > 0) {
+            const { generateInsights } = await import("@/lib/pipeline/generateInsights");
+            for (const pref of needsRefresh) {
+              try {
+                await generateInsights(pref.userId);
+                console.log(`[scheduler] Insights refreshed for ${pref.user.email}`);
+              } catch (err) {
+                console.error(`[scheduler] Insights error for ${pref.user.email}:`, err);
+              }
+            }
+          }
+        }
+
         if (enabledPrefs.length === 0) return;
 
         const { runPipeline } = await import("@/lib/pipeline/runPipeline");

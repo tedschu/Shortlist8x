@@ -92,7 +92,7 @@ export default function AboutPage() {
             href="mailto:ted@planible.co"
             className="text-indigo-600 hover:underline"
           >
-            ted@planible.co
+            shortlist8x@gmail.com
           </a>
         </p>
       </div>

@@ -72,7 +72,9 @@ model Preferences {
   seniorityLevels    String   @default("[]")
   targetLocations    String   @default("[]")
   excludedCategories String   @default("[]")
-  learnedInsights    String?
+  learnedInsights     String?
+  insightsRefreshedAt DateTime?
+  lastRatingAt        DateTime?
   scheduleEnabled    Boolean  @default(false)
   scheduleCadence    String   @default("daily_weekdays")
   scheduleHour       Int      @default(9)

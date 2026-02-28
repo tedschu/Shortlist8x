@@ -4,10 +4,21 @@ import { useState } from "react";
 
 interface Props {
   initialInsights: string | null | undefined;
+  initialInsightsRefreshedAt: string | null;
 }
 
-export default function LearnedInsightsPanel({ initialInsights }: Props) {
+function formatRefreshedAt(iso: string): string {
+  return new Date(iso).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
+export default function LearnedInsightsPanel({ initialInsights, initialInsightsRefreshedAt }: Props) {
   const [insights, setInsights] = useState<string | null>(initialInsights ?? null);
+  const [refreshedAt, setRefreshedAt] = useState<string | null>(initialInsightsRefreshedAt);
   const [status, setStatus] = useState<"idle" | "loading" | "error">("idle");
   const [error, setError] = useState<string | null>(null);
 
@@ -23,6 +34,7 @@ export default function LearnedInsightsPanel({ initialInsights }: Props) {
         return;
       }
       setInsights(data.insights);
+      setRefreshedAt(data.insightsRefreshedAt ?? null);
       setStatus("idle");
     } catch (err) {
       setError(String(err));
@@ -43,13 +55,18 @@ export default function LearnedInsightsPanel({ initialInsights }: Props) {
             , then refresh insights here.
           </p>
         </div>
-        <button
-          onClick={handleRefresh}
-          disabled={status === "loading"}
-          className="flex-shrink-0 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 transition-colors"
-        >
-          {status === "loading" ? "Analyzing…" : "Refresh insights"}
-        </button>
+        <div className="flex flex-col items-end gap-1 flex-shrink-0">
+          <button
+            onClick={handleRefresh}
+            disabled={status === "loading"}
+            className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 transition-colors"
+          >
+            {status === "loading" ? "Analyzing…" : "Refresh insights"}
+          </button>
+          <p className="text-xs text-gray-400">
+            {refreshedAt ? `Last refreshed: ${formatRefreshedAt(refreshedAt)}` : "Never refreshed"}
+          </p>
+        </div>
       </div>
 
       {error && (

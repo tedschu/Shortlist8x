@@ -59,5 +59,22 @@ export async function PATCH(req: Request, { params }: Params) {
     return NextResponse.json({ error: "DigestJob not found" }, { status: 404 });
   }
 
+  // Track when the user last rated a job so the scheduler knows whether to refresh insights
+  if (data.rating !== undefined) {
+    await prisma.preferences.upsert({
+      where: { userId: session.user.id },
+      update: { lastRatingAt: new Date() },
+      create: {
+        userId: session.user.id,
+        targetRoles: "[]",
+        keywords: "[]",
+        seniorityLevels: "[]",
+        targetLocations: "[]",
+        excludedCategories: "[]",
+        lastRatingAt: new Date(),
+      },
+    });
+  }
+
   return NextResponse.json({ ok: true });
 }

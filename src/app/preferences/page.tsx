@@ -39,7 +39,10 @@ export default async function PreferencesPage() {
         </p>
       </div>
       <PreferencesForm initial={prefs} />
-      <LearnedInsightsPanel initialInsights={prefs.learnedInsights} />
+      <LearnedInsightsPanel
+        initialInsights={prefs.learnedInsights}
+        initialInsightsRefreshedAt={raw?.insightsRefreshedAt?.toISOString() ?? null}
+      />
     </div>
   );
 }
