@@ -101,6 +101,13 @@ export default function PreferencesForm({ initial }: Props) {
     setSaved(false);
   }
 
+  function updateSalary(field: "salaryMin" | "salaryMax", raw: string) {
+    const digits = raw.replace(/\D/g, "");
+    const val = digits === "" ? null : parseInt(digits, 10);
+    setPrefs((p) => ({ ...p, [field]: val }));
+    setSaved(false);
+  }
+
   function toggleSeniority(level: string) {
     const next = prefs.seniorityLevels.includes(level)
       ? prefs.seniorityLevels.filter((s) => s !== level)
@@ -184,6 +191,46 @@ export default function PreferencesForm({ initial }: Props) {
               </button>
             );
           })}
+        </div>
+      </div>
+
+      <div className="rounded-lg bg-white p-6 shadow-sm ring-1 ring-black/5 space-y-4">
+        <div>
+          <h2 className="text-base font-semibold text-gray-900">Salary band (USD)</h2>
+          <p className="mt-1 text-sm text-gray-500">
+            Optional. Used as advisory context for AI scoring when salary info is present in a posting.
+          </p>
+        </div>
+        <div className="flex items-center gap-3">
+          <div className="flex-1">
+            <label className="block text-xs font-medium text-gray-500 mb-1">Minimum</label>
+            <div className="relative">
+              <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-gray-400 text-sm">$</span>
+              <input
+                type="text"
+                inputMode="numeric"
+                value={prefs.salaryMin ?? ""}
+                onChange={(e) => updateSalary("salaryMin", e.target.value)}
+                placeholder="e.g. 120000"
+                className="w-full rounded-md border border-gray-300 pl-7 pr-3 py-2 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+          </div>
+          <span className="text-gray-400 text-sm mt-5">–</span>
+          <div className="flex-1">
+            <label className="block text-xs font-medium text-gray-500 mb-1">Maximum <span className="font-normal text-gray-400">(optional)</span></label>
+            <div className="relative">
+              <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-gray-400 text-sm">$</span>
+              <input
+                type="text"
+                inputMode="numeric"
+                value={prefs.salaryMax ?? ""}
+                onChange={(e) => updateSalary("salaryMax", e.target.value)}
+                placeholder="e.g. 180000"
+                className="w-full rounded-md border border-gray-300 pl-7 pr-3 py-2 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+          </div>
         </div>
       </div>
 

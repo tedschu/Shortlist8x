@@ -75,6 +75,8 @@ model Preferences {
   learnedInsights     String?
   insightsRefreshedAt DateTime?
   lastRatingAt        DateTime?
+  salaryMin           Int?
+  salaryMax           Int?
   scheduleEnabled    Boolean  @default(false)
   scheduleCadence    String   @default("daily_weekdays")
   scheduleHour       Int      @default(9)

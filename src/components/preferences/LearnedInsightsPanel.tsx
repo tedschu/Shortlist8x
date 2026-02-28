@@ -16,9 +16,16 @@ function formatRefreshedAt(iso: string): string {
   });
 }
 
-export default function LearnedInsightsPanel({ initialInsights, initialInsightsRefreshedAt }: Props) {
-  const [insights, setInsights] = useState<string | null>(initialInsights ?? null);
-  const [refreshedAt, setRefreshedAt] = useState<string | null>(initialInsightsRefreshedAt);
+export default function LearnedInsightsPanel({
+  initialInsights,
+  initialInsightsRefreshedAt,
+}: Props) {
+  const [insights, setInsights] = useState<string | null>(
+    initialInsights ?? null,
+  );
+  const [refreshedAt, setRefreshedAt] = useState<string | null>(
+    initialInsightsRefreshedAt,
+  );
   const [status, setStatus] = useState<"idle" | "loading" | "error">("idle");
   const [error, setError] = useState<string | null>(null);
 
@@ -46,13 +53,16 @@ export default function LearnedInsightsPanel({ initialInsights, initialInsightsR
     <div className="rounded-lg bg-white p-6 shadow-sm ring-1 ring-black/5 space-y-4">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h2 className="text-base font-semibold text-gray-900">Learned insights</h2>
+          <h2 className="text-base font-semibold text-gray-900">
+            Learned insights
+          </h2>
           <p className="mt-1 text-sm text-gray-500">
-            The AI analyzes your job ratings to refine future scoring. Rate listings on any{" "}
+            The AI analyzes your job ratings to refine future scoring. Rate
+            listings on any{" "}
             <a href="/digests" className="text-indigo-600 hover:underline">
               digest page
             </a>
-            , then refresh insights here.
+            and we'll refresh insights (every 7 days) or do it manually here.
           </p>
         </div>
         <div className="flex flex-col items-end gap-1 flex-shrink-0">
@@ -64,13 +74,17 @@ export default function LearnedInsightsPanel({ initialInsights, initialInsightsR
             {status === "loading" ? "Analyzing…" : "Refresh insights"}
           </button>
           <p className="text-xs text-gray-400">
-            {refreshedAt ? `Last refreshed: ${formatRefreshedAt(refreshedAt)}` : "Never refreshed"}
+            {refreshedAt
+              ? `Last refreshed: ${formatRefreshedAt(refreshedAt)}`
+              : "Never refreshed"}
           </p>
         </div>
       </div>
 
       {error && (
-        <div className="rounded-md bg-red-50 px-4 py-3 text-sm text-red-800">{error}</div>
+        <div className="rounded-md bg-red-50 px-4 py-3 text-sm text-red-800">
+          {error}
+        </div>
       )}
 
       {insights ? (

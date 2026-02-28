@@ -11,6 +11,8 @@ function serialize(prefs: ParsedPreferences) {
     seniorityLevels: JSON.stringify(prefs.seniorityLevels),
     targetLocations: JSON.stringify(prefs.targetLocations),
     excludedCategories: JSON.stringify(prefs.excludedCategories),
+    salaryMin: prefs.salaryMin ?? null,
+    salaryMax: prefs.salaryMax ?? null,
   };
 }
 
@@ -26,6 +28,8 @@ export async function GET() {
       seniorityLevels: [],
       targetLocations: [],
       excludedCategories: [],
+      salaryMin: null,
+      salaryMax: null,
     });
   }
   return NextResponse.json({
@@ -35,6 +39,8 @@ export async function GET() {
     seniorityLevels: JSON.parse(prefs.seniorityLevels),
     targetLocations: JSON.parse(prefs.targetLocations),
     excludedCategories: JSON.parse(prefs.excludedCategories),
+    salaryMin: prefs.salaryMin,
+    salaryMax: prefs.salaryMax,
   });
 }
 
@@ -58,5 +64,7 @@ export async function PUT(request: Request) {
     seniorityLevels: JSON.parse(prefs.seniorityLevels),
     targetLocations: JSON.parse(prefs.targetLocations),
     excludedCategories: JSON.parse(prefs.excludedCategories),
+    salaryMin: prefs.salaryMin,
+    salaryMax: prefs.salaryMax,
   });
 }

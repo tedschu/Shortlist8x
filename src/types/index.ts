@@ -23,6 +23,8 @@ export interface ParsedPreferences {
   targetLocations: string[];
   excludedCategories: string[];
   learnedInsights?: string | null;
+  salaryMin?: number | null;
+  salaryMax?: number | null;
 }
 
 // Per-company breakdown stored as JSON on each Digest

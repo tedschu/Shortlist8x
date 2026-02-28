@@ -49,6 +49,8 @@ export async function runPipeline(userId: string, userEmail: string): Promise<Pi
           targetLocations: JSON.parse(rawPrefs.targetLocations),
           excludedCategories: JSON.parse(rawPrefs.excludedCategories),
           learnedInsights: rawPrefs.learnedInsights,
+          salaryMin: rawPrefs.salaryMin,
+          salaryMax: rawPrefs.salaryMax,
         }
       : {
           id: 0,
@@ -58,6 +60,8 @@ export async function runPipeline(userId: string, userEmail: string): Promise<Pi
           targetLocations: [],
           excludedCategories: [],
           learnedInsights: null,
+          salaryMin: null,
+          salaryMax: null,
         };
 
     // ── Step 2: Scrape all companies in parallel ───────────────────────────

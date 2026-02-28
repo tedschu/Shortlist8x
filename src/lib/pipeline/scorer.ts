@@ -81,6 +81,16 @@ function buildUserMessage(
   if (prefs.seniorityLevels.length > 0) lines.push(`Seniority: ${prefs.seniorityLevels.join(", ")}`);
   if (prefs.targetLocations.length > 0) lines.push(`Preferred Locations: ${prefs.targetLocations.join(", ")}`);
   if (prefs.keywords.length > 0) lines.push(`Keywords: ${prefs.keywords.join(", ")}`);
+  if (prefs.salaryMin != null || prefs.salaryMax != null) {
+    const fmt = (n: number) => `$${(n / 1000).toFixed(0)}k`;
+    if (prefs.salaryMin != null && prefs.salaryMax != null) {
+      lines.push(`Salary Target: ${fmt(prefs.salaryMin)}–${fmt(prefs.salaryMax)} USD`);
+    } else if (prefs.salaryMin != null) {
+      lines.push(`Salary Target: ${fmt(prefs.salaryMin)}+ USD`);
+    } else if (prefs.salaryMax != null) {
+      lines.push(`Salary Target: up to ${fmt(prefs.salaryMax)} USD`);
+    }
+  }
   lines.push("");
 
   lines.push("## Job Postings\n");

@@ -19,6 +19,8 @@ export default async function PreferencesPage() {
         targetLocations: JSON.parse(raw.targetLocations),
         excludedCategories: JSON.parse(raw.excludedCategories),
         learnedInsights: raw.learnedInsights,
+        salaryMin: raw.salaryMin,
+        salaryMax: raw.salaryMax,
       }
     : {
         id: 0,
@@ -28,6 +30,8 @@ export default async function PreferencesPage() {
         targetLocations: [],
         excludedCategories: [],
         learnedInsights: null,
+        salaryMin: null,
+        salaryMax: null,
       };
 
   return (
