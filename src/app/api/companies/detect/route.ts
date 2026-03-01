@@ -74,6 +74,21 @@ function findAtsInHtml(html: string): DetectResult | null {
   return null;
 }
 
+// Job aggregators and multi-company boards — not individual company job boards
+const BLOCKED_HOSTS = new Set([
+  "linkedin.com", "www.linkedin.com",
+  "indeed.com", "www.indeed.com",
+  "glassdoor.com", "www.glassdoor.com",
+  "monster.com", "www.monster.com",
+  "ziprecruiter.com", "www.ziprecruiter.com",
+  "dice.com", "www.dice.com",
+  "careerbuilder.com", "www.careerbuilder.com",
+  "simplyhired.com", "www.simplyhired.com",
+  "builtin.com", "www.builtin.com",
+  "wellfound.com", "www.wellfound.com",
+  "angel.co", "www.angel.co",
+]);
+
 export async function POST(request: Request) {
   let rawUrl: string;
   try {
@@ -90,6 +105,22 @@ export async function POST(request: Request) {
   // Add protocol if missing so URL parsing works
   if (!rawUrl.startsWith("http://") && !rawUrl.startsWith("https://")) {
     rawUrl = `https://${rawUrl}`;
+  }
+
+  // Block job aggregators — this tool tracks individual company job boards, not search engines
+  try {
+    const host = new URL(rawUrl).hostname.toLowerCase();
+    if (BLOCKED_HOSTS.has(host)) {
+      return NextResponse.json(
+        {
+          error:
+            `${host} is a job aggregator, not a company job board. Add individual companies by pasting their careers page URL (e.g. stripe.com/jobs) or their direct Greenhouse, Lever, or Ashby board URL.`,
+        },
+        { status: 422 }
+      );
+    }
+  } catch {
+    // invalid URL — let the parsing below handle it
   }
 
   // Try matching the URL directly first (fast path — no network needed)
