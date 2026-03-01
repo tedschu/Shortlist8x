@@ -1,6 +1,7 @@
 import { Resend } from "resend";
 import type { Job, Company, CompanyStat } from "@/types";
 import { MIN_RELEVANCE_SCORE } from "@/lib/constants";
+import type { CompanySuggestion } from "./generateCompanySuggestions";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -23,7 +24,7 @@ function linkedInConnectionsUrl(companyName: string): string {
   return `https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(companyName)}&network=%5B%22F%22%2C%22S%22%5D`;
 }
 
-function buildHtml(jobs: ScoredJob[], stats: EmailStats, digestId: number): string {
+function buildHtml(jobs: ScoredJob[], stats: EmailStats, digestId: number, companySuggestions: CompanySuggestion[] = []): string {
   const qualifying = jobs
     .filter((j) => (j.relevanceScore ?? 0) >= MIN_RELEVANCE_SCORE)
     .sort((a, b) => (b.relevanceScore ?? 0) - (a.relevanceScore ?? 0));
@@ -82,6 +83,29 @@ function buildHtml(jobs: ScoredJob[], stats: EmailStats, digestId: number): stri
     )
     .join("");
 
+  // Company suggestions rows
+  const suggestionsBlock =
+    companySuggestions.length > 0
+      ? `
+      <div style="padding: 16px 20px; border-bottom: 1px solid #e5e7eb; background: #fffbeb;">
+        <p style="margin: 0 0 10px; font-size: 12px; font-weight: 600; color: #92400e; text-transform: uppercase; letter-spacing: 0.05em;">Companies you might also want to track</p>
+        <table style="width: 100%; border-collapse: collapse;">
+          ${companySuggestions
+            .map(
+              (s) => `
+          <tr>
+            <td style="padding: 5px 0; vertical-align: top;">
+              <span style="font-size: 13px; font-weight: 600; color: #111827;">${s.name}</span>
+              <span style="font-size: 13px; color: #6b7280;"> — ${s.reason}</span>
+            </td>
+          </tr>`,
+            )
+            .join("")}
+        </table>
+        <p style="margin: 10px 0 0; font-size: 11px; color: #9ca3af; font-style: italic;">Based on your current list — verify before adding</p>
+      </div>`
+      : "";
+
   // Company breakdown rows — sorted by scraped desc
   const companyRows = [...stats.companyStats]
     .sort((a, b) => b.scraped - a.scraped)
@@ -119,6 +143,9 @@ function buildHtml(jobs: ScoredJob[], stats: EmailStats, digestId: number): stri
         ${stats.filtered} pre-filtered &bull;
         ${stats.scored} AI-scored
       </div>
+
+      <!-- Company suggestions -->
+      ${suggestionsBlock}
 
       <!-- Jobs -->
       ${
@@ -169,6 +196,7 @@ export async function sendDigestEmail(
   stats: EmailStats,
   toEmail: string,
   digestId: number,
+  companySuggestions: CompanySuggestion[] = [],
 ): Promise<void> {
   const from = process.env.RESEND_FROM_EMAIL ?? "onboarding@resend.dev";
   const to = toEmail;
@@ -188,6 +216,6 @@ export async function sendDigestEmail(
     from,
     to,
     subject,
-    html: buildHtml(jobs, stats, digestId),
+    html: buildHtml(jobs, stats, digestId, companySuggestions),
   });
 }

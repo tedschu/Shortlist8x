@@ -4,6 +4,7 @@ import { htmlToText } from "@/lib/scrapers/greenhouse";
 import { prefilter } from "./prefilter";
 import { scoreJobs } from "./scorer";
 import { sendDigestEmail } from "./emailDigest";
+import { generateCompanySuggestions, type CompanySuggestion } from "./generateCompanySuggestions";
 import type { ParsedPreferences, CompanyStat } from "@/types";
 
 export interface PipelineResult {
@@ -204,6 +205,30 @@ export async function runPipeline(userId: string, userEmail: string): Promise<Pi
       include: { company: true },
     });
 
+    // Generate company suggestions every 14 days if user has ≥ 3 active companies
+    let companySuggestions: CompanySuggestion[] = [];
+    try {
+      const prefsForSuggestions = await prisma.preferences.findUnique({
+        where: { userId },
+        select: { suggestionsLastGeneratedAt: true },
+      });
+      const fourteenDaysAgo = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000);
+      const shouldSuggest =
+        companies.length >= 3 &&
+        (prefsForSuggestions?.suggestionsLastGeneratedAt == null ||
+          prefsForSuggestions.suggestionsLastGeneratedAt < fourteenDaysAgo);
+
+      if (shouldSuggest) {
+        companySuggestions = await generateCompanySuggestions(userId);
+        if (companySuggestions.length > 0) {
+          console.log(`[pipeline] Generated ${companySuggestions.length} company suggestions for ${userEmail}`);
+        }
+      }
+    } catch (err) {
+      console.error("[pipeline] Company suggestions error:", err);
+      // non-fatal — continue without suggestions
+    }
+
     let emailSentAt: Date | null = null;
     let emailError: string | undefined;
     try {
@@ -211,7 +236,8 @@ export async function runPipeline(userId: string, userEmail: string): Promise<Pi
         scoredJobs,
         { scraped: totalScraped, filtered: totalFiltered, scored: scored.length, companyStats },
         userEmail,
-        digest.id
+        digest.id,
+        companySuggestions
       );
       emailSentAt = new Date();
     } catch (emailErr) {
