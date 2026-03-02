@@ -8,7 +8,7 @@ import Link from "next/link";
 const features = [
   {
     title: "Monitor your target companies",
-    desc: "Track job boards at the 25–30 companies you actually want to work at.",
+    desc: "Track job boards at the 25–30 companies you want to work at.",
   },
   {
     title: "AI ranks every new posting",
@@ -34,7 +34,8 @@ function LoginForm() {
 
   const registered = searchParams.get("registered") === "1";
   const verified = searchParams.get("verified") === "1";
-  const verificationFailed = searchParams.get("error") === "verification_failed";
+  const verificationFailed =
+    searchParams.get("error") === "verification_failed";
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -66,7 +67,8 @@ function LoginForm() {
 
       {registered && (
         <div className="rounded-md bg-blue-50 px-4 py-3 text-sm text-blue-800">
-          Account created! Check your email (potentially spam folder) for a verification link before using the pipeline.
+          Account created! Check your email (potentially spam folder) for a
+          verification link before using the pipeline.
         </div>
       )}
 
@@ -78,7 +80,8 @@ function LoginForm() {
 
       {verificationFailed && (
         <div className="rounded-md bg-red-50 px-4 py-3 text-sm text-red-800">
-          Verification link is invalid or expired. Sign in and use the banner to resend it.
+          Verification link is invalid or expired. Sign in and use the banner to
+          resend it.
         </div>
       )}
 
@@ -136,16 +139,19 @@ function LoginForm() {
 export default function LoginPage() {
   return (
     <div className="flex min-h-[calc(100vh-7.5rem)] items-center justify-center">
-      <div className="w-full max-w-4xl flex flex-col lg:flex-row rounded-xl overflow-hidden shadow-lg ring-1 ring-black/10">
+      <div className="w-full max-w-[928px] flex flex-col lg:flex-row rounded-xl overflow-hidden shadow-lg ring-1 ring-black/10">
         {/* Left: brand panel */}
         <div className="flex w-full lg:w-1/2 bg-[#0F0F1A] flex-col justify-between p-8 lg:p-10">
           <div className="space-y-8">
             <div className="space-y-2">
               <h2 className="text-3xl font-bold text-white leading-snug">
-                Stop sending applications into the void.<br />Start shortlisting.
+                Stop sending applications into the void.
+                <br />
+                Start shortlisting.
               </h2>
               <p className="text-white/50 text-sm leading-relaxed max-w-sm">
-                A daily digest of jobs that actually match — from the companies you care about.
+                A daily digest of jobs that actually match — from the companies
+                you care about.
               </p>
             </div>
 
@@ -153,13 +159,25 @@ export default function LoginPage() {
               {features.map((f) => (
                 <li key={f.title} className="flex gap-3">
                   <span className="mt-0.5 flex-shrink-0 h-5 w-5 rounded-full bg-indigo-600/20 flex items-center justify-center">
-                    <svg className="h-3 w-3 text-indigo-400" viewBox="0 0 12 12" fill="none">
-                      <path d="M2 6l3 3 5-5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                    <svg
+                      className="h-3 w-3 text-indigo-400"
+                      viewBox="0 0 12 12"
+                      fill="none"
+                    >
+                      <path
+                        d="M2 6l3 3 5-5"
+                        stroke="currentColor"
+                        strokeWidth="1.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
                     </svg>
                   </span>
                   <div>
                     <p className="text-sm font-medium text-white">{f.title}</p>
-                    <p className="text-xs text-white/40 mt-0.5 leading-relaxed">{f.desc}</p>
+                    <p className="text-xs text-white/40 mt-0.5 leading-relaxed">
+                      {f.desc}
+                    </p>
                   </div>
                 </li>
               ))}

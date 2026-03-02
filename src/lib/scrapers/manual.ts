@@ -175,8 +175,8 @@ async function scrapeWithPlaywright(careersUrl: string, prefs?: ParsedPreference
   let browser: import("playwright").Browser;
   try {
     browser = await chromium.launch({ headless: true });
-  } catch (err) {
-    console.warn("[manual] Playwright browser launch failed (binary missing? run `npx playwright install chromium`):", err);
+  } catch {
+    console.log("[manual] Playwright browser unavailable — skipping headless fallback");
     return [];
   }
   try {

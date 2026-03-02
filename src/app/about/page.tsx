@@ -116,17 +116,16 @@ export default function AboutPage() {
           &mdash; they can now handle fully-functional, reasonably complex
           software, as long as someone who understands how software works is
           steering. I&apos;d estimate that 90% of this site was written by AI,
-          with me guiding decisions around architecture, hosting, design, and
-          user experience. The capabilities of these tools are undoubtedly
-          brilliant, which makes me both excited and a little anxious about the
+          with me guiding decisions around architecture, design, and user
+          experience. These tools are shockingly proficient (and improving
+          quickly), which makes me both excited and a little anxious about the
           implications for how we work and what it means for the job market.
         </p>
         <p>
-          But, what this technology does do, in this context, is to enable me to
-          focus on shipping features for users, iterating on feedback, and focus
-          more exclusively on creating interesting products that solve real
-          problems. It's been incredibly fulfilling - and fun - to work this
-          way. More to come!
+          But, with Shortlist8x, I am simply excited about having the ability to
+          more quickly create, ship, and iterate with the goal of building
+          opportunities for people. To me, that's the sweet spot with AI. Much
+          more to come!
         </p>
       </div>
     </div>

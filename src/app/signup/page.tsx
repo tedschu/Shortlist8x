@@ -55,7 +55,7 @@ export default function SignupPage() {
 
   return (
     <div className="flex min-h-[calc(100vh-7.5rem)] items-center justify-center">
-      <div className="w-full max-w-4xl flex flex-col lg:flex-row rounded-xl overflow-hidden shadow-lg ring-1 ring-black/10">
+      <div className="w-full max-w-[928px] flex flex-col lg:flex-row rounded-xl overflow-hidden shadow-lg ring-1 ring-black/10">
       {/* Left: brand panel */}
       <div className="flex w-full lg:w-1/2 bg-[#0F0F1A] flex-col justify-between p-8 lg:p-10">
         <div className="space-y-8">
