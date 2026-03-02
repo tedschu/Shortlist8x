@@ -151,7 +151,7 @@ export default async function AdminDashboardPage({ searchParams }: Props) {
       {/* Users table */}
       <div>
         <h2 className="text-base font-semibold text-gray-900 mb-3">Users</h2>
-        <div className="overflow-hidden rounded-lg bg-white shadow-sm ring-1 ring-black/5">
+        <div className="overflow-x-auto rounded-lg bg-white shadow-sm ring-1 ring-black/5">
           <table className="min-w-full divide-y divide-gray-200 text-sm">
             <thead className="bg-gray-50">
               <tr>

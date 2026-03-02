@@ -3,8 +3,6 @@ import type { Job, Company, CompanyStat } from "@/types";
 import { MIN_RELEVANCE_SCORE } from "@/lib/constants";
 import type { CompanySuggestion } from "./generateCompanySuggestions";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
-
 type ScoredJob = Job & { company: Company };
 
 interface EmailStats {
@@ -198,6 +196,7 @@ export async function sendDigestEmail(
   digestId: number,
   companySuggestions: CompanySuggestion[] = [],
 ): Promise<void> {
+  const resend = new Resend(process.env.RESEND_API_KEY);
   const from = process.env.RESEND_FROM_EMAIL ?? "onboarding@resend.dev";
   const to = toEmail;
 

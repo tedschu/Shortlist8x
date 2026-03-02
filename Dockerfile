@@ -23,6 +23,7 @@ ENV NODE_ENV=production
 # Install Chromium OS dependencies and the browser binary
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates \
+    openssl \
     fonts-liberation \
     libappindicator3-1 \
     libasound2 \
