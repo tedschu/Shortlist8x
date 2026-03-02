@@ -174,7 +174,19 @@ async function scrapeWithPlaywright(careersUrl: string, prefs?: ParsedPreference
 
   let browser: import("playwright").Browser;
   try {
-    browser = await chromium.launch({ headless: true });
+    browser = await chromium.launch({
+      headless: true,
+      args: [
+        "--disable-dev-shm-usage",   // critical in Docker: avoids /dev/shm exhaustion
+        "--disable-gpu",              // no GPU in containers
+        "--no-sandbox",               // required in many container environments
+        "--disable-setuid-sandbox",
+        "--disable-extensions",
+        "--disable-default-apps",
+        "--no-first-run",
+        "--mute-audio",
+      ],
+    });
   } catch {
     console.log("[manual] Playwright browser unavailable — skipping headless fallback");
     return [];
@@ -184,11 +196,11 @@ async function scrapeWithPlaywright(careersUrl: string, prefs?: ParsedPreference
     await page.setExtraHTTPHeaders({ "User-Agent": "Mozilla/5.0 (compatible; JobTracker/1.0)" });
 
     try {
-      await page.goto(careersUrl, { waitUntil: "networkidle", timeout: 30_000 });
+      await page.goto(careersUrl, { waitUntil: "networkidle", timeout: 20_000 });
     } catch {
       // networkidle can time out on pages with continuous polling; fall back to domcontentloaded
-      await page.goto(careersUrl, { waitUntil: "domcontentloaded", timeout: 20_000 });
-      await page.waitForTimeout(3_000); // allow JS rendering to settle
+      await page.goto(careersUrl, { waitUntil: "domcontentloaded", timeout: 15_000 });
+      await page.waitForTimeout(2_000); // allow JS rendering to settle
     }
 
     const html = await page.content();
