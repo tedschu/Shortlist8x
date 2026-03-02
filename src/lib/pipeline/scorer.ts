@@ -3,12 +3,6 @@ import type { Job } from "@/types";
 import type { ParsedPreferences } from "@/types";
 import { MAX_DESCRIPTION_CHARS, CLAUDE_BATCH_SIZE } from "@/lib/constants";
 
-const client = new OpenAI({
-  apiKey: process.env.GEMINI_API_KEY,
-  baseURL: "https://generativelanguage.googleapis.com/v1beta/openai/",
-  defaultHeaders: { "x-goog-api-key": process.env.GEMINI_API_KEY ?? "" },
-});
-
 const SCORER_MODEL = "gemini-3-flash-preview";
 
 interface ScoredJob {
@@ -116,6 +110,11 @@ export async function scoreJobs(
   learnedInsights?: string | null
 ): Promise<ScorerResult> {
   if (jobs.length === 0) return { scored: [], scorerErrors: [], inputTokens: 0, outputTokens: 0 };
+  const client = new OpenAI({
+    apiKey: process.env.GEMINI_API_KEY,
+    baseURL: "https://generativelanguage.googleapis.com/v1beta/openai/",
+    defaultHeaders: { "x-goog-api-key": process.env.GEMINI_API_KEY ?? "" },
+  });
 
   const scored: ScoredJob[] = [];
   const scorerErrors: string[] = [];

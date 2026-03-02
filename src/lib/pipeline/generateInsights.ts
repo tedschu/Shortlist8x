@@ -1,9 +1,8 @@
 import { prisma } from "@/lib/prisma";
 import Anthropic from "@anthropic-ai/sdk";
 
-const client = new Anthropic();
-
 export async function generateInsights(userId: string): Promise<string> {
+  const client = new Anthropic();
   const ratedJobs = await prisma.digestJob.findMany({
     where: { rating: { not: null }, digest: { userId } },
     include: { job: { include: { company: true } } },

@@ -1,8 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { prisma } from "@/lib/prisma";
 
-const client = new Anthropic();
-
 export interface CompanySuggestion {
   name: string;
   reason: string;
@@ -11,6 +9,7 @@ export interface CompanySuggestion {
 export async function generateCompanySuggestions(
   userId: string
 ): Promise<CompanySuggestion[]> {
+  const client = new Anthropic();
   const [companies, prefs] = await Promise.all([
     prisma.company.findMany({
       where: { userId, isActive: true },
