@@ -113,7 +113,14 @@ export default function PipelinePanel({
     setModal(null);
     try {
       const res = await fetch("/api/pipeline/run", { method: "POST" });
-      const data = await res.json();
+      let data: Record<string, unknown>;
+      try {
+        data = await res.json();
+      } catch {
+        setRunStatus("error");
+        setRunError("The server restarted during the pipeline run. Check the Digests page to see if it completed.");
+        return;
+      }
       if (!res.ok) {
         if (res.status === 403) {
           setRunStatus("idle");
@@ -123,12 +130,12 @@ export default function PipelinePanel({
           setModal("rateLimit");
         } else {
           setRunStatus("error");
-          setRunError(data.error ?? "Pipeline failed");
+          setRunError(typeof data.error === "string" ? data.error : "Pipeline failed");
         }
         return;
       }
       setRunStatus("success");
-      setResult(data);
+      setResult(data as unknown as RunResult);
       router.refresh();
     } catch (err) {
       setRunStatus("error");

@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { scrapeCompany } from "@/lib/scrapers";
+import type { RawJob } from "@/lib/scrapers";
 import { htmlToText } from "@/lib/scrapers/greenhouse";
 import { prefilter } from "./prefilter";
 import { scoreJobs } from "./scorer";
@@ -65,32 +66,26 @@ export async function runPipeline(userId: string, userEmail: string): Promise<Pi
           salaryMax: null,
         };
 
-    // ── Step 2: Scrape all companies in parallel ───────────────────────────
-    const scrapeResults = await Promise.allSettled(
-      companies.map((company) => scrapeCompany(company.atsType, company.slug, prefs).then((jobs) => ({ company, jobs })))
-    );
-
-    // ── Step 3: Deduplicate and persist new jobs ───────────────────────────
+    // ── Step 2 & 3: Scrape companies sequentially, deduplicate and persist ──
+    // Sequential (not parallel) to ensure at most one Playwright/Chromium
+    // instance is running at a time, preventing OOM on constrained hosts.
     const newJobIds: number[] = [];
     const scrapeErrors: { company: string; error: string }[] = [];
     const companyStats: CompanyStat[] = [];
     let totalScraped = 0;
 
-    for (const result of scrapeResults) {
-      if (result.status === "rejected") {
-        const idx = scrapeResults.indexOf(result);
-        const company = companies[idx];
-        const companyName = company?.name ?? "Unknown";
-        const errMsg = result.reason instanceof Error ? result.reason.message : String(result.reason);
-        console.error(`[pipeline] Scrape error for ${companyName}:`, result.reason);
-        scrapeErrors.push({ company: companyName, error: errMsg });
-        if (company) {
-          companyStats.push({ companyId: company.id, companyName, scraped: 0, newJobs: 0, error: errMsg });
-        }
+    for (const company of companies) {
+      let jobs: RawJob[];
+      try {
+        jobs = await scrapeCompany(company.atsType, company.slug, prefs);
+      } catch (err) {
+        const errMsg = err instanceof Error ? err.message : String(err);
+        console.error(`[pipeline] Scrape error for ${company.name}:`, err);
+        scrapeErrors.push({ company: company.name, error: errMsg });
+        companyStats.push({ companyId: company.id, companyName: company.name, scraped: 0, newJobs: 0, error: errMsg });
         continue;
       }
 
-      const { company, jobs } = result.value;
       totalScraped += jobs.length;
 
       // Find which externalIds already exist for this company
