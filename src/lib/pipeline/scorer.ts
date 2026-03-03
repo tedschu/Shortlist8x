@@ -103,6 +103,32 @@ function buildUserMessage(
   return lines.join("\n");
 }
 
+/**
+ * Walk content from the first `[` and return the slice ending at the matching `]`,
+ * respecting nested brackets and quoted strings so trailing model prose doesn't
+ * corrupt the extracted JSON.
+ */
+function extractJsonArray(content: string): string | null {
+  const start = content.indexOf("[");
+  if (start === -1) return null;
+  let depth = 0;
+  let inString = false;
+  let escape = false;
+  for (let i = start; i < content.length; i++) {
+    const ch = content[i];
+    if (escape) { escape = false; continue; }
+    if (ch === "\\" && inString) { escape = true; continue; }
+    if (ch === '"') { inString = !inString; continue; }
+    if (inString) continue;
+    if (ch === "[" || ch === "{") depth++;
+    if (ch === "]" || ch === "}") {
+      depth--;
+      if (depth === 0) return content.slice(start, i + 1);
+    }
+  }
+  return null;
+}
+
 export async function scoreJobs(
   jobs: (Job & { company: { name: string } })[],
   resumes: { name: string; extractedText: string }[],
@@ -152,12 +178,11 @@ export async function scoreJobs(
       continue;
     }
 
-    // Extract just the JSON array/object, ignoring surrounding prose or code fences
-    const jsonStart = content.search(/[{\[]/);
-    const jsonEnd = Math.max(content.lastIndexOf("}"), content.lastIndexOf("]"));
-    const cleanContent = (jsonStart !== -1 && jsonEnd > jsonStart)
-      ? content.slice(jsonStart, jsonEnd + 1)
-      : content;
+    // Extract the JSON array by bracket-depth matching.
+    // Using lastIndexOf("}") / lastIndexOf("]") was fragile — if the model adds
+    // trailing prose containing "{...}", jsonEnd could point into that prose
+    // instead of the actual end of the array, producing invalid JSON.
+    const cleanContent = extractJsonArray(content) ?? content;
 
     // json_object mode wraps the array — unwrap if needed
     let parsed: ScoreItem[];
