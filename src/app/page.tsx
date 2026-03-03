@@ -103,10 +103,11 @@ export default async function DashboardPage() {
           <Link href="/preferences" className="font-medium underline underline-offset-2">
             Preferences
           </Link>{" "}
-          and click <strong>Refresh insights</strong>. The AI will analyze your ratings and inject learned preferences into future scoring runs.
-        </p>
-        <p className="mt-2 text-xs text-indigo-700">
-          Recommended cadence: rate after every digest, refresh insights once a week or whenever you notice scoring drift.
+          and click <strong>Refresh insights</strong>. Shortlist8x will auto-refresh insights for active users every 7 days, or you can trigger it manually at any time from the{" "}
+          <Link href="/preferences" className="font-medium underline underline-offset-2">
+            Preferences
+          </Link>{" "}
+          page.
         </p>
       </div>
 

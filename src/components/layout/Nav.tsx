@@ -24,6 +24,7 @@ const adminLinks = [
 ];
 
 type DeleteStep = 0 | 1 | 2;
+type ModalView = "account" | "changePassword";
 
 function AccountModal({
   name,
@@ -34,9 +35,18 @@ function AccountModal({
   email: string;
   onClose: () => void;
 }) {
+  const [view, setView] = useState<ModalView>("account");
   const [deleteStep, setDeleteStep] = useState<DeleteStep>(0);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  // Change password state
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [changingPassword, setChangingPassword] = useState(false);
+  const [changeError, setChangeError] = useState<string | null>(null);
+  const [changeSuccess, setChangeSuccess] = useState(false);
 
   async function handleDelete() {
     setDeleting(true);
@@ -56,6 +66,36 @@ function AccountModal({
     }
   }
 
+  async function handleChangePassword(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setChangeError(null);
+    if (newPassword !== confirmPassword) {
+      setChangeError("New passwords do not match.");
+      return;
+    }
+    setChangingPassword(true);
+    try {
+      const res = await fetch("/api/auth/change-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setChangeError(data.error ?? "Failed to change password.");
+      } else {
+        setChangeSuccess(true);
+        setCurrentPassword("");
+        setNewPassword("");
+        setConfirmPassword("");
+      }
+    } catch {
+      setChangeError("An unexpected error occurred.");
+    } finally {
+      setChangingPassword(false);
+    }
+  }
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
@@ -65,7 +105,78 @@ function AccountModal({
         className="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl mx-4"
         onClick={(e) => e.stopPropagation()}
       >
-        {deleteStep === 0 && (
+        {view === "changePassword" && (
+          <>
+            <h3 className="text-base font-semibold text-gray-900">Change password</h3>
+            {changeSuccess ? (
+              <div className="mt-4">
+                <p className="text-sm text-green-700">Password changed successfully.</p>
+                <div className="mt-5 flex justify-end">
+                  <button
+                    onClick={() => { setView("account"); setChangeSuccess(false); }}
+                    className="rounded-md border border-gray-200 px-4 py-1.5 text-sm text-gray-600 hover:bg-gray-50"
+                  >
+                    Done
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <form onSubmit={handleChangePassword} className="mt-4 space-y-3">
+                <div>
+                  <label className="block text-xs font-medium text-gray-700 mb-1">Current password</label>
+                  <input
+                    type="password"
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    required
+                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-gray-700 mb-1">New password</label>
+                  <input
+                    type="password"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    required
+                    minLength={8}
+                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-gray-700 mb-1">Confirm new password</label>
+                  <input
+                    type="password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    required
+                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+                {changeError && <p className="text-xs text-red-600">{changeError}</p>}
+                <div className="flex gap-2 pt-1">
+                  <button
+                    type="submit"
+                    disabled={changingPassword}
+                    className="flex-1 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+                  >
+                    {changingPassword ? "Saving…" : "Change password"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setView("account"); setChangeError(null); }}
+                    disabled={changingPassword}
+                    className="flex-1 rounded-md border border-gray-200 px-4 py-2 text-sm text-gray-600 hover:bg-gray-50 disabled:opacity-50"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            )}
+          </>
+        )}
+
+        {view === "account" && deleteStep === 0 && (
           <>
             <h3 className="text-base font-semibold text-gray-900">Account</h3>
             <div className="mt-3 space-y-0.5">
@@ -73,12 +184,20 @@ function AccountModal({
               <p className="text-xs text-gray-400">{email}</p>
             </div>
             <div className="mt-6 flex items-center justify-between border-t border-gray-100 pt-4">
-              <button
-                onClick={() => setDeleteStep(1)}
-                className="text-xs text-red-500 hover:text-red-700 hover:underline"
-              >
-                Delete account…
-              </button>
+              <div className="flex flex-col gap-1.5">
+                <button
+                  onClick={() => setView("changePassword")}
+                  className="text-xs text-indigo-600 hover:text-indigo-800 hover:underline text-left"
+                >
+                  Change password…
+                </button>
+                <button
+                  onClick={() => setDeleteStep(1)}
+                  className="text-xs text-red-500 hover:text-red-700 hover:underline text-left"
+                >
+                  Delete account…
+                </button>
+              </div>
               <button
                 onClick={onClose}
                 className="rounded-md border border-gray-200 px-4 py-1.5 text-sm text-gray-600 hover:bg-gray-50"

@@ -61,7 +61,7 @@ export default function LearnedInsightsPanel({
             listings on any{" "}
             <a href="/digests" className="text-indigo-600 hover:underline">
               digest page
-            </a>
+            </a>{" "}
             and we'll refresh insights (every 7 days) or do it manually here.
           </p>
         </div>
