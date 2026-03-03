@@ -6,6 +6,7 @@ import { Prisma } from "@prisma/client";
 import Link from "next/link";
 import Charts, { type DayPoint } from "./Charts";
 import ManualCompaniesWidget, { type ManualRow } from "./ManualCompaniesWidget";
+import UsersTable, { type UserRow } from "./UsersTable";
 
 const DATE_RANGES = [
   { label: "Last 7 days", value: "7" },
@@ -75,7 +76,7 @@ export default async function AdminDashboardPage({ searchParams }: Props) {
   const costByDay: DayPoint[] = rawCost.map((r) => ({ date: formatDay(r.date), value: Number(r.cost ?? 0) }));
 
   // ── Users table ──────────────────────────────────────────────────────────
-  const users = await prisma.user.findMany({
+  const usersRaw = await prisma.user.findMany({
     orderBy: { createdAt: "desc" },
     select: {
       id: true,
@@ -87,6 +88,16 @@ export default async function AdminDashboardPage({ searchParams }: Props) {
       _count: { select: { digests: true, companies: true } },
     },
   });
+  const users: UserRow[] = usersRaw.map((u) => ({
+    id: u.id,
+    name: u.name,
+    email: u.email,
+    createdAt: u.createdAt.toISOString(),
+    lastLoginAt: u.lastLoginAt ? u.lastLoginAt.toISOString() : null,
+    loginCount: u.loginCount,
+    digestCount: u._count.digests,
+    companyCount: u._count.companies,
+  }));
 
   // ── Manual companies widget ───────────────────────────────────────────────
   const manualCompaniesRaw = await prisma.$queryRaw<
@@ -169,41 +180,7 @@ export default async function AdminDashboardPage({ searchParams }: Props) {
       {/* Users table */}
       <div>
         <h2 className="text-base font-semibold text-gray-900 mb-3">Users</h2>
-        <div className="overflow-x-auto rounded-lg bg-white shadow-sm ring-1 ring-black/5">
-          <table className="min-w-full divide-y divide-gray-200 text-sm">
-            <thead className="bg-gray-50">
-              <tr>
-                <th className="px-4 py-3 text-left font-medium text-gray-500">User</th>
-                <th className="px-4 py-3 text-left font-medium text-gray-500">Signed up</th>
-                <th className="px-4 py-3 text-left font-medium text-gray-500">Last login</th>
-                <th className="px-4 py-3 text-right font-medium text-gray-500">Logins</th>
-                <th className="px-4 py-3 text-right font-medium text-gray-500">Digests</th>
-                <th className="px-4 py-3 text-right font-medium text-gray-500">Companies</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {users.map((u) => (
-                <tr key={u.id} className="hover:bg-gray-50">
-                  <td className="px-4 py-3">
-                    <p className="font-medium text-gray-900">{u.name ?? "—"}</p>
-                    <p className="text-xs text-gray-400">{u.email}</p>
-                  </td>
-                  <td className="px-4 py-3 text-gray-600 whitespace-nowrap">
-                    {new Date(u.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
-                  </td>
-                  <td className="px-4 py-3 text-gray-600 whitespace-nowrap">
-                    {u.lastLoginAt
-                      ? new Date(u.lastLoginAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })
-                      : <span className="text-gray-400">Never</span>}
-                  </td>
-                  <td className="px-4 py-3 text-right text-gray-600">{u.loginCount}</td>
-                  <td className="px-4 py-3 text-right text-gray-600">{u._count.digests}</td>
-                  <td className="px-4 py-3 text-right text-gray-600">{u._count.companies}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <UsersTable initialRows={users} />
       </div>
 
       {/* Manual companies */}
