@@ -174,9 +174,9 @@ export async function runPipeline(userId: string, userEmail: string): Promise<Pi
     jobsToScore.push(...unstored);
 
     // ── Step 5: Score with Gemini ─────────────────────────────────────────
-    // Gemini Flash approximate pricing — $0.10/M input, $0.40/M output (update if model changes)
-    const COST_PER_INPUT_TOKEN = 0.10 / 1_000_000;
-    const COST_PER_OUTPUT_TOKEN = 0.40 / 1_000_000;
+    // Gemini Flash approximate pricing — $1.00/M input, $4.00/M output (update if model changes)
+    const COST_PER_INPUT_TOKEN = 1.00 / 1_000_000;
+    const COST_PER_OUTPUT_TOKEN = 4.00 / 1_000_000;
 
     const { scored, scorerErrors, inputTokens, outputTokens } = await scoreJobs(jobsToScore, resumes, prefs, prefs.learnedInsights);
     const apiCostUsd = inputTokens * COST_PER_INPUT_TOKEN + outputTokens * COST_PER_OUTPUT_TOKEN;

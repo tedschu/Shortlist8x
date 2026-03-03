@@ -89,7 +89,7 @@ export default function PipelinePanel({
   companyCount: number;
   hasPreferences: boolean;
 }) {
-  const [view, setView] = useState<PanelView>("run");
+  const [view, setView] = useState<PanelView>(initialSchedule.enabled ? "schedule" : "run");
 
   // Run Now state
   const [runStatus, setRunStatus] = useState<RunStatus>("idle");
@@ -186,13 +186,16 @@ export default function PipelinePanel({
             </button>
             <button
               onClick={() => setView("schedule")}
-              className={`px-4 py-1.5 font-medium transition-colors border-l border-gray-200 ${
+              className={`px-4 py-1.5 font-medium transition-colors border-l border-gray-200 inline-flex items-center gap-1.5 ${
                 view === "schedule"
                   ? "bg-indigo-600 text-white"
                   : "text-gray-600 hover:bg-gray-50"
               }`}
             >
               Schedule
+              {schedule.enabled && (
+                <span className={`h-1.5 w-1.5 rounded-full ${view === "schedule" ? "bg-green-300" : "bg-green-500"}`} />
+              )}
             </button>
           </div>
         </div>

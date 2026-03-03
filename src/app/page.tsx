@@ -4,18 +4,26 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import PipelinePanel from "@/components/dashboard/PipelinePanel";
 import ResendVerificationButton from "@/components/dashboard/ResendVerificationButton";
+import QuickStartPanel from "@/components/dashboard/QuickStartPanel";
 
 export default async function DashboardPage() {
   const session = await getServerSession(authOptions);
   const userId = session!.user!.id;
 
-  const [companyCount, jobCount, digestCount, lastDigest, prefs, userRecord] = await Promise.all([
+  const [companyCount, jobCount, digestCount, lastDigest, prefs, userRecord, resumeCount] = await Promise.all([
     prisma.company.count({ where: { isActive: true, userId } }),
     prisma.job.count({ where: { company: { userId } } }),
     prisma.digest.count({ where: { emailSentAt: { not: null }, userId } }),
-    prisma.digest.findFirst({ where: { userId }, orderBy: { ranAt: "desc" } }),
+    prisma.digest.findFirst({
+      where: { userId },
+      orderBy: { ranAt: "desc" },
+      include: {
+        _count: { select: { digestJobs: { where: { relevanceScore: { gte: 7 } } } } },
+      },
+    }),
     prisma.preferences.findUnique({ where: { userId } }),
     prisma.user.findUnique({ where: { id: userId }, select: { emailVerified: true, isAdmin: true } }),
+    prisma.resume.count({ where: { userId } }),
   ]);
 
   const hasPreferences = !!(prefs && (
@@ -92,6 +100,37 @@ export default async function DashboardPage() {
 
       <PipelinePanel initialSchedule={scheduleConfig} companyCount={companyCount} hasPreferences={hasPreferences} />
 
+      {lastDigest && (
+        <div className="rounded-lg bg-white p-5 shadow-sm ring-1 ring-black/5">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">Most recent digest</p>
+              <p className="mt-1 text-sm text-gray-700">
+                {lastDigest._count.digestJobs === 0
+                  ? "No highly relevant jobs found"
+                  : lastDigest._count.digestJobs === 1
+                  ? "1 relevant job found"
+                  : `${lastDigest._count.digestJobs} relevant jobs found`}
+                {" "}
+                <span className="text-gray-400">· {lastDigest.totalScored} scored total</span>
+              </p>
+              <p className="mt-0.5 text-xs text-gray-400">
+                {new Date(lastDigest.ranAt).toLocaleDateString("en-US", {
+                  month: "short", day: "numeric", year: "numeric",
+                  hour: "numeric", minute: "2-digit",
+                })}
+              </p>
+            </div>
+            <Link
+              href={`/digests/${lastDigest.id}`}
+              className="shrink-0 rounded-md border border-gray-200 px-3 py-1.5 text-xs font-medium text-indigo-600 hover:bg-indigo-50 transition-colors"
+            >
+              View digest →
+            </Link>
+          </div>
+        </div>
+      )}
+
       <div className="rounded-lg border border-indigo-200 bg-indigo-50 p-6 shadow-sm">
         <h2 className="text-base font-semibold text-indigo-900">Your scoring improves over time</h2>
         <p className="mt-1 text-sm text-indigo-800">
@@ -111,33 +150,12 @@ export default async function DashboardPage() {
         </p>
       </div>
 
-      <div className="rounded-lg bg-white p-6 shadow-sm ring-1 ring-black/5">
-        <h2 className="text-base font-semibold text-gray-900">Quick start</h2>
-        <p className="mt-1 text-sm text-gray-500">
-          Open <span className="font-medium text-gray-700">Setup</span> in the nav to complete these steps:
-        </p>
-        <ol className="mt-3 space-y-2 text-sm text-gray-600">
-          <li>
-            1.{" "}
-            <Link href="/companies" className="text-indigo-600 hover:underline">
-              Add your target companies
-            </Link>
-          </li>
-          <li>
-            2.{" "}
-            <Link href="/preferences" className="text-indigo-600 hover:underline">
-              Set your job preferences
-            </Link>
-          </li>
-          <li>
-            3.{" "}
-            <Link href="/resumes" className="text-indigo-600 hover:underline">
-              Upload your resume(s)
-            </Link>
-          </li>
-          <li>4. Click &ldquo;Run Now&rdquo; above and check your email for the digest</li>
-        </ol>
-      </div>
+      <QuickStartPanel
+        defaultOpen={!(companyCount > 0 && hasPreferences && resumeCount > 0)}
+        companyCount={companyCount}
+        hasPreferences={hasPreferences}
+        resumeCount={resumeCount}
+      />
     </div>
   );
 }
