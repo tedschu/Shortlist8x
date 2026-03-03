@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { Prisma } from "@prisma/client";
 import Link from "next/link";
 import Charts, { type DayPoint } from "./Charts";
+import ManualCompaniesWidget, { type ManualRow } from "./ManualCompaniesWidget";
 
 const DATE_RANGES = [
   { label: "Last 7 days", value: "7" },
@@ -86,6 +87,23 @@ export default async function AdminDashboardPage({ searchParams }: Props) {
       _count: { select: { digests: true, companies: true } },
     },
   });
+
+  // ── Manual companies widget ───────────────────────────────────────────────
+  const manualCompaniesRaw = await prisma.$queryRaw<
+    Array<{ slug: string; userCount: bigint; firstAdded: Date }>
+  >(Prisma.sql`
+    SELECT slug, COUNT(DISTINCT "userId") AS "userCount", MIN("createdAt") AS "firstAdded"
+    FROM "Company"
+    WHERE "atsType" = 'manual'
+    GROUP BY slug
+    ORDER BY "userCount" DESC, "firstAdded" ASC
+    LIMIT 50
+  `);
+  const manualCompanies: ManualRow[] = manualCompaniesRaw.map((r) => ({
+    slug: r.slug,
+    userCount: Number(r.userCount),
+    firstAdded: r.firstAdded,
+  }));
 
   // ── Error table ──────────────────────────────────────────────────────────
   const errors = await prisma.digest.findMany({
@@ -186,6 +204,19 @@ export default async function AdminDashboardPage({ searchParams }: Props) {
             </tbody>
           </table>
         </div>
+      </div>
+
+      {/* Manual companies */}
+      <div>
+        <h2 className="text-base font-semibold text-gray-900 mb-3">
+          Manual companies
+          {manualCompanies.length > 0 && (
+            <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">
+              {manualCompanies.length}
+            </span>
+          )}
+        </h2>
+        <ManualCompaniesWidget initialRows={manualCompanies} />
       </div>
 
       {/* Error table */}

@@ -7,6 +7,9 @@ const ATS_LABELS: Record<string, string> = {
   greenhouse: "Greenhouse",
   lever: "Lever",
   ashby: "Ashby",
+  workday: "Workday",
+  workable: "Workable",
+  recruitee: "Recruitee",
   manual: "Manual",
 };
 
@@ -19,8 +22,12 @@ function derivedUrl(company: Company): string {
       return `https://jobs.lever.co/${company.slug}`;
     case "ashby":
       return `https://jobs.ashbyhq.com/${company.slug}`;
+    case "workable":
+      return `https://apply.workable.com/${company.slug}`;
+    case "recruitee":
+      return `https://${company.slug}.recruitee.com`;
     default:
-      return company.slug; // manual: slug IS the URL
+      return company.slug; // workday and manual: slug IS the URL
   }
 }
 
@@ -53,7 +60,7 @@ export default function CompanyForm({ initial, onSuccess, onCancel }: Props) {
   const [saving, setSaving] = useState(false);
 
   async function testSlug() {
-    if (!detected || detected.atsType === "manual") return;
+    if (!detected || detected.atsType === "manual") return; // manual has no testable API endpoint
     setTesting(true);
     setTested(null);
     try {

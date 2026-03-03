@@ -3,6 +3,9 @@ import { scrapeGreenhouse } from "./greenhouse";
 import { scrapelever } from "./lever";
 import { scrapeAshby } from "./ashby";
 import { scrapeManual } from "./manual";
+import { scrapeWorkday } from "./workday";
+import { scrapeWorkable } from "./workable";
+import { scrapeRecruitee } from "./recruitee";
 
 export type { RawJob };
 
@@ -18,6 +21,12 @@ export async function scrapeCompany(
       return scrapelever(slug);
     case "ashby":
       return scrapeAshby(slug);
+    case "workday":
+      return scrapeWorkday(slug);
+    case "workable":
+      return scrapeWorkable(slug);
+    case "recruitee":
+      return scrapeRecruitee(slug);
     case "manual":
       return scrapeManual(slug, prefs);
     default:
