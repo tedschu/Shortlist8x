@@ -87,6 +87,28 @@ export default function CompanyList({ initialCompanies, suggestionsLastGenerated
         </div>
       ) : (
         <>
+          {showForm ? (
+            <div className="rounded-lg bg-white ring-1 ring-black/5 p-6 shadow-sm">
+              <h2 className="mb-4 text-base font-semibold text-gray-900">Add company</h2>
+              <CompanyForm onSuccess={handleCreated} onCancel={() => setShowForm(false)} />
+            </div>
+          ) : (
+            <button
+              onClick={() => setShowForm(true)}
+              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+            >
+              + Add company
+            </button>
+          )}
+
+          <CompanySuggestionsPanel
+            initialSuggestions={initialSuggestions}
+            onCompanyAdded={handleCreated}
+            onSuggestionsGenerated={() => setLastGeneratedAt(new Date())}
+            eligible={suggestEligible}
+            nextEligibleAt={nextEligibleAt}
+          />
+
           {/* ── Mobile card list ── */}
           <div className="sm:hidden space-y-3">
             {companies.map((company) => (
@@ -191,28 +213,6 @@ export default function CompanyList({ initialCompanies, suggestionsLastGenerated
               </tbody>
             </table>
           </div>
-
-          {showForm ? (
-            <div className="rounded-lg bg-white ring-1 ring-black/5 p-6 shadow-sm">
-              <h2 className="mb-4 text-base font-semibold text-gray-900">Add company</h2>
-              <CompanyForm onSuccess={handleCreated} onCancel={() => setShowForm(false)} />
-            </div>
-          ) : (
-            <button
-              onClick={() => setShowForm(true)}
-              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
-            >
-              + Add company
-            </button>
-          )}
-
-          <CompanySuggestionsPanel
-            initialSuggestions={initialSuggestions}
-            onCompanyAdded={handleCreated}
-            onSuggestionsGenerated={() => setLastGeneratedAt(new Date())}
-            eligible={suggestEligible}
-            nextEligibleAt={nextEligibleAt}
-          />
         </>
       )}
     </div>
