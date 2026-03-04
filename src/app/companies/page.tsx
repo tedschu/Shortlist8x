@@ -2,19 +2,48 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import CompanyList from "@/components/companies/CompanyList";
+import SetupPageBadge from "@/components/setup/SetupPageBadge";
+import { computeSetupScore } from "@/lib/setupScore";
 
 export default async function CompaniesPage() {
   const session = await getServerSession(authOptions);
   const userId = session!.user!.id;
-  const companies = await prisma.company.findMany({ where: { userId }, orderBy: { name: "asc" } });
+
+  const [companies, prefs, resumeCount, ratedJobCount] = await Promise.all([
+    prisma.company.findMany({ where: { userId }, orderBy: { name: "asc" } }),
+    prisma.preferences.findUnique({ where: { userId } }),
+    prisma.resume.count({ where: { userId } }),
+    prisma.digestJob.count({ where: { digest: { userId }, rating: { not: null } } }),
+  ]);
+
+  const score = computeSetupScore({
+    resumeCount,
+    companyCount: companies.filter((c) => c.isActive).length,
+    targetRoles: prefs ? JSON.parse(prefs.targetRoles) : [],
+    seniorityLevels: prefs ? JSON.parse(prefs.seniorityLevels) : [],
+    keywords: prefs ? JSON.parse(prefs.keywords) : [],
+    scheduleEnabled: prefs?.scheduleEnabled ?? false,
+    ratedJobCount,
+  });
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900">Companies</h1>
-        <p className="mt-1 text-sm text-gray-500">
-          Manage the companies whose job boards are tracked daily.
-        </p>
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">Companies</h1>
+          <p className="mt-1 text-sm text-gray-500">
+            Manage the companies whose job boards are tracked daily.
+          </p>
+        </div>
+        <SetupPageBadge
+          score={score}
+          earned={score.companies >= 30}
+          hint="Add at least 5 companies"
+          doneText="5+ companies tracked ✓"
+          congratsText="Well done — 5+ companies added! Keep adding, or go to the next step."
+          nextHref="/resumes"
+          nextLabel="Upload your resume →"
+        />
       </div>
       <CompanyList initialCompanies={companies} />
     </div>

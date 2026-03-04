@@ -31,6 +31,58 @@ function derivedUrl(company: Company): string {
   }
 }
 
+function FilterTipModal({ onClose }: { onClose: () => void }) {
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <h3 className="text-base font-semibold text-gray-900">
+          Get better results with a filtered URL
+        </h3>
+        <p className="mt-2 text-sm text-gray-600 leading-relaxed">
+          There&apos;s nothing to configure here — just use the job board&apos;s
+          own search filters before you copy the URL.
+        </p>
+
+        <div className="mt-4 rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 space-y-1.5">
+          <p className="text-xs font-semibold text-gray-700">How to do it</p>
+          <ol className="space-y-1 text-xs text-gray-600 list-none">
+            <li><span className="font-medium text-gray-800">1.</span> Open the company&apos;s jobs page in your browser</li>
+            <li><span className="font-medium text-gray-800">2.</span> Use their filters to narrow by location, team, or seniority</li>
+            <li><span className="font-medium text-gray-800">3.</span> Copy the URL from your browser&apos;s address bar — it will already have the filters baked in</li>
+            <li><span className="font-medium text-gray-800">4.</span> Paste that URL here</li>
+          </ol>
+        </div>
+
+        <div className="mt-3 space-y-2">
+          <div className="rounded-lg border border-red-100 bg-red-50 px-4 py-3">
+            <p className="text-xs font-semibold text-red-700 mb-1">Without filters</p>
+            <p className="font-mono text-xs text-red-800 break-all">https://stripe.com/jobs</p>
+            <p className="mt-1 text-xs text-red-700">Shortlist8x scrapes all 200+ open roles — many unrelated to what you&apos;re looking for.</p>
+          </div>
+          <div className="rounded-lg border border-green-100 bg-green-50 px-4 py-3">
+            <p className="text-xs font-semibold text-green-700 mb-1">With filters applied on their site first</p>
+            <p className="font-mono text-xs text-green-800 break-all">https://stripe.com/jobs?location=united-states&amp;teams=product</p>
+            <p className="mt-1 text-xs text-green-700">Shortlist8x scrapes only US-based Product roles — a focused set the AI can score precisely.</p>
+          </div>
+        </div>
+
+        <button
+          onClick={onClose}
+          className="mt-5 w-full rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+        >
+          Got it
+        </button>
+      </div>
+    </div>
+  );
+}
+
 interface Props {
   initial?: Company;
   onSuccess: (company: Company) => void;
@@ -43,8 +95,9 @@ export default function CompanyForm({ initial, onSuccess, onCancel }: Props) {
     initial ? derivedUrl(initial) : "",
   );
   const [isActive, setIsActive] = useState(initial?.isActive ?? true);
+  const [showTip, setShowTip] = useState(false);
 
-  // Populated after a detect call; pre-set when editing an existing company
+  // Populated after detect; pre-set when editing an existing company
   const [detected, setDetected] = useState<{
     atsType: string;
     slug: string;
@@ -53,21 +106,28 @@ export default function CompanyForm({ initial, onSuccess, onCancel }: Props) {
   const [detecting, setDetecting] = useState(false);
   const [detectError, setDetectError] = useState<string | null>(null);
 
-  const [tested, setTested] = useState<{ ok: boolean; jobCount?: number; error?: string } | null>(null);
+  const [tested, setTested] = useState<{
+    ok: boolean;
+    jobCount?: number;
+    error?: string;
+  } | null>(null);
   const [testing, setTesting] = useState(false);
 
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   async function testSlug() {
-    if (!detected || detected.atsType === "manual") return; // manual has no testable API endpoint
+    if (!detected || detected.atsType === "manual") return;
     setTesting(true);
     setTested(null);
     try {
       const res = await fetch("/api/companies/test-slug", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ atsType: detected.atsType, slug: detected.slug }),
+        body: JSON.stringify({
+          atsType: detected.atsType,
+          slug: detected.slug,
+        }),
       });
       const data = await res.json();
       setTested(data);
@@ -106,12 +166,7 @@ export default function CompanyForm({ initial, onSuccess, onCancel }: Props) {
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!detected) {
-      setError(
-        "Detect the ATS before saving — enter a careers URL above and click Detect.",
-      );
-      return;
-    }
+    if (!detected) return;
     setError(null);
     setSaving(true);
     const apiUrl = initial ? `/api/companies/${initial.id}` : "/api/companies";
@@ -138,34 +193,55 @@ export default function CompanyForm({ initial, onSuccess, onCancel }: Props) {
     }
   }
 
-  return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      {/* Company name */}
-      <div>
-        <label className="block text-sm font-medium text-gray-700">
-          Company name
-        </label>
-        <input
-          type="text"
-          required
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="Stripe"
-          className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-        />
-      </div>
+  const submitLabel = saving
+    ? "Saving…"
+    : detecting
+      ? "Detecting…"
+      : initial
+        ? "Save changes"
+        : "Add company";
+  const submitDisabled = saving || detecting || !detected;
 
-      {/* Careers URL + auto-detect */}
-      <div>
-        <label className="block text-sm font-medium text-gray-700">
-          Careers page URL
-        </label>
-        <p className="mt-0.5 text-xs text-gray-400">
-          Paste the company&apos;s jobs page. It's recommended to paste the URL
-          with relevant search filters already applied (e.g.{" "}
-          <span className="font-mono">?place=chicago&amp;titles=product</span>).
-        </p>
-        <div className="mt-1 flex gap-2">
+  return (
+    <>
+      {showTip && <FilterTipModal onClose={() => setShowTip(false)} />}
+      <form onSubmit={handleSubmit} className="space-y-4">
+        {/* Company name */}
+        <div>
+          <label className="block text-sm font-medium text-gray-700">
+            Company name
+          </label>
+          <input
+            type="text"
+            required
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Stripe"
+            className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+          />
+        </div>
+
+        {/* Careers URL */}
+        <div>
+          <label className="block text-sm font-medium text-gray-700">
+            Careers page URL
+          </label>
+          <div className="mt-1 flex items-baseline gap-1.5">
+            <p className="text-sm font-medium text-gray-700">
+              Paste the URL (ideally) with your preferred filters already
+              applied —{" "}
+              <span className="text-indigo-600">
+                location, team, or seniority.
+              </span>
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowTip(true)}
+              className="shrink-0 text-xs text-indigo-500 hover:text-indigo-700 hover:underline whitespace-nowrap"
+            >
+              Why this matters →
+            </button>
+          </div>
           <input
             type="text"
             required
@@ -178,95 +254,100 @@ export default function CompanyForm({ initial, onSuccess, onCancel }: Props) {
             onBlur={(e) => {
               if (e.target.value.trim() && !detected) detectAts(e.target.value);
             }}
-            placeholder="https://stripe.com/jobs?location=us  (tip: filter by location or team first if the site allows it)"
-            className="block flex-1 rounded-md border border-gray-300 px-3 py-2 text-sm font-mono shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+            onPaste={(e) => {
+              const pasted = e.clipboardData.getData("text");
+              if (pasted.trim()) {
+                // run after state update so the input value is set
+                setTimeout(() => detectAts(pasted), 0);
+              }
+            }}
+            placeholder="https://stripe.com/jobs?location=united-states&teams=product"
+            className="mt-1.5 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm font-mono shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
           />
-          <button
-            type="button"
-            onClick={() => detectAts(careersUrl)}
-            disabled={!careersUrl.trim() || detecting}
-            className="flex-shrink-0 rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-40"
-          >
-            {detecting ? "Detecting…" : "Detect"}
-          </button>
+
+          {detecting && (
+            <p className="mt-1.5 text-xs text-gray-400">Detecting…</p>
+          )}
+          {detected && !detected.warning && (
+            <div className="mt-1.5 flex flex-wrap items-center gap-2">
+              <p className="flex items-center gap-1.5 text-xs text-green-700">
+                <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-green-100">
+                  ✓
+                </span>
+                <span>
+                  <strong>
+                    {ATS_LABELS[detected.atsType] ?? detected.atsType}
+                  </strong>
+                  {" · "}
+                  <span className="font-mono">{detected.slug}</span>
+                </span>
+              </p>
+              <button
+                type="button"
+                onClick={testSlug}
+                disabled={testing}
+                className="rounded border border-gray-300 px-2 py-0.5 text-xs font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-40"
+              >
+                {testing ? "Testing…" : "Test"}
+              </button>
+              {tested?.ok && (
+                <span className="text-xs text-green-700">
+                  ✓ Found {tested.jobCount} job
+                  {tested.jobCount === 1 ? "" : "s"}
+                </span>
+              )}
+              {tested && !tested.ok && (
+                <span className="text-xs text-red-600">
+                  ✗ {tested.error ?? "No jobs found — check slug"}
+                </span>
+              )}
+            </div>
+          )}
+          {detected?.warning && (
+            <p className="mt-1.5 text-xs text-amber-700">
+              ⚠ {detected.warning}
+            </p>
+          )}
+          {detectError && (
+            <p className="mt-1.5 text-xs text-red-600">{detectError}</p>
+          )}
         </div>
 
-        {detected && !detected.warning && (
-          <div className="mt-1.5 flex flex-wrap items-center gap-2">
-            <p className="flex items-center gap-1.5 text-xs text-green-700">
-              <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-green-100">
-                ✓
-              </span>
-              <span>
-                <strong>
-                  {ATS_LABELS[detected.atsType] ?? detected.atsType}
-                </strong>
-                {" · "}
-                <span className="font-mono">{detected.slug}</span>
-              </span>
-            </p>
+        {/* Active toggle */}
+        <div className="flex items-center gap-2">
+          <input
+            type="checkbox"
+            id="isActive"
+            checked={isActive}
+            onChange={(e) => setIsActive(e.target.checked)}
+            className="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+          />
+          <label htmlFor="isActive" className="text-sm text-gray-700">
+            Active (include in daily scrape)
+          </label>
+        </div>
+
+        {error && <p className="text-sm text-red-600">{error}</p>}
+
+        <div className="flex gap-2">
+          <button
+            type="submit"
+            disabled={submitDisabled}
+            className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+          >
+            {submitLabel}
+          </button>
+          {onCancel && (
             <button
               type="button"
-              onClick={testSlug}
-              disabled={testing}
-              className="rounded border border-gray-300 px-2 py-0.5 text-xs font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-40"
+              onClick={onCancel}
+              className="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
             >
-              {testing ? "Testing…" : "Test"}
+              Cancel
             </button>
-            {tested && tested.ok && (
-              <span className="text-xs text-green-700">
-                ✓ Found {tested.jobCount} job{tested.jobCount === 1 ? "" : "s"}
-              </span>
-            )}
-            {tested && !tested.ok && (
-              <span className="text-xs text-red-600">
-                ✗ {tested.error ?? "No jobs found — check slug"}
-              </span>
-            )}
-          </div>
-        )}
-        {detected?.warning && (
-          <p className="mt-1.5 text-xs text-amber-700">⚠ {detected.warning}</p>
-        )}
-        {detectError && (
-          <p className="mt-1.5 text-xs text-red-600">{detectError}</p>
-        )}
-      </div>
-
-      {/* Active toggle */}
-      <div className="flex items-center gap-2">
-        <input
-          type="checkbox"
-          id="isActive"
-          checked={isActive}
-          onChange={(e) => setIsActive(e.target.checked)}
-          className="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
-        />
-        <label htmlFor="isActive" className="text-sm text-gray-700">
-          Active (include in daily scrape)
-        </label>
-      </div>
-
-      {error && <p className="text-sm text-red-600">{error}</p>}
-
-      <div className="flex gap-2">
-        <button
-          type="submit"
-          disabled={saving || !detected}
-          className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
-        >
-          {saving ? "Saving…" : initial ? "Save changes" : "Add company"}
-        </button>
-        {onCancel && (
-          <button
-            type="button"
-            onClick={onCancel}
-            className="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-          >
-            Cancel
-          </button>
-        )}
-      </div>
-    </form>
+          )}
+        </div>
+      </form>
+    </>
   );
 }

@@ -4,11 +4,19 @@ import { prisma } from "@/lib/prisma";
 import PreferencesForm from "@/components/preferences/PreferencesForm";
 import LearnedInsightsPanel from "@/components/preferences/LearnedInsightsPanel";
 import type { ParsedPreferences } from "@/types";
+import SetupPageBadge from "@/components/setup/SetupPageBadge";
+import { computeSetupScore } from "@/lib/setupScore";
 
 export default async function PreferencesPage() {
   const session = await getServerSession(authOptions);
   const userId = session!.user!.id;
-  const raw = await prisma.preferences.findUnique({ where: { userId } });
+
+  const [raw, companyCount, resumeCount, ratedJobCount] = await Promise.all([
+    prisma.preferences.findUnique({ where: { userId } }),
+    prisma.company.count({ where: { isActive: true, userId } }),
+    prisma.resume.count({ where: { userId } }),
+    prisma.digestJob.count({ where: { digest: { userId }, rating: { not: null } } }),
+  ]);
 
   const prefs: ParsedPreferences = raw
     ? {
@@ -34,13 +42,34 @@ export default async function PreferencesPage() {
         salaryMax: null,
       };
 
+  const score = computeSetupScore({
+    resumeCount,
+    companyCount,
+    targetRoles: prefs.targetRoles,
+    seniorityLevels: prefs.seniorityLevels,
+    keywords: prefs.keywords,
+    scheduleEnabled: raw?.scheduleEnabled ?? false,
+    ratedJobCount,
+  });
+
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900">Preferences</h1>
-        <p className="mt-1 text-sm text-gray-500">
-          Define what you are looking for. The AI uses these alongside your resumes to rank job postings.
-        </p>
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">Preferences</h1>
+          <p className="mt-1 text-sm text-gray-500">
+            Define what you are looking for. The AI uses these alongside your resumes to rank job postings.
+          </p>
+        </div>
+        <SetupPageBadge
+          score={score}
+          earned={score.preferences >= 30}
+          hint="Set target roles, seniority levels, and keywords"
+          doneText="All preference fields set ✓"
+          congratsText="Preferences set! Head to the dashboard to run your first digest."
+          nextHref="/"
+          nextLabel="Go to dashboard →"
+        />
       </div>
       <PreferencesForm initial={prefs} />
       <LearnedInsightsPanel

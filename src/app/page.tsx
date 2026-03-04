@@ -5,12 +5,13 @@ import { prisma } from "@/lib/prisma";
 import PipelinePanel from "@/components/dashboard/PipelinePanel";
 import ResendVerificationButton from "@/components/dashboard/ResendVerificationButton";
 import QuickStartPanel from "@/components/dashboard/QuickStartPanel";
+import { computeSetupScore } from "@/lib/setupScore";
 
 export default async function DashboardPage() {
   const session = await getServerSession(authOptions);
   const userId = session!.user!.id;
 
-  const [companyCount, jobCount, digestCount, lastDigest, prefs, userRecord, resumeCount] = await Promise.all([
+  const [companyCount, jobCount, digestCount, lastDigest, prefs, userRecord, resumeCount, ratedJobCount] = await Promise.all([
     prisma.company.count({ where: { isActive: true, userId } }),
     prisma.job.count({ where: { company: { userId } } }),
     prisma.digest.count({ where: { emailSentAt: { not: null }, userId } }),
@@ -24,13 +25,24 @@ export default async function DashboardPage() {
     prisma.preferences.findUnique({ where: { userId } }),
     prisma.user.findUnique({ where: { id: userId }, select: { emailVerified: true, isAdmin: true } }),
     prisma.resume.count({ where: { userId } }),
+    prisma.digestJob.count({ where: { digest: { userId }, rating: { not: null } } }),
   ]);
 
-  const hasPreferences = !!(prefs && (
-    JSON.parse(prefs.targetRoles).length > 0 ||
-    JSON.parse(prefs.keywords).length > 0 ||
-    JSON.parse(prefs.seniorityLevels).length > 0
-  ));
+  const targetRoles = prefs ? JSON.parse(prefs.targetRoles) : [];
+  const keywords = prefs ? JSON.parse(prefs.keywords) : [];
+  const seniorityLevels = prefs ? JSON.parse(prefs.seniorityLevels) : [];
+
+  const hasPreferences = !!(targetRoles.length > 0 || keywords.length > 0 || seniorityLevels.length > 0);
+
+  const setupScore = computeSetupScore({
+    resumeCount,
+    companyCount,
+    targetRoles,
+    seniorityLevels,
+    keywords,
+    scheduleEnabled: prefs?.scheduleEnabled ?? false,
+    ratedJobCount,
+  });
 
   const scheduleConfig = {
     enabled: prefs?.scheduleEnabled ?? false,
@@ -155,6 +167,7 @@ export default async function DashboardPage() {
         companyCount={companyCount}
         hasPreferences={hasPreferences}
         resumeCount={resumeCount}
+        score={setupScore}
       />
     </div>
   );

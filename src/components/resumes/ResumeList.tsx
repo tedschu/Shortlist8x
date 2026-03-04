@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import ResumeUpload from "./ResumeUpload";
 
 interface ResumeEntry {
@@ -15,11 +16,13 @@ interface Props {
 }
 
 export default function ResumeList({ initialResumes }: Props) {
+  const router = useRouter();
   const [resumes, setResumes] = useState<ResumeEntry[]>(initialResumes);
   const [deleting, setDeleting] = useState<number | null>(null);
 
   function handleUploaded(resume: ResumeEntry) {
     setResumes((prev) => [resume, ...prev]);
+    router.refresh();
   }
 
   async function handleDelete(id: number) {
@@ -28,6 +31,7 @@ export default function ResumeList({ initialResumes }: Props) {
     try {
       await fetch(`/api/resumes/${id}`, { method: "DELETE" });
       setResumes((prev) => prev.filter((r) => r.id !== id));
+      router.refresh();
     } finally {
       setDeleting(null);
     }

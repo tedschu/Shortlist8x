@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import CompanyForm from "./CompanyForm";
 import type { Company } from "@/types";
 
@@ -16,6 +17,7 @@ interface Props {
 }
 
 export default function CompanyList({ initialCompanies }: Props) {
+  const router = useRouter();
   const [companies, setCompanies] = useState<Company[]>(initialCompanies);
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<Company | null>(null);
@@ -24,11 +26,13 @@ export default function CompanyList({ initialCompanies }: Props) {
   function handleCreated(company: Company) {
     setCompanies((prev) => [...prev, company].sort((a, b) => a.name.localeCompare(b.name)));
     setShowForm(false);
+    router.refresh();
   }
 
   function handleUpdated(company: Company) {
     setCompanies((prev) => prev.map((c) => (c.id === company.id ? company : c)));
     setEditing(null);
+    router.refresh();
   }
 
   async function handleDelete(id: number) {
@@ -37,6 +41,7 @@ export default function CompanyList({ initialCompanies }: Props) {
     try {
       await fetch(`/api/companies/${id}`, { method: "DELETE" });
       setCompanies((prev) => prev.filter((c) => c.id !== id));
+      router.refresh();
     } finally {
       setDeleting(null);
     }

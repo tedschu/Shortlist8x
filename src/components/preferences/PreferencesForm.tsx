@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { CATEGORY_KEYWORDS } from "@/lib/constants";
 import type { ParsedPreferences } from "@/types";
 
@@ -91,6 +92,7 @@ function TagInput({
 }
 
 export default function PreferencesForm({ initial }: Props) {
+  const router = useRouter();
   const [prefs, setPrefs] = useState<ParsedPreferences>(initial);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -138,6 +140,7 @@ export default function PreferencesForm({ initial }: Props) {
         return;
       }
       setSaved(true);
+      router.refresh();
     } finally {
       setSaving(false);
     }

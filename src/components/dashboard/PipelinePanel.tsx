@@ -208,24 +208,16 @@ export default function PipelinePanel({
             </p>
 
             {(!companyCount || !hasPreferences) && (
-              <div className="mb-4 rounded-md bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-800">
-                <p className="font-medium mb-1">Complete setup before running:</p>
-                <ul className="space-y-0.5">
-                  {!companyCount && (
-                    <li>• <a href="/companies" className="underline underline-offset-2 hover:text-amber-900">Add at least one company</a></li>
-                  )}
-                  {!hasPreferences && (
-                    <li>• <a href="/preferences" className="underline underline-offset-2 hover:text-amber-900">Set your job preferences</a></li>
-                  )}
-                </ul>
-              </div>
+              <p className="mb-4 text-sm text-gray-400">
+                Add at least one company and set your preferences to enable Run Now.
+              </p>
             )}
 
             <button
               onClick={handleRun}
-              disabled={runStatus === "running" || !companyCount}
+              disabled={runStatus === "running" || !companyCount || !hasPreferences}
               className={`rounded-lg px-5 py-2.5 text-sm font-semibold text-white transition-colors disabled:opacity-50 ${
-                runStatus === "running" || !companyCount
+                runStatus === "running" || !companyCount || !hasPreferences
                   ? "bg-gray-400 cursor-not-allowed"
                   : "bg-indigo-600 hover:bg-indigo-700"
               }`}
