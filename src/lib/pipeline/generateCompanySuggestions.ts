@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { prisma } from "@/lib/prisma";
 
 export interface CompanySuggestion {
+  id: number;
   name: string;
   reason: string;
   careersUrl?: string;
@@ -118,15 +119,42 @@ Return JSON only — no prose, no markdown:
 
   if (suggestions.length === 0) return [];
 
-  // Persist: update timestamp and append new names to the ever-growing exclusion list
+  // Update exclusion list + timestamp; overwrite current DB suggestions with the new batch
   const newNames = [...alreadySuggested, ...suggestions.map((s) => s.name)];
-  await prisma.preferences.update({
-    where: { userId },
-    data: {
-      suggestionsLastGeneratedAt: new Date(),
-      suggestedCompanyNames: JSON.stringify(newNames),
-    },
+  await Promise.all([
+    prisma.preferences.upsert({
+      where: { userId },
+      update: {
+        suggestionsLastGeneratedAt: new Date(),
+        suggestedCompanyNames: JSON.stringify(newNames),
+      },
+      create: {
+        userId,
+        suggestionsLastGeneratedAt: new Date(),
+        suggestedCompanyNames: JSON.stringify(newNames),
+      },
+    }),
+    prisma.suggestedCompany.deleteMany({ where: { userId } }),
+  ]);
+
+  await prisma.suggestedCompany.createMany({
+    data: suggestions.map((s) => ({
+      userId,
+      name: s.name,
+      reason: s.reason,
+      careersUrl: s.careersUrl ?? null,
+    })),
   });
 
-  return suggestions;
+  const saved = await prisma.suggestedCompany.findMany({
+    where: { userId },
+    orderBy: { id: "asc" },
+  });
+
+  return saved.map((r) => ({
+    id: r.id,
+    name: r.name,
+    reason: r.reason,
+    careersUrl: r.careersUrl ?? undefined,
+  }));
 }

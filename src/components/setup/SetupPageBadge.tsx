@@ -38,7 +38,7 @@ export default function SetupPageBadge({
   }, [earned]);
 
   return (
-    <div className="flex flex-col items-end gap-2 shrink-0">
+    <div className="flex flex-col items-start sm:items-end gap-2 shrink-0">
       {/* Badge with optional spinning gradient border */}
       <div
         className={`relative inline-flex rounded-full overflow-hidden ${celebrating ? "p-[5px]" : ""}`}
@@ -59,7 +59,7 @@ export default function SetupPageBadge({
       </div>
 
       {/* Hint / congrats text */}
-      <p className="text-xs text-right max-w-[220px] leading-snug">
+      <p className="text-xs sm:text-right max-w-[220px] leading-snug">
         {celebrating ? (
           <span className="text-green-700 font-medium">
             {congratsText}

@@ -97,10 +97,39 @@ export default function PreferencesForm({ initial }: Props) {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [prefilling, setPrefilling] = useState(false);
+  const [prefillNote, setPrefillNote] = useState<string | null>(null);
 
   function update(field: keyof ParsedPreferences, value: string[]) {
     setPrefs((p) => ({ ...p, [field]: value }));
     setSaved(false);
+  }
+
+  async function handlePrefill() {
+    setPrefilling(true);
+    setPrefillNote(null);
+    try {
+      const res = await fetch("/api/preferences/prefill-from-resume", { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) {
+        setPrefillNote(`Error: ${data.error ?? "Failed to parse resume"}`);
+        return;
+      }
+      // Merge: add new items that aren't already present
+      setPrefs((p) => ({
+        ...p,
+        targetRoles: [...p.targetRoles, ...data.targetRoles.filter((r: string) => !p.targetRoles.includes(r))],
+        seniorityLevels: [...p.seniorityLevels, ...data.seniorityLevels.filter((s: string) => !p.seniorityLevels.includes(s))],
+        keywords: [...p.keywords, ...data.keywords.filter((k: string) => !p.keywords.includes(k))],
+        targetLocations: [...p.targetLocations, ...data.targetLocations.filter((l: string) => !p.targetLocations.includes(l))],
+      }));
+      setSaved(false);
+      setPrefillNote(`Prefilled from "${data.resumeName}" — review the suggestions below for accuracy and save when ready.`);
+    } catch {
+      setPrefillNote("Network error — please try again.");
+    } finally {
+      setPrefilling(false);
+    }
   }
 
   function updateSalary(field: "salaryMin" | "salaryMax", raw: string) {
@@ -124,7 +153,7 @@ export default function PreferencesForm({ initial }: Props) {
     update("excludedCategories", next);
   }
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
     setSaving(true);
@@ -148,6 +177,39 @@ export default function PreferencesForm({ initial }: Props) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
+      {/* Prefill from resume */}
+      <div className="flex items-center gap-3 flex-wrap">
+        <button
+          type="button"
+          onClick={handlePrefill}
+          disabled={prefilling}
+          className="flex items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-2 text-sm font-medium text-indigo-700 hover:bg-indigo-100 disabled:opacity-60"
+        >
+          {prefilling ? (
+            <>
+              <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
+              </svg>
+              Parsing resume…
+            </>
+          ) : (
+            <>
+            <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z" />
+              <path d="M18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456zM16.894 20.567L16.5 21.75l-.394-1.183a2.25 2.25 0 00-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 001.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 001.423 1.423l1.183.394-1.183.394a2.25 2.25 0 00-1.423 1.423z" />
+            </svg>
+            Prefill from resume
+          </>
+          )}
+        </button>
+        {prefillNote && (
+          <p className={`text-sm ${prefillNote.startsWith("Error") || prefillNote.startsWith("Network") ? "text-red-600" : "text-green-600"}`}>
+            {prefillNote}
+          </p>
+        )}
+      </div>
+
       <div className="rounded-lg bg-white p-6 shadow-sm ring-1 ring-black/5 space-y-5">
         <h2 className="text-base font-semibold text-gray-900">Target roles</h2>
         <TagInput

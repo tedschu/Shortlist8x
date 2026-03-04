@@ -21,11 +21,12 @@ model User {
   emailVerificationToken  String?
   emailVerificationExpiry DateTime?
 
-  companies   Company[]
-  preferences Preferences?
-  resumes     Resume[]
-  digests     Digest[]
-  feedbacks   Feedback[]
+  companies          Company[]
+  preferences        Preferences?
+  resumes            Resume[]
+  digests            Digest[]
+  feedbacks          Feedback[]
+  suggestedCompanies SuggestedCompany[]
 }
 
 model Company {
@@ -127,6 +128,16 @@ model DigestJob {
   job            Job     @relation(fields: [jobId], references: [id], onDelete: Cascade)
 
   @@unique([digestId, jobId])
+}
+
+model SuggestedCompany {
+  id         Int      @id @default(autoincrement())
+  userId     String
+  name       String
+  reason     String
+  careersUrl String?
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model Feedback {

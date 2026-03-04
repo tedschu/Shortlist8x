@@ -19,15 +19,6 @@ type SegmentKey = keyof typeof SCORE_COLORS;
 
 export const SEGMENTS: { key: SegmentKey; label: string; href: string; hint: (score: SetupScore) => string }[] = [
   {
-    key: "resume",
-    label: "Resume",
-    href: "/resumes",
-    hint: (s) =>
-      s.resume >= 20
-        ? "Resume uploaded ✓"
-        : "Upload at least one resume so the AI can match against your background.",
-  },
-  {
     key: "companies",
     label: "Companies",
     href: "/companies",
@@ -35,6 +26,15 @@ export const SEGMENTS: { key: SegmentKey; label: string; href: string; hint: (sc
       s.companies >= 30
         ? "5+ companies tracked ✓"
         : "Track at least 5 companies to earn this score.",
+  },
+  {
+    key: "resume",
+    label: "Resume",
+    href: "/resumes",
+    hint: (s) =>
+      s.resume >= 20
+        ? "Resume uploaded ✓"
+        : "Upload at least one resume so the AI can match against your background.",
   },
   {
     key: "preferences",

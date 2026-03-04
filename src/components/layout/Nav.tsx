@@ -14,8 +14,8 @@ const topLinks = [
 
 const setupLinks = [
   { href: "/companies", label: "Companies" },
-  { href: "/preferences", label: "Preferences" },
   { href: "/resumes", label: "Resumes" },
+  { href: "/preferences", label: "Preferences" },
 ];
 
 const adminLinks = [
