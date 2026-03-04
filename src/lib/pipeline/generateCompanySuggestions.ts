@@ -96,7 +96,8 @@ Return JSON only — no prose, no markdown:
     return [];
   }
 
-  let suggestions: CompanySuggestion[];
+  type ParsedSuggestion = { name: string; reason: string; careersUrl?: string };
+  let suggestions: ParsedSuggestion[];
   try {
     const jsonStart = content.search(/\[/);
     const jsonEnd = content.lastIndexOf("]");
