@@ -63,12 +63,13 @@ export default async function DashboardPage() {
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900">Dashboard</h1>
-        <p className="mt-1 text-sm text-gray-500">
-          Monitor job postings across your target companies
-        </p>
-      </div>
+      <QuickStartPanel
+        defaultOpen={!(companyCount > 0 && hasPreferences && resumeCount > 0)}
+        companyCount={companyCount}
+        hasPreferences={hasPreferences}
+        resumeCount={resumeCount}
+        score={setupScore}
+      />
 
       {showVerificationBanner && (
         <div className="rounded-lg border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-800">
@@ -162,13 +163,6 @@ export default async function DashboardPage() {
         </p>
       </div>
 
-      <QuickStartPanel
-        defaultOpen={!(companyCount > 0 && hasPreferences && resumeCount > 0)}
-        companyCount={companyCount}
-        hasPreferences={hasPreferences}
-        resumeCount={resumeCount}
-        score={setupScore}
-      />
     </div>
   );
 }

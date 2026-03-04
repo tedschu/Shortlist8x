@@ -17,7 +17,7 @@ const GAP = 1; // gap between segments in "score units"
 
 type SegmentKey = keyof typeof SCORE_COLORS;
 
-const SEGMENTS: { key: SegmentKey; label: string; href: string; hint: (score: SetupScore) => string }[] = [
+export const SEGMENTS: { key: SegmentKey; label: string; href: string; hint: (score: SetupScore) => string }[] = [
   {
     key: "resume",
     label: "Resume",
@@ -65,7 +65,7 @@ const SEGMENTS: { key: SegmentKey; label: string; href: string; hint: (score: Se
   },
 ];
 
-function DonutSvg({ score, size }: { score: SetupScore; size: number }) {
+export function DonutSvg({ score, size }: { score: SetupScore; size: number }) {
   let cumulative = 0;
 
   const segments = SEGMENTS.map(({ key }) => {

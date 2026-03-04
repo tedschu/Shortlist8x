@@ -6,6 +6,8 @@ import { prisma } from "@/lib/prisma";
 import { MIN_RELEVANCE_SCORE } from "@/lib/constants";
 import RatingButtons from "@/components/digests/RatingButtons";
 import type { CompanyStat } from "@/types";
+import SetupPageBadge from "@/components/setup/SetupPageBadge";
+import { computeSetupScore } from "@/lib/setupScore";
 
 function linkedInConnectionsUrl(companyName: string): string {
   return `https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(companyName)}&network=%5B%22F%22%2C%22S%22%5D`;
@@ -28,17 +30,37 @@ export default async function DigestDetailPage({ params }: Params) {
   const userId = session!.user!.id;
   const { id } = await params;
 
-  const digest = await prisma.digest.findFirst({
-    where: { id: parseInt(id), userId },
-    include: {
-      digestJobs: {
-        include: { job: { include: { company: true } } },
-        orderBy: { relevanceScore: "desc" },
+  const [digest, companyCount, resumeCount, ratedJobCount, prefs] = await Promise.all([
+    prisma.digest.findFirst({
+      where: { id: parseInt(id), userId },
+      include: {
+        digestJobs: {
+          include: { job: { include: { company: true } } },
+          orderBy: { relevanceScore: "desc" },
+        },
       },
-    },
-  });
+    }),
+    prisma.company.count({ where: { isActive: true, userId } }),
+    prisma.resume.count({ where: { userId } }),
+    prisma.digestJob.count({ where: { digest: { userId }, rating: { not: null } } }),
+    prisma.preferences.findUnique({ where: { userId } }),
+  ]);
 
   if (!digest) notFound();
+
+  const targetRoles = prefs ? JSON.parse(prefs.targetRoles) : [];
+  const seniorityLevels = prefs ? JSON.parse(prefs.seniorityLevels) : [];
+  const keywords = prefs ? JSON.parse(prefs.keywords) : [];
+
+  const score = computeSetupScore({
+    resumeCount,
+    companyCount,
+    targetRoles,
+    seniorityLevels,
+    keywords,
+    scheduleEnabled: prefs?.scheduleEnabled ?? false,
+    ratedJobCount,
+  });
 
   const qualified = digest.digestJobs.filter((dj) => dj.relevanceScore >= MIN_RELEVANCE_SCORE);
   const unqualified = digest.digestJobs.filter((dj) => dj.relevanceScore < MIN_RELEVANCE_SCORE);
@@ -52,20 +74,31 @@ export default async function DigestDetailPage({ params }: Params) {
         </Link>
       </div>
 
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900">
-          Digest #{digest.id}
-        </h1>
-        <p className="mt-1 text-sm text-gray-500">
-          {new Date(digest.ranAt).toLocaleDateString("en-US", {
-            weekday: "long",
-            month: "long",
-            day: "numeric",
-            year: "numeric",
-            hour: "numeric",
-            minute: "2-digit",
-          })}
-        </p>
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">
+            Digest #{digest.id}
+          </h1>
+          <p className="mt-1 text-sm text-gray-500">
+            {new Date(digest.ranAt).toLocaleDateString("en-US", {
+              weekday: "long",
+              month: "long",
+              day: "numeric",
+              year: "numeric",
+              hour: "numeric",
+              minute: "2-digit",
+            })}
+          </p>
+        </div>
+        <SetupPageBadge
+          score={score}
+          earned={score.ratings >= 10}
+          hint="Rate 5+ jobs to earn 10% of your setup score"
+          doneText="5+ jobs rated ✓"
+          congratsText="Rating score earned! AI insights will now auto-refresh weekly."
+          nextHref="/preferences"
+          nextLabel="View preferences →"
+        />
       </div>
 
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">

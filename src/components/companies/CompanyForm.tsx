@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import type { Company } from "@/types";
 
 const ATS_LABELS: Record<string, string> = {
@@ -85,15 +85,17 @@ function FilterTipModal({ onClose }: { onClose: () => void }) {
 
 interface Props {
   initial?: Company;
+  prefill?: { name: string; careersUrl: string };
   onSuccess: (company: Company) => void;
   onCancel?: () => void;
 }
 
-export default function CompanyForm({ initial, onSuccess, onCancel }: Props) {
-  const [name, setName] = useState(initial?.name ?? "");
+export default function CompanyForm({ initial, prefill, onSuccess, onCancel }: Props) {
+  const [name, setName] = useState(initial?.name ?? prefill?.name ?? "");
   const [careersUrl, setCareersUrl] = useState(
-    initial ? derivedUrl(initial) : "",
+    initial ? derivedUrl(initial) : (prefill?.careersUrl ?? ""),
   );
+  const didAutoDetect = useRef(false);
   const [isActive, setIsActive] = useState(initial?.isActive ?? true);
   const [showTip, setShowTip] = useState(false);
 
@@ -115,6 +117,15 @@ export default function CompanyForm({ initial, onSuccess, onCancel }: Props) {
 
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+
+  // Auto-trigger detection when pre-filled from a suggestion
+  useEffect(() => {
+    if (prefill?.careersUrl && !didAutoDetect.current) {
+      didAutoDetect.current = true;
+      detectAts(prefill.careersUrl);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function testSlug() {
     if (!detected || detected.atsType === "manual") return;

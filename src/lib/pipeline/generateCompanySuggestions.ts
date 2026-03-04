@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 export interface CompanySuggestion {
   name: string;
   reason: string;
+  careersUrl?: string;
 }
 
 export async function generateCompanySuggestions(
@@ -71,13 +72,13 @@ ${seedCompanies.join(", ")}
 
 ${locationContext}
 
-Suggest exactly 5 companies the user is NOT already tracking that are similar in industry, stage, or culture to their seed companies. For each, write one concise sentence explaining why it's a good match for someone tracking the seed companies above.
+Suggest exactly 5 companies the user is NOT already tracking that are similar in industry, stage, or culture to their seed companies. For each, write one concise sentence explaining why it's a good match for someone tracking the seed companies above. Also include the direct URL to that company's careers/jobs page (not the homepage).
 
 Do not suggest any of these (already tracked or previously suggested):
 ${[...excluded].join(", ")}
 
 Return JSON only — no prose, no markdown:
-[{"name": "Company Name", "reason": "One sentence why."}]`;
+[{"name": "Company Name", "reason": "One sentence why.", "careersUrl": "https://company.com/jobs"}]`;
 
   let content: string;
   try {
@@ -104,6 +105,11 @@ Return JSON only — no prose, no markdown:
     suggestions = parsed
       .filter((s) => typeof s.name === "string" && typeof s.reason === "string")
       .filter((s) => !excluded.has(s.name.toLowerCase()))
+      .map((s) => ({
+        name: s.name,
+        reason: s.reason,
+        careersUrl: typeof s.careersUrl === "string" && s.careersUrl.startsWith("http") ? s.careersUrl : undefined,
+      }))
       .slice(0, 5);
   } catch {
     console.error("[suggestions] Failed to parse AI response:", content.slice(0, 300));

@@ -45,7 +45,10 @@ export default async function CompaniesPage() {
           nextLabel="Upload your resume →"
         />
       </div>
-      <CompanyList initialCompanies={companies} />
+      <CompanyList
+        initialCompanies={companies}
+        suggestionsLastGeneratedAt={prefs?.suggestionsLastGeneratedAt?.toISOString() ?? null}
+      />
     </div>
   );
 }

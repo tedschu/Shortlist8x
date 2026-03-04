@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import CompanyForm from "./CompanyForm";
+import CompanySuggestionsPanel from "./CompanySuggestionsPanel";
 import type { Company } from "@/types";
 
 const ATS_LABELS: Record<string, string> = {
@@ -14,11 +15,24 @@ const ATS_LABELS: Record<string, string> = {
 
 interface Props {
   initialCompanies: Company[];
+  suggestionsLastGeneratedAt?: string | null;
 }
 
-export default function CompanyList({ initialCompanies }: Props) {
+export default function CompanyList({ initialCompanies, suggestionsLastGeneratedAt }: Props) {
   const router = useRouter();
   const [companies, setCompanies] = useState<Company[]>(initialCompanies);
+
+  // Compute suggestion eligibility: allowed if (a) no prior generation, (b) 7+ days have passed, or (c) new companies added since last generation
+  const lastGenerated = suggestionsLastGeneratedAt ? new Date(suggestionsLastGeneratedAt) : null;
+  const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+  const cooldownPassed = !lastGenerated || lastGenerated < sevenDaysAgo;
+  const hasNewCompanies = lastGenerated
+    ? companies.some((c) => new Date(c.createdAt) > lastGenerated)
+    : true;
+  const suggestEligible = cooldownPassed || hasNewCompanies;
+  const nextEligibleAt = lastGenerated && !cooldownPassed
+    ? new Date(lastGenerated.getTime() + 7 * 24 * 60 * 60 * 1000)
+    : null;
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<Company | null>(null);
   const [deleting, setDeleting] = useState<number | null>(null);
@@ -179,6 +193,12 @@ export default function CompanyList({ initialCompanies }: Props) {
               + Add company
             </button>
           )}
+
+          <CompanySuggestionsPanel
+            onCompanyAdded={handleCreated}
+            eligible={suggestEligible}
+            nextEligibleAt={nextEligibleAt}
+          />
         </>
       )}
     </div>

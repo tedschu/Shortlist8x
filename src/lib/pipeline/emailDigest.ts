@@ -100,7 +100,7 @@ function buildHtml(jobs: ScoredJob[], stats: EmailStats, digestId: number, compa
             )
             .join("")}
         </table>
-        <p style="margin: 10px 0 0; font-size: 11px; color: #9ca3af; font-style: italic;">Based on your current list — verify before adding</p>
+        <p style="margin: 10px 0 0; font-size: 11px; color: #9ca3af; font-style: italic;">Based on your current list — adding them catches more roles &amp; boosts your setup score</p>
       </div>`
       : "";
 
@@ -164,6 +164,16 @@ function buildHtml(jobs: ScoredJob[], stats: EmailStats, digestId: number, compa
       </div>`
           : ""
       }
+
+      <!-- Rate CTA -->
+      <div style="padding: 14px 20px; border-top: 1px solid #e5e7eb; background: #eef2ff;">
+        <p style="margin: 0 0 4px; font-size: 13px; font-weight: 600; color: #3730a3;">
+          Rate each listing to sharpen your future digests
+        </p>
+        <p style="margin: 0; font-size: 12px; color: #4338ca;">
+          Mark jobs as <strong>Poor</strong>, <strong>OK</strong>, or <strong>Great</strong> — rating 5+ jobs earns 10% of your setup score and enables weekly AI insight updates.
+        </p>
+      </div>
 
       <!-- View & Rate button -->
       <div style="padding: 20px; border-top: 1px solid #e5e7eb; text-align: center;">
