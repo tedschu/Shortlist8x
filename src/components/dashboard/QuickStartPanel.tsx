@@ -28,12 +28,16 @@ export default function QuickStartPanel({
 
   return (
     <div className="rounded-lg bg-white shadow-sm ring-1 ring-black/5 overflow-hidden">
-      <button
+      {/* Using div instead of button to avoid nested <button> (SetupScoreDonut renders its own button) */}
+      <div
         onClick={() => setOpen((o) => !o)}
-        className="w-full flex items-center justify-between px-6 py-4 text-left hover:bg-gray-50 transition-colors"
+        className="w-full flex items-center justify-between px-6 py-4 text-left hover:bg-gray-50 transition-colors cursor-pointer"
       >
         <div className="flex items-center gap-3">
-          <SetupScoreDonut score={score} size={62} />
+          {/* Stop propagation so clicking the donut opens modal, not accordion */}
+          <div onClick={(e) => e.stopPropagation()}>
+            <SetupScoreDonut score={score} size={62} />
+          </div>
           <div>
             <h2 className="text-base font-semibold text-gray-900">Account setup</h2>
             <p className="text-xs text-gray-900">
@@ -54,7 +58,7 @@ export default function QuickStartPanel({
             clipRule="evenodd"
           />
         </svg>
-      </button>
+      </div>
 
       {open && (
         <div className="px-6 pb-5 border-t border-gray-100">

@@ -269,11 +269,21 @@ export default function Nav() {
   const [setupOpen, setSetupOpen] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [setupTotal, setSetupTotal] = useState<number | null>(null);
   const { data: session } = useSession();
   const setupRef = useRef<HTMLDivElement>(null);
   const adminRef = useRef<HTMLDivElement>(null);
 
   const isAdmin = (session?.user as { isAdmin?: boolean })?.isAdmin;
+
+  // Fetch setup score to show incomplete indicator on Setup nav item
+  useEffect(() => {
+    if (!session) return;
+    fetch("/api/setup-score")
+      .then((r) => r.ok ? r.json() : null)
+      .then((d) => { if (d) setSetupTotal(d.total); })
+      .catch(() => {});
+  }, [session, pathname]); // re-fetch on nav so it updates after mutations
 
   function isActive(href: string) {
     return href === "/" ? pathname === "/" : pathname.startsWith(href);
@@ -346,6 +356,9 @@ export default function Nav() {
                     }`}
                   >
                     Setup
+                    {setupTotal !== null && setupTotal < 100 && (
+                      <span className="h-1.5 w-1.5 rounded-full bg-amber-400 ml-0.5" />
+                    )}
                     {chevron}
                   </button>
                   {setupOpen && (
@@ -471,7 +484,12 @@ export default function Nav() {
                     {label}
                   </Link>
                 ))}
-                <div className="px-3 pt-2 pb-0.5 text-xs font-medium text-white/30 uppercase tracking-wider">Setup</div>
+                <div className="px-3 pt-2 pb-0.5 text-xs font-medium text-white/30 uppercase tracking-wider flex items-center gap-1.5">
+                  Setup
+                  {setupTotal !== null && setupTotal < 100 && (
+                    <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
+                  )}
+                </div>
                 {setupLinks.map(({ href, label }) => (
                   <Link
                     key={href}

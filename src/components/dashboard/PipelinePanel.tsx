@@ -283,6 +283,11 @@ export default function PipelinePanel({
         {/* ── Schedule ── */}
         {view === "schedule" && (
           <div>
+            {(!companyCount || !hasPreferences) && (
+              <p className="mb-4 text-sm text-gray-400">
+                Add at least one company and set your preferences to enable scheduling.
+              </p>
+            )}
             {!editing ? (
               <div className="flex items-start justify-between gap-4">
                 <p className="text-sm font-medium text-gray-800">
@@ -290,10 +295,12 @@ export default function PipelinePanel({
                 </p>
                 <button
                   onClick={() => {
+                    if (!companyCount || !hasPreferences) return;
                     setDraft(schedule);
                     setEditing(true);
                   }}
-                  className="shrink-0 text-sm text-indigo-600 hover:underline"
+                  disabled={!companyCount || !hasPreferences}
+                  className="shrink-0 text-sm text-indigo-600 hover:underline disabled:opacity-40 disabled:cursor-not-allowed disabled:no-underline"
                 >
                   Edit
                 </button>
