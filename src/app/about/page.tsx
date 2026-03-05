@@ -61,35 +61,32 @@ export default function AboutPage() {
           It&apos;s personal
         </h2>
         <p>
-          In mid-2024 I was laid off from my role in product strategy and UX
-          research at Google, and decided it was a good time to rethink my
-          career. I completed a software engineering program, and have been
-          designing, building, and refining projects since - including
-          planible.co and this one.
+          This site came directly out of my own job search frustrations. In
+          mid-2024 I was laid off from Google, and decided it was a good time to
+          rethink my career. I completed a software engineering program and have
+          been designing, building, and refining projects since — including this
+          one.
+        </p>
+
+        <p>
+          AI has made it easy to post jobs, filter applicants, mass-apply, and
+          mass-generate cover letters, which means the signal-to-noise ratio for
+          everyone has gotten worse. The answer, as the data above suggests,
+          isn't to play that game harder. It's to play a different one entirely.
         </p>
         <p>
-          My goal was always to go back into the job market, better equipped.
-          And the more I&apos;ve built, the clearer it&apos;s become what I want
-          to do: understand technology and businesses, and help{" "}
-          <span className="font-bold">make products work for people.</span>
+          My goal was always to go back into the job market better equipped. And
+          the more I've built, the clearer it's become what I want to do:
+          understand technology and businesses, and help make products work for
+          people. I hope this site can be one small part of helping you connect
+          with the companies and people where you can do your best work.
         </p>
-        <p>
-          This site came directly out of my own job search frustrations. AI has
-          made it easy to post jobs, filter applicants, mass-apply, and
-          mass-generate cover letters — which means the signal-to-noise ratio
-          for everyone has gotten worse. The answer, as the data above suggests,
-          isn&apos;t to play that game harder. It&apos;s to play a different one
-          entirely. And so, I hope this site can be even one small part of
-          helping you to connect better with the people and companies that work
-          for you, and where you can succeed.
-        </p>
-        <p>Thank you!</p>
         <p className="text-gray-900 font-medium">
           Ted (Creator of Shortlist8x)
         </p>
         <p>
           <a
-            href="mailto:ted@planible.co"
+            href="mailto:shortlist8x@gmail.com"
             className="text-indigo-600 hover:underline"
           >
             shortlist8x@gmail.com
@@ -100,32 +97,30 @@ export default function AboutPage() {
       <div className="rounded-lg bg-white p-8 shadow-sm ring-1 ring-black/5 space-y-5 text-gray-700 text-[15px] leading-relaxed">
         <h2 className="text-xl font-semibold text-gray-900">How we built it</h2>
         <p>
-          I&apos;ve seen, just in the past 1.5 years that I&apos;ve been
-          learning to design and build software, how much AI has changed the
-          game. I started with a healthy skepticism of AI and coding, wanting to
-          learn the way that we most effectively learn &mdash; struggling
-          through problems, reading documentation, testing and iterating, and
-          getting feedback from real people. I used AI mostly as a partner
-          engineer, where I could ask for feedback and guidance on questions,
-          and also to check through my code for errors and optimizations.
+          I came to software development late, through a six-month program and a
+          lot of self-directed learning, not through a traditional engineering
+          path. I started with healthy skepticism — wanting to learn the way we
+          most effectively learn: struggling through problems, reading
+          documentation, testing and iterating. I used AI mostly as a sounding
+          board, but I was always writing the code.
         </p>
         <p>
-          Experimenting with Claude Code changed all of that. These embedded,
-          agentic tools (e.g. AIs supervising other AIs, and able to work within
-          your computer) have moved well beyond generating snippets of code
-          &mdash; they can now handle fully-functional, reasonably complex
-          software, as long as someone who understands how software works is
-          steering. I&apos;d estimate that 90% of this site was written by AI,
-          with me guiding decisions around architecture, design, and user
-          experience. These tools are shockingly proficient (and improving
-          quickly), which makes me both excited and a little anxious about the
-          implications for how we work and what it means for the job market.
+          Experimenting with Claude Code changed that. These agentic tools have
+          moved well beyond generating code snippets: they can now handle
+          fully-functional, reasonably complex software, as long as someone who
+          understands how software works is steering. I'd estimate 90% of this
+          site was written by AI, with me guiding decisions around architecture,
+          design, and user experience.
         </p>
         <p>
-          But, with Shortlist8x, I am simply excited about having the ability to
-          more quickly create, ship, and iterate with the goal of building
-          opportunities for people. To me, that's the sweet spot with AI. Much
-          more to come!
+          That makes me both excited and genuinely anxious. Excited because I
+          can build and ship things that would have taken me much longer alone.
+          Anxious because the same dynamic that's flooding job boards with
+          AI-generated applications is reshaping what it means to build
+          software...and the future of work more broadly. But what I do know is
+          that this technology can be an enabler for people to do more, build
+          more, and prosper. I'd like to think this is one very small example of
+          that — and I'm excited to watch it grow.
         </p>
       </div>
     </div>
