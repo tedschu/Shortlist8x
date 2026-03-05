@@ -77,22 +77,32 @@ export default function RatingButtons({ digestId, jobId, initialRating, initialR
         ))}
       </div>
       {rating && (
-        <div className="flex items-center gap-1">
-          <input
-            type="text"
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            onKeyDown={(e) => { if (e.key === "Enter") handleNoteBlur(); }}
-            placeholder="Why? (optional)"
-            className="w-44 rounded border border-gray-200 px-2 py-0.5 text-xs text-gray-600 placeholder-gray-300 focus:border-gray-400 focus:outline-none"
-          />
-          <button
-            onClick={handleNoteBlur}
-            disabled={saving || note === savedNote.current}
-            className="rounded border border-gray-200 bg-white px-1.5 py-0.5 text-xs text-gray-500 hover:border-gray-300 hover:bg-gray-50 disabled:opacity-40 transition-colors"
-          >
-            Save
-          </button>
+        <div className="w-full mt-1 space-y-1">
+          <p className="text-xs text-gray-500">
+            Share context on your rating — it helps improve future recommendations.
+          </p>
+          <div className="flex items-center gap-1.5">
+            <input
+              type="text"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter") handleNoteBlur(); }}
+              onBlur={handleNoteBlur}
+              placeholder={
+                rating === "great" ? "e.g. Strong match on B2B SaaS and growth stage" :
+                rating === "ok" ? "e.g. Interesting but too junior for where I'm targeting" :
+                "e.g. Too far from my experience, or wrong industry"
+              }
+              className="flex-1 rounded border border-gray-300 px-2 py-1 text-xs text-gray-700 placeholder-gray-400 focus:border-indigo-400 focus:outline-none focus:ring-1 focus:ring-indigo-300"
+            />
+            <button
+              onClick={handleNoteBlur}
+              disabled={saving || note === savedNote.current}
+              className="shrink-0 rounded border border-gray-200 bg-white px-2 py-1 text-xs text-gray-500 hover:border-gray-300 hover:bg-gray-50 disabled:opacity-40 transition-colors"
+            >
+              Save
+            </button>
+          </div>
         </div>
       )}
       {error && <p className="text-xs text-red-600">{error}</p>}

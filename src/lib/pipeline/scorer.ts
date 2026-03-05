@@ -53,6 +53,9 @@ Scoring guide:
 - 3-4: Weak fit. Significant mismatch in role type, seniority, or required experience; this would be a long-shot application.
 - 0-2: Not a match. Role type, domain, or seniority is substantially outside the candidate's profile.
 
+## Learned insights
+If a "Learned insights from candidate's past ratings" section is provided below, treat it as high-signal calibration data. These insights reflect what the candidate has already indicated they value or want to avoid. Use them to adjust scores up or down accordingly, and reference them in your note when they are a decisive factor (e.g. "Candidate has previously rated down roles without equity — noting this is likely equity-light.").
+
 Return ONLY valid JSON. No prose, no markdown, no code fences. Output format:
 [{"id": 123, "score": 8, "note": "Brief recruiter note here."}]`;
 
