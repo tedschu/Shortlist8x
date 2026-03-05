@@ -12,3 +12,19 @@ export async function deleteFeedback(id: number) {
   await prisma.feedback.delete({ where: { id } });
   revalidatePath("/admin/feedback");
 }
+
+export async function updateFeedbackStatus(id: number, status: string) {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.isAdmin) throw new Error("Unauthorized");
+
+  await prisma.feedback.update({ where: { id }, data: { status } });
+  revalidatePath("/admin/feedback");
+}
+
+export async function updateFeedbackNote(id: number, adminNote: string | null) {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.isAdmin) throw new Error("Unauthorized");
+
+  await prisma.feedback.update({ where: { id }, data: { adminNote: adminNote || null } });
+  revalidatePath("/admin/feedback");
+}

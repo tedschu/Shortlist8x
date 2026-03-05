@@ -146,6 +146,8 @@ model Feedback {
   message   String
   contact   String?
   userId    String?
+  status    String   @default("unseen") // "unseen" | "seen" | "built" | "ignored"
+  adminNote String?
   user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
   createdAt DateTime @default(now())
 }
