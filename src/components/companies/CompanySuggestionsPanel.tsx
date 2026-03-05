@@ -102,7 +102,7 @@ export default function CompanySuggestionsPanel({
               Finding suggestions…
             </>
           ) : suggestions !== null && eligible ? (
-            <><SparklesIcon />Refresh suggestions</>
+            <><SparklesIcon />Suggest more companies</>
           ) : (
             <><SparklesIcon />Suggest companies for me</>
           )}
