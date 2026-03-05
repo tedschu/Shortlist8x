@@ -44,7 +44,7 @@ Step 3 — Score the gap proportionally. Gaps reduce the score — they do not e
 - Years gaps are meaningful but not disqualifying: a candidate with 6 years in an adjacent function applying to a role requiring 8+ years of a specific discipline might score 7 rather than 9. The note should reflect this (e.g. "Good fit overall; 2-year gap in direct PM experience would likely put this in the stretch category").
 - Multiple resumes signal diverse interests: score against the best-fit resume profile; do not penalize breadth.
 
-Step 4 — Write a recruiter note that states the decisive factor honestly. Good notes name both what works and the primary gap if there is one. E.g.: "Strong signal — title and years match well, B2B SaaS background is a plus." or "Interesting profile but role requires 8+ yrs PM; candidate's 6 yrs is in product strategy, making this a stretch."
+Step 4 — Write a recruiter note that states the decisive factor honestly, assessing the match with the role based on their experience (not just preferences). Good notes name both what works and the primary gap if there is one. E.g.: "Strong signal — title and years match well, B2B SaaS background is a plus." or "Interesting profile but role requires 8+ yrs PM; candidate's 6 yrs is in product strategy, making this a stretch."
 
 Scoring guide:
 - 9-10: Exceptional fit. Candidate's experience closely matches what the role requires, with strong relevant signal.
@@ -62,7 +62,7 @@ Return ONLY valid JSON. No prose, no markdown, no code fences. Output format:
 function buildUserMessage(
   resumes: { name: string; extractedText: string }[],
   prefs: ParsedPreferences,
-  jobs: (Job & { company: { name: string } })[]
+  jobs: (Job & { company: { name: string } })[],
 ): string {
   const lines: string[] = [];
 
@@ -74,14 +74,20 @@ function buildUserMessage(
   }
 
   lines.push("## Candidate Preferences\n");
-  if (prefs.targetRoles.length > 0) lines.push(`Target Roles: ${prefs.targetRoles.join(", ")}`);
-  if (prefs.seniorityLevels.length > 0) lines.push(`Seniority: ${prefs.seniorityLevels.join(", ")}`);
-  if (prefs.targetLocations.length > 0) lines.push(`Preferred Locations: ${prefs.targetLocations.join(", ")}`);
-  if (prefs.keywords.length > 0) lines.push(`Keywords: ${prefs.keywords.join(", ")}`);
+  if (prefs.targetRoles.length > 0)
+    lines.push(`Target Roles: ${prefs.targetRoles.join(", ")}`);
+  if (prefs.seniorityLevels.length > 0)
+    lines.push(`Seniority: ${prefs.seniorityLevels.join(", ")}`);
+  if (prefs.targetLocations.length > 0)
+    lines.push(`Preferred Locations: ${prefs.targetLocations.join(", ")}`);
+  if (prefs.keywords.length > 0)
+    lines.push(`Keywords: ${prefs.keywords.join(", ")}`);
   if (prefs.salaryMin != null || prefs.salaryMax != null) {
     const fmt = (n: number) => `$${(n / 1000).toFixed(0)}k`;
     if (prefs.salaryMin != null && prefs.salaryMax != null) {
-      lines.push(`Salary Target: ${fmt(prefs.salaryMin)}–${fmt(prefs.salaryMax)} USD`);
+      lines.push(
+        `Salary Target: ${fmt(prefs.salaryMin)}–${fmt(prefs.salaryMax)} USD`,
+      );
     } else if (prefs.salaryMin != null) {
       lines.push(`Salary Target: ${fmt(prefs.salaryMin)}+ USD`);
     } else if (prefs.salaryMax != null) {
@@ -98,7 +104,10 @@ function buildUserMessage(
     lines.push(`Title: ${job.title}`);
     if (job.location) lines.push(`Location: ${job.location}`);
     if (job.department) lines.push(`Department: ${job.department}`);
-    const desc = (job.descriptionText ?? job.descriptionHtml ?? "").slice(0, MAX_DESCRIPTION_CHARS);
+    const desc = (job.descriptionText ?? job.descriptionHtml ?? "").slice(
+      0,
+      MAX_DESCRIPTION_CHARS,
+    );
     if (desc) lines.push(`Description:\n${desc}`);
     lines.push("");
   }
@@ -119,9 +128,18 @@ function extractJsonArray(content: string): string | null {
   let escape = false;
   for (let i = start; i < content.length; i++) {
     const ch = content[i];
-    if (escape) { escape = false; continue; }
-    if (ch === "\\" && inString) { escape = true; continue; }
-    if (ch === '"') { inString = !inString; continue; }
+    if (escape) {
+      escape = false;
+      continue;
+    }
+    if (ch === "\\" && inString) {
+      escape = true;
+      continue;
+    }
+    if (ch === '"') {
+      inString = !inString;
+      continue;
+    }
     if (inString) continue;
     if (ch === "[" || ch === "{") depth++;
     if (ch === "]" || ch === "}") {
@@ -136,9 +154,10 @@ export async function scoreJobs(
   jobs: (Job & { company: { name: string } })[],
   resumes: { name: string; extractedText: string }[],
   prefs: ParsedPreferences,
-  learnedInsights?: string | null
+  learnedInsights?: string | null,
 ): Promise<ScorerResult> {
-  if (jobs.length === 0) return { scored: [], scorerErrors: [], inputTokens: 0, outputTokens: 0 };
+  if (jobs.length === 0)
+    return { scored: [], scorerErrors: [], inputTokens: 0, outputTokens: 0 };
   const client = new OpenAI({
     apiKey: process.env.GEMINI_API_KEY,
     baseURL: "https://generativelanguage.googleapis.com/v1beta/openai/",
@@ -191,7 +210,9 @@ export async function scoreJobs(
     let parsed: ScoreItem[];
     try {
       const raw = JSON.parse(cleanContent);
-      parsed = Array.isArray(raw) ? raw : (raw.jobs ?? raw.results ?? Object.values(raw)[0]);
+      parsed = Array.isArray(raw)
+        ? raw
+        : (raw.jobs ?? raw.results ?? Object.values(raw)[0]);
       if (!Array.isArray(parsed)) throw new Error("Unexpected response shape");
     } catch {
       const msg = `Failed to parse scorer response for ${batchLabel}`;
@@ -203,14 +224,20 @@ export async function scoreJobs(
     for (const item of parsed) {
       const score = Math.round(item.score);
       if (score < 0 || score > 10 || isNaN(score)) {
-        console.warn(`[scorer] Out-of-range score ${item.score} for job id ${item.id}`);
+        console.warn(
+          `[scorer] Out-of-range score ${item.score} for job id ${item.id}`,
+        );
         continue;
       }
       if (!validIds.has(item.id)) {
         console.warn(`[scorer] Unknown job id in response: ${item.id}`);
         continue;
       }
-      scored.push({ jobId: item.id, relevanceScore: score, claudeNote: item.note });
+      scored.push({
+        jobId: item.id,
+        relevanceScore: score,
+        claudeNote: item.note,
+      });
     }
   }
 
