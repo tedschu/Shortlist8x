@@ -6,6 +6,7 @@ import { scrapeManual } from "./manual";
 import { scrapeWorkday } from "./workday";
 import { scrapeWorkable } from "./workable";
 import { scrapeRecruitee } from "./recruitee";
+import { scrapeHomerun } from "./homerun";
 
 export type { RawJob };
 
@@ -27,6 +28,8 @@ export async function scrapeCompany(
       return scrapeWorkable(slug);
     case "recruitee":
       return scrapeRecruitee(slug);
+    case "homerun":
+      return scrapeHomerun(slug, prefs);
     case "manual":
       return scrapeManual(slug, prefs);
     default:

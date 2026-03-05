@@ -74,6 +74,13 @@ export function parseAtsFromUrl(rawUrl: string): DetectResult | null {
     return { atsType: "recruitee", slug: segments[1] };
   }
 
+  // Homerun: {slug}.homerun.co — use the full URL as slug since scraping
+  // requires Playwright (no public API); the scraper normalises it to a URL.
+  const HOMERUN_RESERVED = new Set(["api", "cdn", "app", "help", "developers", "www"]);
+  if (host.endsWith(".homerun.co") && !HOMERUN_RESERVED.has(host.split(".")[0])) {
+    return { atsType: "homerun", slug: rawUrl };
+  }
+
   return null;
 }
 
@@ -171,6 +178,13 @@ export async function detectAtsFromUrl(rawUrl: string): Promise<DetectResult | D
     const html = await response.text();
     const fromHtml = findAtsInHtml(html);
     if (fromHtml) return fromHtml;
+
+    // Homerun: fingerprint by CDN/config references; no slug in HTML so use
+    // the final URL (after redirects) as the slug.
+    if (/cdn\.homerun\.co|homerunPrivacySettings|homerunI18n/i.test(html)) {
+      const finalUrl = response.url || rawUrl;
+      return { atsType: "homerun", slug: finalUrl };
+    }
   } catch {
     // ignore — fall through to manual
   }
