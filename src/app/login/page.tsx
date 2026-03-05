@@ -8,7 +8,7 @@ import Link from "next/link";
 const features = [
   {
     title: "Monitor your target companies",
-    desc: "Track job boards at the 25–30 companies you want to work at.",
+    desc: "Track job boards at the companies you want to work at.",
   },
   {
     title: "AI ranks every new posting",
@@ -20,7 +20,7 @@ const features = [
   },
   {
     title: "Play a different game",
-    desc: "Referrals convert at 30–40×. Focus on fewer, better targets — not more applications.",
+    desc: "Referrals convert at up to 30–40×. Focus on fewer, better targets — not more applications.",
   },
 ];
 
@@ -82,10 +82,15 @@ function LoginForm() {
 
       <div className="space-y-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-indigo-600">Get started free</p>
-          <p className="mt-2 text-2xl font-bold leading-snug text-gray-900">More applications aren&apos;t the only answer. Better targets are.</p>
+          <p className="text-xs font-semibold uppercase tracking-widest text-indigo-600">
+            Get started free
+          </p>
+          <p className="mt-2 text-2xl font-bold leading-snug text-gray-900">
+            More applications aren&apos;t the only answer. Better targets are.
+          </p>
           <p className="mt-2 text-sm text-gray-500 leading-relaxed">
-            Spend less time searching, more time building relationships at the companies that matter to you.
+            Spend less time searching, more time building relationships at the
+            companies that matter to you.
           </p>
         </div>
 
