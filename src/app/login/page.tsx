@@ -61,8 +61,8 @@ function LoginForm() {
   return (
     <div className="w-full max-w-sm space-y-6">
       {registered && (
-        <div className="rounded-md bg-blue-50 px-4 py-3 text-sm text-blue-800">
-          Account created! Check your email (potentially spam folder) for a
+        <div className="rounded-md bg-yellow-50 px-4 py-3 text-sm text-yellow-800">
+          Account created! Check your email (<strong>potentially in your spam folder</strong>) for a
           verification link before using the pipeline.
         </div>
       )}

@@ -17,6 +17,75 @@ export async function register() {
           include: { user: { select: { id: true, email: true, isAdmin: true } } },
         });
 
+        // ── Daily onboarding reminders (10 AM UTC) ────────────────────────
+        if (currentHour === 10) {
+          const fortyEightHoursAgo = new Date(now);
+          fortyEightHoursAgo.setDate(fortyEightHoursAgo.getDate() - 2);
+          const seventyTwoHoursAgo = new Date(now);
+          seventyTwoHoursAgo.setDate(seventyTwoHoursAgo.getDate() - 3);
+
+          // Users who signed up 48–72 hours ago and haven't been sent a reminder yet
+          const reminderCandidates = await prisma.user.findMany({
+            where: {
+              createdAt: { gte: seventyTwoHoursAgo, lt: fortyEightHoursAgo },
+              reminderSentAt: null,
+            },
+            include: {
+              preferences: { select: { targetRoles: true } },
+              _count: { select: { companies: true } },
+            },
+          });
+
+          if (reminderCandidates.length > 0) {
+            const { sendVerificationReminderEmail } = await import("@/lib/email/sendVerificationReminderEmail");
+            const { sendSetupReminderEmail } = await import("@/lib/email/sendSetupReminderEmail");
+            const crypto = await import("crypto");
+
+            for (const user of reminderCandidates) {
+              try {
+                if (!user.emailVerified) {
+                  // Segment A: hasn't verified — issue a fresh token and resend
+                  const token = crypto.randomBytes(32).toString("hex");
+                  const expiry = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+                  await prisma.user.update({
+                    where: { id: user.id },
+                    data: {
+                      emailVerificationToken: token,
+                      emailVerificationExpiry: expiry,
+                      reminderSentAt: now,
+                    },
+                  });
+                  await sendVerificationReminderEmail(user.email, token);
+                  console.log(`[scheduler] Verification reminder sent to ${user.email}`);
+                } else {
+                  // Segment B: verified but setup incomplete (no target roles or no companies)
+                  const hasRoles = (() => {
+                    try { return JSON.parse(user.preferences?.targetRoles ?? "[]").length > 0; }
+                    catch { return false; }
+                  })();
+                  const hasCompanies = user._count.companies > 0;
+                  if (!hasRoles || !hasCompanies) {
+                    await prisma.user.update({
+                      where: { id: user.id },
+                      data: { reminderSentAt: now },
+                    });
+                    await sendSetupReminderEmail(user.email, user.name ?? null);
+                    console.log(`[scheduler] Setup reminder sent to ${user.email}`);
+                  } else {
+                    // Setup is actually complete — just mark so we don't re-check
+                    await prisma.user.update({
+                      where: { id: user.id },
+                      data: { reminderSentAt: now },
+                    });
+                  }
+                }
+              } catch (err) {
+                console.error(`[scheduler] Reminder error for ${user.email}:`, err);
+              }
+            }
+          }
+        }
+
         // ── Weekly insights refresh (Monday at 1 AM UTC) ───────────────────
         if (dow === 1 && currentHour === 1) {
           const sevenDaysAgo = new Date(now);
