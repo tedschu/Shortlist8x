@@ -23,6 +23,7 @@ export default function RatingButtons({ digestId, jobId, initialRating, initialR
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const savedNote = useRef<string>(initialRatingNote ?? "");
+  const [noteSaved, setNoteSaved] = useState<boolean>(!!initialRatingNote);
 
   async function patch(data: { rating?: string | null; ratingNote?: string | null }) {
     setSaving(true);
@@ -54,6 +55,7 @@ export default function RatingButtons({ digestId, jobId, initialRating, initialR
     if (note === savedNote.current) return;
     savedNote.current = note;
     await patch({ ratingNote: note || null });
+    if (note) setNoteSaved(true);
   }
 
   return (
@@ -78,9 +80,11 @@ export default function RatingButtons({ digestId, jobId, initialRating, initialR
       </div>
       {rating && (
         <div className="w-full mt-1 space-y-1">
-          <p className="text-xs text-gray-500">
-            Share context on your rating — it helps improve future recommendations.
-          </p>
+          {!noteSaved && (
+            <p className="text-xs text-gray-500">
+              Share context on your rating — it helps improve future recommendations.
+            </p>
+          )}
           <div className="flex items-center gap-1.5">
             <input
               type="text"
