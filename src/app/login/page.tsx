@@ -81,10 +81,11 @@ function LoginForm() {
       )}
 
       <div className="space-y-3">
-        <div className="rounded-lg bg-gray-50 px-4 py-3.5">
-          <p className="text-sm text-gray-900">Put your energy where it counts.</p>
-          <p className="mt-1 text-sm text-gray-500 leading-relaxed">
-            Shortlist8x helps you focus on the companies and roles where you can thrive.
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-widest text-indigo-600">Get started free</p>
+          <p className="mt-2 text-2xl font-bold leading-snug text-gray-900">More applications aren&apos;t the only answer. Better targets are.</p>
+          <p className="mt-2 text-sm text-gray-500 leading-relaxed">
+            Spend less time searching, more time building relationships at the companies that matter to you.
           </p>
         </div>
 
@@ -158,12 +159,15 @@ export default function LoginPage() {
         <div className="flex w-full lg:w-1/2 bg-[#0F0F1A] flex-col justify-between p-8 lg:p-10">
           <div className="space-y-8">
             <div className="space-y-2">
+              <p className="text-sm font-semibold text-white">
+                Shortlist<span className="text-indigo-400">8x</span>
+              </p>
               <h2 className="text-3xl font-bold text-white leading-snug">
                 Stop sending applications into the void.
                 <br />
                 Start shortlisting.
               </h2>
-              <p className="text-white/50 text-sm leading-relaxed max-w-sm">
+              <p className="text-white/70 text-sm leading-relaxed max-w-sm">
                 A daily digest of jobs that actually match — from the companies
                 you care about.
               </p>
@@ -189,7 +193,7 @@ export default function LoginPage() {
                   </span>
                   <div>
                     <p className="text-sm font-medium text-white">{f.title}</p>
-                    <p className="text-xs text-white/40 mt-0.5 leading-relaxed">
+                    <p className="text-xs text-white/60 mt-0.5 leading-relaxed">
                       {f.desc}
                     </p>
                   </div>
