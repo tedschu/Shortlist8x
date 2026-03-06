@@ -11,14 +11,26 @@ interface WorkdayPosting {
   bulletFields?: string[];
 }
 
-export function parseWorkdayUrl(slug: string): { tenant: string; wdHost: string; sitePath: string } | null {
+export function parseWorkdayUrl(slug: string): {
+  tenant: string;
+  wdHost: string;
+  sitePath: string;
+  appliedFacets: Record<string, string[]>;
+} | null {
   try {
     const url = new URL(slug.startsWith("http") ? slug : `https://${slug}`);
     if (!url.hostname.endsWith("myworkdayjobs.com")) return null;
     const tenant = url.hostname.split(".")[0];
     const sitePath = url.pathname.split("/").filter(Boolean)[0];
     if (!tenant || !sitePath) return null;
-    return { tenant, wdHost: url.hostname, sitePath };
+    // Translate repeated query params (e.g. ?jobFamilyGroup=a&jobFamilyGroup=b)
+    // into the appliedFacets format the Workday API expects.
+    const appliedFacets: Record<string, string[]> = {};
+    for (const [key, value] of url.searchParams.entries()) {
+      if (!appliedFacets[key]) appliedFacets[key] = [];
+      appliedFacets[key].push(value);
+    }
+    return { tenant, wdHost: url.hostname, sitePath, appliedFacets };
   } catch {
     return null;
   }
@@ -44,7 +56,7 @@ export async function scrapeWorkday(slug: string): Promise<RawJob[]> {
     return [];
   }
 
-  const { tenant, wdHost, sitePath } = parsed;
+  const { tenant, wdHost, sitePath, appliedFacets } = parsed;
   const apiUrl = `https://${wdHost}/wday/cxs/${tenant}/${sitePath}/jobs`;
   const jobs: RawJob[] = [];
   let offset = 0;
@@ -58,7 +70,7 @@ export async function scrapeWorkday(slug: string): Promise<RawJob[]> {
           "Content-Type": "application/json",
           "Accept": "application/json",
         },
-        body: JSON.stringify({ appliedFacets: {}, limit: LIMIT, offset, searchText: "" }),
+        body: JSON.stringify({ appliedFacets, limit: LIMIT, offset, searchText: "" }),
         signal: AbortSignal.timeout(15_000),
       });
       if (!res.ok) {

@@ -52,8 +52,9 @@ export function parseAtsFromUrl(rawUrl: string): DetectResult | null {
   }
 
   // Workday: {tenant}.wd*.myworkdayjobs.com/{site}
+  // Preserve the full URL (including query params like jobFamilyGroup filters) as the slug.
   if (host.endsWith("myworkdayjobs.com") && segments[0]) {
-    return { atsType: "workday", slug: `${parsed.origin}/${segments[0]}` };
+    return { atsType: "workday", slug: rawUrl };
   }
 
   // Workable: apply.workable.com/{slug}
