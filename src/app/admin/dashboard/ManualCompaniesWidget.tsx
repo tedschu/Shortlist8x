@@ -8,7 +8,15 @@ export interface ManualRow {
   firstAdded: Date;
 }
 
-interface RowState {
+interface HealthState {
+  status: "idle" | "checking" | "done";
+  ok?: boolean;
+  jobCount?: number;
+  blocked?: boolean;
+  error?: string;
+}
+
+interface RedetectState {
   status: "idle" | "detecting" | "done";
   result?: { atsType: string; slug: string; changed: boolean; updated: number };
   error?: string;
@@ -58,9 +66,57 @@ function SortTh({
   );
 }
 
+function HealthBadge({ h }: { h: HealthState }) {
+  if (h.status === "idle") return <span className="text-gray-400">—</span>;
+  if (h.status === "checking") return <span className="text-gray-400">Checking…</span>;
+  if (h.ok && h.jobCount && h.jobCount > 0)
+    return (
+      <span className="inline-flex items-center gap-1 font-medium text-green-700">
+        <span className="text-base leading-none">✓</span>
+        {h.jobCount} job{h.jobCount === 1 ? "" : "s"}
+      </span>
+    );
+  if (h.ok && h.jobCount === 0)
+    return (
+      <span className="inline-flex items-center gap-1 text-amber-700">
+        <span className="text-base leading-none">⚠</span>
+        No jobs found
+      </span>
+    );
+  if (h.blocked)
+    return (
+      <span className="inline-flex items-center gap-1 text-red-600">
+        <span className="text-base leading-none">✗</span>
+        Blocked
+      </span>
+    );
+  return (
+    <span className="inline-flex items-center gap-1 text-red-600">
+      <span className="text-base leading-none">✗</span>
+      Error
+    </span>
+  );
+}
+
+function HealthDetail({ h }: { h: HealthState }) {
+  if (h.status !== "done") return null;
+  if (h.ok && (h.jobCount ?? 0) > 0) return null; // working — no detail needed
+  if (h.ok && h.jobCount === 0)
+    return <span className="text-amber-700">Page loads but no job listings detected</span>;
+  if (h.blocked)
+    return <span className="text-red-600">Scraper is blocked — needs a different approach</span>;
+  return (
+    <span className="text-red-600 truncate" title={h.error}>
+      {h.error ?? "Could not reach URL"}
+    </span>
+  );
+}
+
 export default function ManualCompaniesWidget({ initialRows }: { initialRows: ManualRow[] }) {
   const [rows] = useState(initialRows);
-  const [states, setStates] = useState<Record<string, RowState>>({});
+  const [health, setHealth] = useState<Record<string, HealthState>>({});
+  const [redetect, setRedetect] = useState<Record<string, RedetectState>>({});
+  const [checkingAll, setCheckingAll] = useState(false);
   const [redetectingAll, setRedetectingAll] = useState(false);
 
   const [sortKey, setSortKey] = useState<SortKey>("userCount");
@@ -98,12 +154,39 @@ export default function ManualCompaniesWidget({ initialRows }: { initialRows: Ma
   const from = sorted.length === 0 ? 0 : page * PAGE_SIZE + 1;
   const to = Math.min((page + 1) * PAGE_SIZE, sorted.length);
 
-  function setRowState(slug: string, s: RowState) {
-    setStates((prev) => ({ ...prev, [slug]: s }));
+  function setRowHealth(slug: string, s: HealthState) {
+    setHealth((prev) => ({ ...prev, [slug]: s }));
   }
 
-  async function redetect(slug: string) {
-    setRowState(slug, { status: "detecting" });
+  function setRowRedetect(slug: string, s: RedetectState) {
+    setRedetect((prev) => ({ ...prev, [slug]: s }));
+  }
+
+  async function checkHealth(slug: string) {
+    setRowHealth(slug, { status: "checking" });
+    try {
+      const res = await fetch("/api/companies/test-slug", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ atsType: "manual", slug }),
+      });
+      const data = await res.json();
+      setRowHealth(slug, { status: "done", ...data });
+    } catch {
+      setRowHealth(slug, { status: "done", ok: false, error: "Network error" });
+    }
+  }
+
+  async function checkAllHealth() {
+    setCheckingAll(true);
+    for (const row of rows) {
+      await checkHealth(row.slug);
+    }
+    setCheckingAll(false);
+  }
+
+  async function redetectSlug(slug: string) {
+    setRowRedetect(slug, { status: "detecting" });
     try {
       const res = await fetch("/api/admin/redetect-manual", {
         method: "POST",
@@ -112,22 +195,21 @@ export default function ManualCompaniesWidget({ initialRows }: { initialRows: Ma
       });
       const data = await res.json();
       if (!res.ok) {
-        setRowState(slug, { status: "done", error: data.error ?? "Failed" });
+        setRowRedetect(slug, { status: "done", error: data.error ?? "Failed" });
       } else {
-        setRowState(slug, { status: "done", result: data });
+        setRowRedetect(slug, { status: "done", result: data });
       }
     } catch {
-      setRowState(slug, { status: "done", error: "Network error" });
+      setRowRedetect(slug, { status: "done", error: "Network error" });
     }
   }
 
   async function redetectAll() {
     setRedetectingAll(true);
-    // Iterate all rows (not just the visible page) sequentially
     for (const row of rows) {
-      const current = states[row.slug];
+      const current = redetect[row.slug];
       if (current?.status === "done" && current.result?.changed) continue;
-      await redetect(row.slug);
+      await redetectSlug(row.slug);
     }
     setRedetectingAll(false);
   }
@@ -144,16 +226,25 @@ export default function ManualCompaniesWidget({ initialRows }: { initialRows: Ma
     <div className="space-y-3">
       <div className="flex items-center justify-between">
         <p className="text-xs text-gray-500">
-          {rows.length} unique slug{rows.length !== 1 ? "s" : ""} saved as manual — click Re-detect to check if a
-          new scraper now covers it.
+          {rows.length} unique slug{rows.length !== 1 ? "s" : ""} saved as manual. Check health to see
+          which URLs are returning jobs; Re-detect to upgrade to a structured scraper.
         </p>
-        <button
-          onClick={redetectAll}
-          disabled={redetectingAll}
-          className="rounded border border-gray-300 px-3 py-1 text-xs font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-40"
-        >
-          {redetectingAll ? "Re-detecting…" : "Re-detect all"}
-        </button>
+        <div className="flex gap-2">
+          <button
+            onClick={checkAllHealth}
+            disabled={checkingAll || redetectingAll}
+            className="rounded border border-gray-300 px-3 py-1 text-xs font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-40"
+          >
+            {checkingAll ? "Checking…" : "Check all"}
+          </button>
+          <button
+            onClick={redetectAll}
+            disabled={redetectingAll || checkingAll}
+            className="rounded border border-gray-300 px-3 py-1 text-xs font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-40"
+          >
+            {redetectingAll ? "Re-detecting…" : "Re-detect all"}
+          </button>
+        </div>
       </div>
 
       <div className="overflow-hidden rounded-lg bg-white shadow-sm ring-1 ring-black/5">
@@ -165,12 +256,14 @@ export default function ManualCompaniesWidget({ initialRows }: { initialRows: Ma
                 <SortTh label="Users" col="userCount" sortKey={sortKey} sortDir={sortDir} onSort={handleSort} align="right" />
                 <SortTh label="First added" col="firstAdded" sortKey={sortKey} sortDir={sortDir} onSort={handleSort} />
                 <th className="px-4 py-3 text-left font-medium text-gray-500 whitespace-nowrap">Status</th>
+                <th className="px-4 py-3 text-left font-medium text-gray-500 whitespace-nowrap">Details</th>
                 <th className="px-4 py-3"></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
               {visible.map((row) => {
-                const s = states[row.slug];
+                const h = health[row.slug] ?? { status: "idle" };
+                const rd = redetect[row.slug];
                 return (
                   <tr key={row.slug} className="hover:bg-gray-50">
                     <td className="px-4 py-3 font-mono text-xs text-gray-700 max-w-xs truncate" title={row.slug}>
@@ -188,34 +281,47 @@ export default function ManualCompaniesWidget({ initialRows }: { initialRows: Ma
                         year: "numeric",
                       })}
                     </td>
-                    <td className="px-4 py-3 text-xs">
-                      {!s && <span className="text-gray-400">—</span>}
-                      {s?.status === "detecting" && (
-                        <span className="text-gray-500">Detecting…</span>
-                      )}
-                      {s?.status === "done" && s.result?.changed && (
+                    <td className="px-4 py-3 text-xs whitespace-nowrap">
+                      <HealthBadge h={h} />
+                    </td>
+                    <td className="px-4 py-3 text-xs max-w-xs">
+                      <HealthDetail h={h} />
+                      {/* Re-detect result shown inline here if done */}
+                      {rd?.status === "done" && rd.result?.changed && (
                         <span className="text-green-700 font-medium">
-                          → {s.result.atsType} · {s.result.slug !== row.slug ? s.result.slug : "✓"}
-                          {s.result.updated > 0 && (
-                            <span className="ml-1 text-gray-500">({s.result.updated} updated)</span>
+                          → {rd.result.atsType} · {rd.result.slug !== row.slug ? rd.result.slug : "✓"}
+                          {rd.result.updated > 0 && (
+                            <span className="ml-1 text-gray-500">({rd.result.updated} updated)</span>
                           )}
                         </span>
                       )}
-                      {s?.status === "done" && s.result && !s.result.changed && (
+                      {rd?.status === "done" && rd.result && !rd.result.changed && (
                         <span className="text-gray-500">Still manual</span>
                       )}
-                      {s?.status === "done" && s.error && (
-                        <span className="text-red-600">{s.error}</span>
+                      {rd?.status === "done" && rd.error && (
+                        <span className="text-red-600">{rd.error}</span>
+                      )}
+                      {rd?.status === "detecting" && (
+                        <span className="text-gray-400">Detecting…</span>
                       )}
                     </td>
-                    <td className="px-4 py-3 text-right">
-                      <button
-                        onClick={() => redetect(row.slug)}
-                        disabled={s?.status === "detecting" || redetectingAll}
-                        className="rounded border border-gray-300 px-2 py-0.5 text-xs font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-40"
-                      >
-                        Re-detect
-                      </button>
+                    <td className="px-4 py-3 text-right whitespace-nowrap">
+                      <div className="flex items-center justify-end gap-1.5">
+                        <button
+                          onClick={() => checkHealth(row.slug)}
+                          disabled={h.status === "checking" || checkingAll || redetectingAll}
+                          className="rounded border border-gray-300 px-2 py-0.5 text-xs font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-40"
+                        >
+                          Check
+                        </button>
+                        <button
+                          onClick={() => redetectSlug(row.slug)}
+                          disabled={rd?.status === "detecting" || redetectingAll || checkingAll}
+                          className="rounded border border-gray-300 px-2 py-0.5 text-xs font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-40"
+                        >
+                          Re-detect
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 );

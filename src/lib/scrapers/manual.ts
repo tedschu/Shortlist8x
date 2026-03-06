@@ -239,8 +239,8 @@ async function fetchPages(links: { url: string; title: string }[]): Promise<RawJ
       batch.map(({ url, title }) => fetchJobPage(url, title))
     );
     for (const result of fetched) {
-      if (result.status === "fulfilled" && result.value) {
-        jobs.push(result.value);
+      if (result.status === "fulfilled") {
+        jobs.push(...result.value);
       }
     }
   }
@@ -391,41 +391,103 @@ function extractJobLinks(html: string, baseUrl: string): { url: string; title: s
   return results;
 }
 
-async function fetchJobPage(url: string, fallbackTitle: string): Promise<RawJob | null> {
+/**
+ * Fetches a candidate URL and returns job(s) from it.
+ * - If it looks like an individual posting → returns [job]
+ * - If it looks like a listing/category page → extracts links and fetches those
+ *   (one level deep only, controlled by `followListings`)
+ * - If neither → returns []
+ */
+async function fetchJobPage(
+  url: string,
+  fallbackTitle: string,
+  followListings = true,
+): Promise<RawJob[]> {
   try {
     const res = await fetch(url, {
       headers: { "User-Agent": "Mozilla/5.0 (compatible; JobTracker/1.0)" },
       signal: AbortSignal.timeout(10_000),
     });
-    if (!res.ok) return null;
+    if (!res.ok) return [];
     const html = await res.text();
 
-    const root = parseHtml(html);
+    // JSON-LD first — works on both individual postings and listing pages
+    const fromJsonLd = extractFromJsonLd(html, url);
+    if (fromJsonLd.length > 0) return fromJsonLd;
 
-    // Strip SVG/picture decorations from h1 before reading text
-    const h1El = root.querySelector("h1");
-    if (h1El) h1El.querySelectorAll("svg, picture").forEach((el) => el.remove());
-    const h1Text = h1El?.textContent.replace(/\s+/g, " ").trim() ?? "";
+    if (isLikelyJobPosting(url, html)) {
+      // Individual posting — extract title and return
+      const root = parseHtml(html);
+      const h1El = root.querySelector("h1");
+      if (h1El) h1El.querySelectorAll("svg, picture").forEach((el) => el.remove());
+      const h1Text = h1El?.textContent.replace(/\s+/g, " ").trim() ?? "";
+      const rawPageTitle = root.querySelector("title")?.textContent.replace(/\s+/g, " ").trim() ?? "";
+      const pageTitle = rawPageTitle.split(/\s+[|–—\-]\s+/)[0].trim();
+      const title = (h1Text.length > 4 ? h1Text : null) ?? (pageTitle.length > 4 ? pageTitle : null) ?? fallbackTitle;
 
-    // Clean page <title>: strip " | Company" / " - Company" suffixes
-    const rawPageTitle = root.querySelector("title")?.textContent.replace(/\s+/g, " ").trim() ?? "";
-    const pageTitle = rawPageTitle.split(/\s+[|–—\-]\s+/)[0].trim();
+      return [{
+        externalId: deriveExternalId(url),
+        title,
+        location: null,
+        department: null,
+        descriptionHtml: html.slice(0, 50_000),
+        url,
+        postedAt: null,
+      }];
+    }
 
-    // Prefer h1 if it looks like a real title (not just a one-word nav label)
-    const title = (h1Text.length > 4 ? h1Text : null) ?? (pageTitle.length > 4 ? pageTitle : null) ?? fallbackTitle;
+    // Not an individual posting — if allowed, treat as a listing page and
+    // follow the job links found on it (capped, no further recursion).
+    if (followListings) {
+      const links = extractJobLinks(html, url);
+      if (links.length > 0) {
+        console.log(`[manual] ${url} is a listing page — following ${links.length} link(s)`);
+        const capped = links.slice(0, 20);
+        const nested = await Promise.allSettled(
+          capped.map(({ url: u, title: t }) => fetchJobPage(u, t, false))
+        );
+        return nested.flatMap((r) => r.status === "fulfilled" ? r.value : []);
+      }
+    }
 
-    return {
-      externalId: deriveExternalId(url),
-      title,
-      location: null,
-      department: null,
-      descriptionHtml: html.slice(0, 50_000),
-      url,
-      postedAt: null,
-    };
+    console.log(`[manual] Skipping non-posting page: ${url}`);
+    return [];
   } catch {
-    return null;
+    return [];
   }
+}
+
+/**
+ * Returns true if the URL/page looks like an individual job posting.
+ * Uses two heuristics (OR logic — either is sufficient):
+ *   1. URL contains a numeric job ID (≥4 consecutive digits in a path segment)
+ *   2. Page contains an "Apply" button or link
+ */
+function isLikelyJobPosting(url: string, html: string): boolean {
+  // Heuristic 1: numeric ID in URL path (e.g. /jobs/4006178004, /roles/98765-eng)
+  try {
+    const pathname = new URL(url).pathname;
+    if (/\/\d{4,}/.test(pathname)) return true;
+  } catch {
+    // ignore invalid URL
+  }
+
+  // Heuristic 2: page has an apply button or link
+  const root = parseHtml(html);
+  const applyRe = /\bapply\b/i;
+
+  for (const el of root.querySelectorAll("a, button")) {
+    if (applyRe.test(el.textContent)) return true;
+    const href = el.getAttribute("href") ?? "";
+    if (applyRe.test(href)) return true;
+  }
+
+  // Also catch forms that submit to an apply endpoint
+  for (const form of root.querySelectorAll("form[action]")) {
+    if (applyRe.test(form.getAttribute("action") ?? "")) return true;
+  }
+
+  return false;
 }
 
 function resolveUrl(href: string, base: string): string {

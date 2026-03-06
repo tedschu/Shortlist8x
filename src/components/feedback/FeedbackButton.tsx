@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
 
 const TYPES = [
@@ -17,6 +17,18 @@ export default function FeedbackButton() {
   const [contact, setContact] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
+
+  useEffect(() => {
+    const handler = () => {
+      setOpen(true);
+      setDone(false);
+      setMessage("");
+      setContact("");
+      setType("bug");
+    };
+    window.addEventListener("shortlist:open-feedback", handler);
+    return () => window.removeEventListener("shortlist:open-feedback", handler);
+  }, []);
 
   // Only show when logged in
   if (status !== "authenticated") return null;

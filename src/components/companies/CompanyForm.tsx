@@ -3,16 +3,6 @@
 import { useState, useEffect, useRef } from "react";
 import type { Company } from "@/types";
 
-const ATS_LABELS: Record<string, string> = {
-  greenhouse: "Greenhouse",
-  lever: "Lever",
-  ashby: "Ashby",
-  workday: "Workday",
-  workable: "Workable",
-  recruitee: "Recruitee",
-  manual: "Manual",
-};
-
 // Derive a canonical URL from stored atsType + slug so the edit form pre-populates
 function derivedUrl(company: Company): string {
   switch (company.atsType) {
@@ -52,23 +42,50 @@ function FilterTipModal({ onClose }: { onClose: () => void }) {
         <div className="mt-4 rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 space-y-1.5">
           <p className="text-xs font-semibold text-gray-700">How to do it</p>
           <ol className="space-y-1 text-xs text-gray-600 list-none">
-            <li><span className="font-medium text-gray-800">1.</span> Open the company&apos;s jobs page in your browser</li>
-            <li><span className="font-medium text-gray-800">2.</span> Use their filters to narrow by location, team, or seniority</li>
-            <li><span className="font-medium text-gray-800">3.</span> Copy the URL from your browser&apos;s address bar — it will already have the filters baked in</li>
-            <li><span className="font-medium text-gray-800">4.</span> Paste that URL here</li>
+            <li>
+              <span className="font-medium text-gray-800">1.</span> Open the
+              company&apos;s jobs page in your browser
+            </li>
+            <li>
+              <span className="font-medium text-gray-800">2.</span> Use their
+              filters to narrow by location, team, or seniority
+            </li>
+            <li>
+              <span className="font-medium text-gray-800">3.</span> Copy the URL
+              from your browser&apos;s address bar — it will already have the
+              filters baked in
+            </li>
+            <li>
+              <span className="font-medium text-gray-800">4.</span> Paste that
+              URL here
+            </li>
           </ol>
         </div>
 
         <div className="mt-3 space-y-2">
           <div className="rounded-lg border border-red-100 bg-red-50 px-4 py-3">
-            <p className="text-xs font-semibold text-red-700 mb-1">Without filters</p>
-            <p className="font-mono text-xs text-red-800 break-all">https://stripe.com/jobs</p>
-            <p className="mt-1 text-xs text-red-700">Shortlist8x scrapes all 200+ open roles — many unrelated to what you&apos;re looking for.</p>
+            <p className="text-xs font-semibold text-red-700 mb-1">
+              Without filters
+            </p>
+            <p className="font-mono text-xs text-red-800 break-all">
+              https://stripe.com/jobs
+            </p>
+            <p className="mt-1 text-xs text-red-700">
+              Shortlist8x scrapes all 200+ open roles — many unrelated to what
+              you&apos;re looking for.
+            </p>
           </div>
           <div className="rounded-lg border border-green-100 bg-green-50 px-4 py-3">
-            <p className="text-xs font-semibold text-green-700 mb-1">With filters applied on their site first</p>
-            <p className="font-mono text-xs text-green-800 break-all">https://stripe.com/jobs?location=united-states&amp;teams=product</p>
-            <p className="mt-1 text-xs text-green-700">Shortlist8x scrapes only US-based Product roles — a focused set the AI can score precisely.</p>
+            <p className="text-xs font-semibold text-green-700 mb-1">
+              With filters applied on their site first
+            </p>
+            <p className="font-mono text-xs text-green-800 break-all">
+              https://stripe.com/jobs?location=united-states&amp;teams=product
+            </p>
+            <p className="mt-1 text-xs text-green-700">
+              Shortlist8x scrapes only US-based Product roles — a focused set
+              the AI can score precisely.
+            </p>
           </div>
         </div>
 
@@ -90,7 +107,12 @@ interface Props {
   onCancel?: () => void;
 }
 
-export default function CompanyForm({ initial, prefill, onSuccess, onCancel }: Props) {
+export default function CompanyForm({
+  initial,
+  prefill,
+  onSuccess,
+  onCancel,
+}: Props) {
   const [name, setName] = useState(initial?.name ?? prefill?.name ?? "");
   const [careersUrl, setCareersUrl] = useState(
     initial ? derivedUrl(initial) : (prefill?.careersUrl ?? ""),
@@ -111,6 +133,7 @@ export default function CompanyForm({ initial, prefill, onSuccess, onCancel }: P
   const [tested, setTested] = useState<{
     ok: boolean;
     jobCount?: number;
+    blocked?: boolean;
     error?: string;
   } | null>(null);
   const [testing, setTesting] = useState(false);
@@ -124,30 +147,8 @@ export default function CompanyForm({ initial, prefill, onSuccess, onCancel }: P
       didAutoDetect.current = true;
       detectAts(prefill.careersUrl);
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  async function testSlug() {
-    if (!detected || detected.atsType === "manual") return;
-    setTesting(true);
-    setTested(null);
-    try {
-      const res = await fetch("/api/companies/test-slug", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          atsType: detected.atsType,
-          slug: detected.slug,
-        }),
-      });
-      const data = await res.json();
-      setTested(data);
-    } catch {
-      setTested({ ok: false, error: "Network error" });
-    } finally {
-      setTesting(false);
-    }
-  }
 
   async function detectAts(url: string) {
     const trimmed = url.trim();
@@ -167,6 +168,21 @@ export default function CompanyForm({ initial, prefill, onSuccess, onCancel }: P
         setDetectError(data.error ?? "Detection failed");
       } else {
         setDetected(data);
+        // Auto-test all URLs so the user gets immediate meaningful feedback
+        setTesting(true);
+        setTested(null);
+        try {
+          const testRes = await fetch("/api/companies/test-slug", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ atsType: data.atsType, slug: data.slug }),
+          });
+          setTested(await testRes.json());
+        } catch {
+          setTested({ ok: false, error: "Network error" });
+        } finally {
+          setTesting(false);
+        }
       }
     } catch {
       setDetectError("Network error — check your connection and try again");
@@ -276,48 +292,51 @@ export default function CompanyForm({ initial, prefill, onSuccess, onCancel }: P
             className="mt-1.5 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm font-mono shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
           />
 
-          {detecting && (
-            <p className="mt-1.5 text-xs text-gray-400">Detecting…</p>
+          {(detecting || testing) && (
+            <p className="mt-1.5 text-xs text-gray-400">Checking…</p>
           )}
-          {detected && !detected.warning && (
-            <div className="mt-1.5 flex flex-wrap items-center gap-2">
-              <p className="flex items-center gap-1.5 text-xs text-green-700">
-                <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-green-100">
-                  ✓
-                </span>
-                <span>
+          {!detecting && !testing && tested && (
+            <div className="mt-1.5">
+              {tested.ok && tested.jobCount === 0 && (
+                <p className="text-xs text-amber-700">
+                  ⚠ No job listings found.{" "}
                   <strong>
-                    {ATS_LABELS[detected.atsType] ?? detected.atsType}
+                    Please check that the URL points to a job listings page
                   </strong>
-                  {" · "}
-                  <span className="font-mono">{detected.slug}</span>
-                </span>
-              </p>
-              <button
-                type="button"
-                onClick={testSlug}
-                disabled={testing}
-                className="rounded border border-gray-300 px-2 py-0.5 text-xs font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-40"
-              >
-                {testing ? "Testing…" : "Test"}
-              </button>
-              {tested?.ok && (
-                <span className="text-xs text-green-700">
-                  ✓ Found {tested.jobCount} job
-                  {tested.jobCount === 1 ? "" : "s"}
-                </span>
+                  , not a culture or overview page. You can still add it if
+                  you&apos;d like to track this company for future openings.
+                </p>
               )}
-              {tested && !tested.ok && (
-                <span className="text-xs text-red-600">
-                  ✗ {tested.error ?? "No jobs found — check slug"}
-                </span>
+              {tested.ok && !!tested.jobCount && tested.jobCount > 0 && (
+                <p className="text-xs text-green-700">
+                  ✓ Found {tested.jobCount} open role
+                  {tested.jobCount === 1 ? "" : "s"}
+                </p>
+              )}
+              {tested.blocked && (
+                <p className="text-xs text-amber-700">
+                  ⚠ This page is blocking our scraper. We&apos;re working on
+                  better support for it —{" "}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      window.dispatchEvent(
+                        new CustomEvent("shortlist:open-feedback"),
+                      )
+                    }
+                    className="underline hover:text-amber-900"
+                  >
+                    share feedback
+                  </button>{" "}
+                  if you&apos;d like to see it prioritized.
+                </p>
+              )}
+              {!tested.ok && !tested.blocked && (
+                <p className="text-xs text-red-600">
+                  ✗ {tested.error ?? "Could not reach this URL"}
+                </p>
               )}
             </div>
-          )}
-          {detected?.warning && (
-            <p className="mt-1.5 text-xs text-amber-700">
-              ⚠ {detected.warning}
-            </p>
           )}
           {detectError && (
             <p className="mt-1.5 text-xs text-red-600">{detectError}</p>
