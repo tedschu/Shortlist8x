@@ -297,21 +297,37 @@ export default function CompanyForm({
           )}
           {!detecting && !testing && tested && (
             <div className="mt-1.5">
-              {tested.ok && tested.jobCount === 0 && (
-                <p className="text-xs text-amber-700">
-                  ⚠ No job listings found.{" "}
-                  <strong>
-                    Please check that the URL points to a job listings page
-                  </strong>
-                  , not a culture or overview page. You can still add it if
-                  you&apos;d like to track this company for future openings.
-                </p>
-              )}
+              {tested.ok && tested.jobCount === 0 && (() => {
+                const looksLikeJobsPage = /\/(jobs?|careers?|positions?|openings?|roles?|vacancies?)(\/|$|\?)/i.test(careersUrl);
+                return looksLikeJobsPage ? (
+                  <p className="text-xs text-amber-700">
+                    ⚠ This page is blocking our scraper. We&apos;re working on better support for it —{" "}
+                    <button
+                      type="button"
+                      onClick={() => window.dispatchEvent(new CustomEvent("shortlist:open-feedback"))}
+                      className="underline hover:text-amber-900"
+                    >
+                      share feedback
+                    </button>
+                    {" "}if you&apos;d like to see it prioritized.
+                  </p>
+                ) : (
+                  <p className="text-xs text-amber-700">
+                    ⚠ <strong>No job listings found.</strong> Please check that the URL points to a job listings page, not a culture or overview page. You can still add it if you&apos;d like to track this company for future openings.
+                  </p>
+                );
+              })()}
               {tested.ok && !!tested.jobCount && tested.jobCount > 0 && (
-                <p className="text-xs text-green-700">
-                  ✓ Found {tested.jobCount} open role
-                  {tested.jobCount === 1 ? "" : "s"}
-                </p>
+                <div className="space-y-1">
+                  <p className="text-xs text-green-700">
+                    ✓ Found {tested.jobCount} open role{tested.jobCount === 1 ? "" : "s"}
+                  </p>
+                  {tested.jobCount > 50 && (
+                    <p className="text-xs text-amber-700">
+                      ⚠ That&apos;s a large number of listings. Consider applying filters for location or team on the company&apos;s site first, so we only score the roles most relevant to you.
+                    </p>
+                  )}
+                </div>
               )}
               {tested.blocked && (
                 <p className="text-xs text-amber-700">
