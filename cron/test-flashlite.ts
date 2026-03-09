@@ -21,7 +21,7 @@ async function main() {
 
   const prefs = { id: rawPrefs!.id, excludedCategories, targetLocations, targetRoles, seniorityLevels, keywords };
 
-  const jobs = await scrapeManual('https://stripe.com/jobs/search?office_locations=North+America--Chicago&remote_locations=North+America--US+Remote');
+  const { jobs } = await scrapeManual('https://stripe.com/jobs/search?office_locations=North+America--Chicago&remote_locations=North+America--US+Remote');
 
   const passed = jobs.filter(job => {
     const { excluded } = prefilter(job.title, job.department, job.location, excludedCategories, targetLocations);

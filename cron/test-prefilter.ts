@@ -15,7 +15,7 @@ async function main() {
   console.log('Excluded categories:', excludedCategories);
 
   // Scrape
-  const jobs = await scrapeManual('https://stripe.com/jobs/search?office_locations=North+America--Chicago&remote_locations=North+America--US+Remote');
+  const { jobs } = await scrapeManual('https://stripe.com/jobs/search?office_locations=North+America--Chicago&remote_locations=North+America--US+Remote');
   console.log(`\nScraped: ${jobs.length} jobs`);
 
   // Prefilter

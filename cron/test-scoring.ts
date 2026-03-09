@@ -17,7 +17,7 @@ async function main() {
   const learnedInsights: string | null = rawPrefs?.learnedInsights ?? null;
   const prefs = { id: rawPrefs!.id, excludedCategories, targetLocations, targetRoles, seniorityLevels, keywords };
 
-  const jobs = await scrapeManual('https://stripe.com/jobs/search?office_locations=North+America--Chicago&remote_locations=North+America--US+Remote');
+  const { jobs } = await scrapeManual('https://stripe.com/jobs/search?office_locations=North+America--Chicago&remote_locations=North+America--US+Remote');
   const passed = jobs.filter(job => !prefilter(job.title, job.department, job.location, excludedCategories, targetLocations).excluded);
   const stubs = passed.map((j, i) => ({ ...j, id: i, location: j.location ?? null, department: j.department ?? null }));
   const selected = await prescreenByTitle(stubs, resumes, prefs);
