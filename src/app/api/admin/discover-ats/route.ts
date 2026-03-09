@@ -4,7 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import OpenAI from "openai";
 
-const MODEL = "gemini-2.0-flash";
+const MODEL = "gemini-3-flash-preview";
 
 interface AiSuggestion {
   originalSlug: string;
@@ -157,14 +157,18 @@ export async function POST() {
 
   const BATCH = 15;
   const allResults: DiscoverResult[] = [];
+  const batchErrors: string[] = [];
 
   for (let i = 0; i < companies.length; i += BATCH) {
     const batch = companies.slice(i, i + BATCH);
+    const batchNum = Math.floor(i / BATCH) + 1;
     let suggestions: AiSuggestion[];
     try {
       suggestions = await askAi(batch);
     } catch (err) {
-      console.error("[discover-ats] AI call failed:", err);
+      const msg = `Batch ${batchNum} (companies ${i + 1}–${Math.min(i + BATCH, companies.length)}): AI call failed — ${String(err)}`;
+      console.error("[discover-ats]", msg);
+      batchErrors.push(msg);
       continue;
     }
 
@@ -204,5 +208,5 @@ export async function POST() {
     );
   }
 
-  return NextResponse.json({ results: allResults });
+  return NextResponse.json({ results: allResults, batchErrors });
 }

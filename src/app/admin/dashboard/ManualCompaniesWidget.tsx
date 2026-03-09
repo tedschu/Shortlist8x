@@ -27,6 +27,7 @@ interface RedetectState {
 interface DiscoverState {
   status: "idle" | "running" | "done";
   results?: DiscoverResult[];
+  batchErrors?: string[];
   error?: string;
 }
 
@@ -231,7 +232,7 @@ export default function ManualCompaniesWidget({ initialRows }: { initialRows: Ma
       if (!res.ok) {
         setDiscover({ status: "done", error: data.error ?? "Failed" });
       } else {
-        setDiscover({ status: "done", results: data.results });
+        setDiscover({ status: "done", results: data.results, batchErrors: data.batchErrors });
       }
     } catch {
       setDiscover({ status: "done", error: "Network error" });
@@ -280,17 +281,27 @@ export default function ManualCompaniesWidget({ initialRows }: { initialRows: Ma
 
       {/* AI discover results */}
       {discover.status === "done" && (
-        <div className="rounded-lg border border-gray-200 bg-white p-4 text-xs">
-          {discover.error ? (
-            <p className="text-red-600">{discover.error}</p>
-          ) : discover.results && discover.results.length === 0 ? (
+        <div className="rounded-lg border border-gray-200 bg-white p-4 text-xs space-y-3">
+          {discover.error && (
+            <p className="text-red-600 font-medium">{discover.error}</p>
+          )}
+          {(discover.batchErrors ?? []).length > 0 && (
+            <div className="space-y-1">
+              <p className="font-medium text-red-700">AI call errors:</p>
+              {discover.batchErrors!.map((e, i) => (
+                <p key={i} className="text-red-600 font-mono">{e}</p>
+              ))}
+            </div>
+          )}
+          {!discover.error && (discover.results ?? []).length === 0 && (discover.batchErrors ?? []).length === 0 && (
             <p className="text-gray-500">No ATS boards identified by AI for current manual companies.</p>
-          ) : (
+          )}
+          {(discover.results ?? []).length > 0 && (
             <div className="space-y-1.5">
-              <p className="font-medium text-gray-700 mb-2">
-                AI discovery results — {discover.results?.filter((r) => r.verified).length ?? 0} verified and updated
+              <p className="font-medium text-gray-700">
+                AI discovery results — {discover.results!.filter((r) => r.verified).length} verified and updated
               </p>
-              {discover.results?.map((r) => (
+              {discover.results!.map((r) => (
                 <div key={r.originalSlug} className="flex items-center gap-2">
                   <span className="font-medium text-gray-800 w-40 truncate" title={r.name}>{r.name}</span>
                   {r.verified ? (
