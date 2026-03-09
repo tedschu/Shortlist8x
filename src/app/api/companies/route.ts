@@ -4,6 +4,18 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { ATS_TYPES } from "@/lib/constants";
 
+/** Lowercase only the hostname; preserve path and query string case. */
+function normalizeSlug(slug: string): string {
+  const trimmed = slug.trim();
+  try {
+    const u = new URL(trimmed.startsWith("http") ? trimmed : `https://${trimmed}`);
+    u.hostname = u.hostname.toLowerCase();
+    return trimmed.startsWith("http") ? u.toString() : u.toString().replace(/^https?:\/\//, "");
+  } catch {
+    return trimmed.toLowerCase();
+  }
+}
+
 export async function GET() {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -37,7 +49,7 @@ export async function POST(request: Request) {
 
   try {
     const company = await prisma.company.create({
-      data: { name, atsType, slug: slug.toLowerCase().trim(), isActive, userId: session.user.id },
+      data: { name, atsType, slug: normalizeSlug(slug), isActive, userId: session.user.id },
     });
     return NextResponse.json(company, { status: 201 });
   } catch (err: unknown) {

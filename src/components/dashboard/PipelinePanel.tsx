@@ -17,6 +17,7 @@ interface RunResult {
   emailError?: string;
   scrapeErrors: { company: string; error: string }[];
   scorerErrors: string[];
+  companyStats?: { companyId: number; companyName: string; scraped: number; newJobs: number; warning?: string; error?: string }[];
 }
 
 interface ScheduleConfig {
@@ -266,6 +267,16 @@ export default function PipelinePanel({
                     </p>
                     {result.scorerErrors.map((err, i) => (
                       <p key={i} className="text-amber-700">{err}</p>
+                    ))}
+                  </div>
+                )}
+                {(result.companyStats ?? []).filter(cs => cs.warning && !cs.error).length > 0 && (
+                  <div className="mt-2 space-y-1 border-t border-green-200 pt-2">
+                    <p className="font-medium text-amber-700">Scrape warnings:</p>
+                    {(result.companyStats ?? []).filter(cs => cs.warning && !cs.error).map(cs => (
+                      <p key={cs.companyId} className="text-amber-700">
+                        <span className="font-medium">{cs.companyName}:</span> {cs.warning}
+                      </p>
                     ))}
                   </div>
                 )}

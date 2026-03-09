@@ -101,9 +101,10 @@ export default async function AdminDashboardPage({ searchParams }: Props) {
 
   // ── Manual companies widget ───────────────────────────────────────────────
   const manualCompaniesRaw = await prisma.$queryRaw<
-    Array<{ slug: string; userCount: bigint; firstAdded: Date }>
+    Array<{ slug: string; userCount: bigint; firstAdded: Date; lastScrapeWarning: string | null }>
   >(Prisma.sql`
-    SELECT slug, COUNT(DISTINCT "userId") AS "userCount", MIN("createdAt") AS "firstAdded"
+    SELECT slug, COUNT(DISTINCT "userId") AS "userCount", MIN("createdAt") AS "firstAdded",
+           MAX("lastScrapeWarning") AS "lastScrapeWarning"
     FROM "Company"
     WHERE "atsType" = 'manual'
     GROUP BY slug
@@ -114,6 +115,7 @@ export default async function AdminDashboardPage({ searchParams }: Props) {
     slug: r.slug,
     userCount: Number(r.userCount),
     firstAdded: r.firstAdded,
+    lastScrapeWarning: r.lastScrapeWarning,
   }));
 
   // ── Error table ──────────────────────────────────────────────────────────

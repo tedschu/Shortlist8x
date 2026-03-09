@@ -31,16 +31,17 @@ model User {
 }
 
 model Company {
-  id        Int      @id @default(autoincrement())
-  name      String
-  atsType   String   // "greenhouse" | "lever" | "ashby" | "manual"
-  slug      String   @unique
-  isActive  Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  userId    String   @default("cld_ted_seed_001")
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  jobs      Job[]
+  id                Int      @id @default(autoincrement())
+  name              String
+  atsType           String   // "greenhouse" | "lever" | "ashby" | "manual"
+  slug              String   @unique
+  isActive          Boolean  @default(true)
+  lastScrapeWarning String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  userId            String   @default("cld_ted_seed_001")
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  jobs              Job[]
 }
 
 model Job {

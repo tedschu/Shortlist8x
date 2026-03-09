@@ -6,6 +6,18 @@ import { ATS_TYPES } from "@/lib/constants";
 
 type Params = { params: Promise<{ id: string }> };
 
+/** Lowercase only the hostname; preserve path and query string case. */
+function normalizeSlug(slug: string): string {
+  const trimmed = slug.trim();
+  try {
+    const u = new URL(trimmed.startsWith("http") ? trimmed : `https://${trimmed}`);
+    u.hostname = u.hostname.toLowerCase();
+    return trimmed.startsWith("http") ? u.toString() : u.toString().replace(/^https?:\/\//, "");
+  } catch {
+    return trimmed.toLowerCase();
+  }
+}
+
 export async function GET(_req: Request, { params }: Params) {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -39,7 +51,7 @@ export async function PUT(request: Request, { params }: Params) {
       data: {
         ...(name !== undefined && { name }),
         ...(atsType !== undefined && { atsType }),
-        ...(slug !== undefined && { slug: slug.toLowerCase().trim() }),
+        ...(slug !== undefined && { slug: normalizeSlug(slug) }),
         ...(isActive !== undefined && { isActive }),
       },
     });

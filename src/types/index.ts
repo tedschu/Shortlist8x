@@ -34,6 +34,7 @@ export interface CompanyStat {
   scraped: number;
   newJobs: number;
   error?: string;
+  warning?: string;
 }
 
 // Digest detail: a scored job enriched with company info

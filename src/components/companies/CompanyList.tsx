@@ -123,11 +123,20 @@ export default function CompanyList({ initialCompanies, suggestionsLastGenerated
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-medium text-gray-900">{company.name}</span>
-                      <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${
-                        company.isActive ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-500"
-                      }`}>
-                        {company.isActive ? "Active" : "Paused"}
-                      </span>
+                      {company.isActive && company.lastScrapeWarning ? (
+                        <span
+                          className="inline-flex rounded-full px-2 py-0.5 text-xs font-medium bg-amber-100 text-amber-700 cursor-help"
+                          title={company.lastScrapeWarning}
+                        >
+                          ⚠ Warning
+                        </span>
+                      ) : (
+                        <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${
+                          company.isActive ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-500"
+                        }`}>
+                          {company.isActive ? "Active" : "Paused"}
+                        </span>
+                      )}
                     </div>
                     <div className="flex items-center gap-2 text-xs text-gray-500">
                       <span className="rounded bg-gray-100 px-1.5 py-0.5 font-medium text-gray-600">
@@ -188,11 +197,20 @@ export default function CompanyList({ initialCompanies, suggestionsLastGenerated
                           </span>
                         </td>
                         <td className="px-4 py-3">
-                          <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${
-                            company.isActive ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-500"
-                          }`}>
-                            {company.isActive ? "Active" : "Paused"}
-                          </span>
+                          {company.isActive && company.lastScrapeWarning ? (
+                            <span
+                              className="inline-flex rounded-full px-2 py-0.5 text-xs font-medium bg-amber-100 text-amber-700 cursor-help"
+                              title={company.lastScrapeWarning}
+                            >
+                              ⚠ Warning
+                            </span>
+                          ) : (
+                            <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${
+                              company.isActive ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-500"
+                            }`}>
+                              {company.isActive ? "Active" : "Paused"}
+                            </span>
+                          )}
                         </td>
                         <td className="px-4 py-3 text-right">
                           <button onClick={() => setEditing(company)} className="mr-3 text-indigo-600 hover:underline">

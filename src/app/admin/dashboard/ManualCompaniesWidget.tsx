@@ -6,6 +6,7 @@ export interface ManualRow {
   slug: string;
   userCount: number;
   firstAdded: Date;
+  lastScrapeWarning?: string | null;
 }
 
 interface HealthState {
@@ -255,6 +256,7 @@ export default function ManualCompaniesWidget({ initialRows }: { initialRows: Ma
                 <SortTh label="URL / Slug" col="slug" sortKey={sortKey} sortDir={sortDir} onSort={handleSort} />
                 <SortTh label="Users" col="userCount" sortKey={sortKey} sortDir={sortDir} onSort={handleSort} align="right" />
                 <SortTh label="First added" col="firstAdded" sortKey={sortKey} sortDir={sortDir} onSort={handleSort} />
+                <th className="px-4 py-3 text-left font-medium text-gray-500 whitespace-nowrap">Last Scrape</th>
                 <th className="px-4 py-3 text-left font-medium text-gray-500 whitespace-nowrap">Status</th>
                 <th className="px-4 py-3 text-left font-medium text-gray-500 whitespace-nowrap">Details</th>
                 <th className="px-4 py-3"></th>
@@ -280,6 +282,19 @@ export default function ManualCompaniesWidget({ initialRows }: { initialRows: Ma
                         day: "numeric",
                         year: "numeric",
                       })}
+                    </td>
+                    <td className="px-4 py-3 text-xs max-w-xs">
+                      {row.lastScrapeWarning ? (
+                        <span
+                          className="inline-flex items-center gap-1 text-amber-700 cursor-help"
+                          title={row.lastScrapeWarning}
+                        >
+                          <span className="text-base leading-none">⚠</span>
+                          Warning
+                        </span>
+                      ) : (
+                        <span className="text-gray-400">—</span>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-xs whitespace-nowrap">
                       <HealthBadge h={h} />

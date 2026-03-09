@@ -31,7 +31,7 @@ export async function scrapeCompany(
     case "homerun":
       return scrapeHomerun(slug, prefs);
     case "manual":
-      return scrapeManual(slug, prefs);
+      return scrapeManual(slug, prefs).then((r) => r.jobs);
     default:
       console.warn(
         `[Shortlist8x] Unknown ATS type "${atsType}" for slug "${slug}". Skipping.`,

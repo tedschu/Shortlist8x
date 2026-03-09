@@ -2,7 +2,9 @@ import { prisma } from "@/lib/prisma";
 import { scrapeCompany } from "@/lib/scrapers";
 import type { RawJob } from "@/lib/scrapers";
 import { htmlToText } from "@/lib/scrapers/greenhouse";
+import { scrapeManual, fetchManualJobDetails } from "@/lib/scrapers/manual";
 import { prefilter } from "./prefilter";
+import { prescreenByTitle } from "./titlePrescreen";
 import { scoreJobs } from "./scorer";
 import { sendDigestEmail } from "./emailDigest";
 import { generateCompanySuggestions, type CompanySuggestion } from "./generateCompanySuggestions";
@@ -76,14 +78,27 @@ export async function runPipeline(userId: string, userEmail: string): Promise<Pi
 
     for (const company of companies) {
       let jobs: RawJob[];
+      let scrapeWarning: string | undefined;
       try {
-        jobs = await scrapeCompany(company.atsType, company.slug, prefs);
+        if (company.atsType === "manual") {
+          const result = await scrapeManual(company.slug, prefs);
+          jobs = result.jobs;
+          scrapeWarning = result.warning;
+        } else {
+          jobs = await scrapeCompany(company.atsType, company.slug, prefs);
+        }
       } catch (err) {
         const errMsg = err instanceof Error ? err.message : String(err);
         console.error(`[pipeline] Scrape error for ${company.name}:`, err);
         scrapeErrors.push({ company: company.name, error: errMsg });
         companyStats.push({ companyId: company.id, companyName: company.name, scraped: 0, newJobs: 0, error: errMsg });
+        await prisma.company.update({ where: { id: company.id }, data: { lastScrapeWarning: errMsg } });
         continue;
+      }
+
+      // Persist warning state (clear if clean run)
+      if (company.atsType === "manual") {
+        await prisma.company.update({ where: { id: company.id }, data: { lastScrapeWarning: scrapeWarning ?? null } });
       }
 
       totalScraped += jobs.length;
@@ -133,6 +148,7 @@ export async function runPipeline(userId: string, userEmail: string): Promise<Pi
         companyName: company.name,
         scraped: jobs.length,
         newJobs: newForCompany,
+        ...(scrapeWarning && { warning: scrapeWarning }),
       });
     }
 
@@ -173,12 +189,52 @@ export async function runPipeline(userId: string, userEmail: string): Promise<Pi
     });
     jobsToScore.push(...unstored);
 
+    // ── Step 4b: Flash Lite title pre-screen (skipped when ≤ 50 candidates) ─
+    const prescreened = await prescreenByTitle(jobsToScore, resumes, prefs);
+    if (prescreened.length < jobsToScore.length) {
+      console.log(`[pipeline] Title pre-screen: ${jobsToScore.length} → ${prescreened.length} candidates`);
+    }
+
+    // ── Step 4c: Fetch detail pages for manual stubs that survived ───────────
+    // Manual scraper returns stubs (descriptionHtml: null) for link-extracted jobs.
+    // Now that we know which ones are worth scoring, fetch only those pages.
+    const manualStubs = prescreened.filter(
+      (j) => j.company.atsType === "manual" && !j.descriptionHtml,
+    );
+    if (manualStubs.length > 0) {
+      console.log(`[pipeline] Fetching detail pages for ${manualStubs.length} manual stub(s)`);
+      const details = await fetchManualJobDetails(
+        manualStubs.map((j) => ({ id: j.id, url: j.url, title: j.title })),
+      );
+      for (const { id, title, descriptionHtml } of details) {
+        const job = prescreened.find((j) => j.id === id);
+        if (!job) continue;
+        const descriptionText = descriptionHtml ? htmlToText(descriptionHtml) : null;
+        job.title = title;
+        job.descriptionHtml = descriptionHtml;
+        job.descriptionText = descriptionText;
+        await prisma.job.update({
+          where: { id },
+          data: { title, descriptionHtml, descriptionText },
+        });
+      }
+    }
+
     // ── Step 5: Score with Gemini ─────────────────────────────────────────
+    // Drop manual stubs that still have no description after detail fetching — they're
+    // unfetchable pages (paywalls, auth walls, etc.) and produce "Not a job posting" noise.
+    const jobsToScoreFinal = prescreened.filter(
+      (j) => j.company.atsType !== "manual" || j.descriptionHtml != null,
+    );
+    if (jobsToScoreFinal.length < prescreened.length) {
+      console.log(`[pipeline] Dropped ${prescreened.length - jobsToScoreFinal.length} manual stub(s) with no description`);
+    }
+
     // Gemini Flash approximate pricing — $1.00/M input, $4.00/M output (update if model changes)
     const COST_PER_INPUT_TOKEN = 1.00 / 1_000_000;
     const COST_PER_OUTPUT_TOKEN = 4.00 / 1_000_000;
 
-    const { scored, scorerErrors, inputTokens, outputTokens } = await scoreJobs(jobsToScore, resumes, prefs, prefs.learnedInsights);
+    const { scored, scorerErrors, inputTokens, outputTokens } = await scoreJobs(jobsToScoreFinal, resumes, prefs, prefs.learnedInsights);
     const apiCostUsd = inputTokens * COST_PER_INPUT_TOKEN + outputTokens * COST_PER_OUTPUT_TOKEN;
 
     for (const { jobId, relevanceScore, claudeNote } of scored) {
