@@ -12,5 +12,5 @@ import { scrapeManual } from "./manual";
  */
 export async function scrapeHomerun(slug: string, prefs?: ParsedPreferences): Promise<RawJob[]> {
   const url = slug.startsWith("http") ? slug : `https://${slug}.homerun.co`;
-  return scrapeManual(url, prefs);
+  return scrapeManual(url, prefs).then((r) => r.jobs);
 }
