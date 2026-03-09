@@ -1,0 +1,208 @@
+import { NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import OpenAI from "openai";
+
+const MODEL = "gemini-2.0-flash";
+
+interface AiSuggestion {
+  originalSlug: string;
+  atsType: string;
+  newSlug: string;
+}
+
+export interface DiscoverResult {
+  originalSlug: string;
+  name: string;
+  atsType: string;
+  newSlug: string;
+  verified: boolean;
+  updated: number;
+  error?: string;
+}
+
+// Verify an AI suggestion by hitting the real ATS API.
+// Returns true if the board exists and has at least one job.
+async function verifyAts(atsType: string, slug: string): Promise<boolean> {
+  const timeout = AbortSignal.timeout(8_000);
+  try {
+    if (atsType === "greenhouse") {
+      let res = await fetch(`https://boards.greenhouse.io/${slug}/jobs`, {
+        headers: { "User-Agent": "JobTracker/1.0" },
+        signal: timeout,
+      });
+      if (res.status === 404) {
+        res = await fetch(`https://boards-api.greenhouse.io/v1/boards/${slug}/jobs`, {
+          headers: { "User-Agent": "JobTracker/1.0" },
+          signal: AbortSignal.timeout(8_000),
+        });
+      }
+      if (!res.ok) return false;
+      const data = await res.json();
+      return Array.isArray(data.jobs) && data.jobs.length > 0;
+    }
+    if (atsType === "lever") {
+      const res = await fetch(`https://api.lever.co/v0/postings/${slug}?mode=json`, {
+        headers: { "User-Agent": "JobTracker/1.0" },
+        signal: timeout,
+      });
+      if (!res.ok) return false;
+      const data = await res.json();
+      return Array.isArray(data) && data.length > 0;
+    }
+    if (atsType === "ashby") {
+      const res = await fetch("https://api.ashbyhq.com/posting-api/job-board", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "User-Agent": "JobTracker/1.0" },
+        body: JSON.stringify({ organizationHostedJobsPageName: slug }),
+        signal: timeout,
+      });
+      if (!res.ok) return false;
+      const data = await res.json();
+      return Array.isArray(data.results) && data.results.length > 0;
+    }
+    if (atsType === "workable") {
+      const res = await fetch(`https://apply.workable.com/api/v1/widget/accounts/${slug}`, {
+        headers: { "User-Agent": "JobTracker/1.0" },
+        signal: timeout,
+      });
+      if (!res.ok) return false;
+      const data = await res.json();
+      return Array.isArray(data.jobs) && data.jobs.length > 0;
+    }
+    if (atsType === "recruitee") {
+      const res = await fetch(`https://api.recruitee.com/c/${slug}/offers`, {
+        headers: { "User-Agent": "JobTracker/1.0" },
+        signal: timeout,
+      });
+      if (!res.ok) return false;
+      const data = await res.json();
+      return Array.isArray(data.offers) && data.offers.length > 0;
+    }
+    // homerun, rippling, workday: can't verify via fast public API
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+async function askAi(
+  companies: { slug: string; name: string }[]
+): Promise<AiSuggestion[]> {
+  const client = new OpenAI({
+    apiKey: process.env.GEMINI_API_KEY,
+    baseURL: "https://generativelanguage.googleapis.com/v1beta/openai/",
+    defaultHeaders: { "x-goog-api-key": process.env.GEMINI_API_KEY ?? "" },
+  });
+
+  const prompt = `You are helping identify which ATS (Applicant Tracking System) companies use for job postings.
+
+For each company below, if you know their ATS with high confidence, return an entry. Skip any company you're unsure about.
+
+Supported ATS types and what to use as newSlug:
+- greenhouse: board slug (e.g. "gong" from boards.greenhouse.io/gong)
+- lever: slug (e.g. "acme" from jobs.lever.co/acme)
+- ashby: org slug (e.g. "acme" from jobs.ashbyhq.com/acme)
+- workable: account slug (e.g. "acme" from apply.workable.com/acme)
+- recruitee: company slug (e.g. "acme" from acme.recruitee.com)
+- rippling: slug (e.g. "acme" from ats.rippling.com/acme)
+- homerun: subdomain slug (e.g. "ghost" from ghost.homerun.co)
+
+Companies to identify:
+${JSON.stringify(companies)}
+
+Return ONLY valid JSON — no prose, no markdown, no code fences.
+Format: [{"originalSlug": "<original slug from input>", "atsType": "greenhouse", "newSlug": "gong"}]
+Return [] if none are recognizable.`;
+
+  const response = await client.chat.completions.create({
+    model: MODEL,
+    max_tokens: 1024,
+    messages: [{ role: "user", content: prompt }],
+  });
+
+  const raw = response.choices[0]?.message?.content ?? "[]";
+  try {
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (r): r is AiSuggestion =>
+        typeof r.originalSlug === "string" &&
+        typeof r.atsType === "string" &&
+        typeof r.newSlug === "string"
+    );
+  } catch {
+    return [];
+  }
+}
+
+export async function POST() {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.isAdmin) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  // Distinct manual slugs with a representative name
+  const companies = await prisma.company.findMany({
+    where: { atsType: "manual" },
+    select: { slug: true, name: true },
+    distinct: ["slug"],
+    orderBy: { createdAt: "asc" },
+  });
+
+  if (companies.length === 0) {
+    return NextResponse.json({ results: [] });
+  }
+
+  const BATCH = 15;
+  const allResults: DiscoverResult[] = [];
+
+  for (let i = 0; i < companies.length; i += BATCH) {
+    const batch = companies.slice(i, i + BATCH);
+    let suggestions: AiSuggestion[];
+    try {
+      suggestions = await askAi(batch);
+    } catch (err) {
+      console.error("[discover-ats] AI call failed:", err);
+      continue;
+    }
+
+    // Verify and update each suggestion in parallel
+    await Promise.all(
+      suggestions.map(async (s) => {
+        const company = batch.find((c) => c.slug === s.originalSlug);
+        const name = company?.name ?? s.originalSlug;
+
+        const verified = await verifyAts(s.atsType, s.newSlug);
+
+        let updated = 0;
+        let error: string | undefined;
+
+        if (verified) {
+          try {
+            const { count } = await prisma.company.updateMany({
+              where: { slug: s.originalSlug, atsType: "manual" },
+              data: { atsType: s.atsType, slug: s.newSlug },
+            });
+            updated = count;
+          } catch (err) {
+            error = String(err);
+          }
+        }
+
+        allResults.push({
+          originalSlug: s.originalSlug,
+          name,
+          atsType: s.atsType,
+          newSlug: s.newSlug,
+          verified,
+          updated,
+          ...(error && { error }),
+        });
+      })
+    );
+  }
+
+  return NextResponse.json({ results: allResults });
+}

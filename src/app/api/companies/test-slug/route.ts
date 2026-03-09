@@ -145,6 +145,7 @@ export async function POST(request: Request) {
     else if (atsType === "workable") jobCount = await testWorkable(slug);
     else if (atsType === "recruitee") jobCount = await testRecruitee(slug);
     else if (atsType === "manual" || atsType === "homerun") jobCount = await testManual(slug);
+    else if (atsType === "rippling") jobCount = await testManual(`https://ats.rippling.com/${slug}`);
     else return NextResponse.json({ error: `Cannot test ATS type: ${atsType}` }, { status: 400 });
 
     return NextResponse.json({ ok: true, jobCount });

@@ -82,6 +82,11 @@ export function parseAtsFromUrl(rawUrl: string): DetectResult | null {
     return { atsType: "homerun", slug: rawUrl };
   }
 
+  // Rippling: ats.rippling.com/{slug}
+  if (host === "ats.rippling.com" && segments[0]) {
+    return { atsType: "rippling", slug: segments[0] };
+  }
+
   return null;
 }
 
@@ -95,6 +100,7 @@ export const ATS_HTML_PATTERNS: Array<{ pattern: RegExp; atsType: string }> = [
   { pattern: /https?:\/\/(?:api\.)?ashbyhq\.com\/posting-api\/job-board\/([a-zA-Z0-9_-]+)/i, atsType: "ashby" },
   { pattern: /https?:\/\/apply\.workable\.com\/([a-zA-Z0-9_-]+)/i, atsType: "workable" },
   { pattern: /https?:\/\/([a-zA-Z0-9_-]+)\.recruitee\.com/i, atsType: "recruitee" },
+  { pattern: /https?:\/\/ats\.rippling\.com\/([a-zA-Z0-9_-]+)/i, atsType: "rippling" },
 ];
 
 export function findAtsInHtml(html: string): DetectResult | null {

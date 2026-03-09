@@ -16,6 +16,8 @@ function derivedUrl(company: Company): string {
       return `https://apply.workable.com/${company.slug}`;
     case "recruitee":
       return `https://${company.slug}.recruitee.com`;
+    case "rippling":
+      return `https://ats.rippling.com/${company.slug}`;
     default:
       return company.slug; // workday and manual: slug IS the URL
   }

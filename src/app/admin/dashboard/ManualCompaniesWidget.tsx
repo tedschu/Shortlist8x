@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import type { DiscoverResult } from "@/app/api/admin/discover-ats/route";
 
 export interface ManualRow {
   slug: string;
@@ -20,6 +21,12 @@ interface HealthState {
 interface RedetectState {
   status: "idle" | "detecting" | "done";
   result?: { atsType: string; slug: string; changed: boolean; updated: number };
+  error?: string;
+}
+
+interface DiscoverState {
+  status: "idle" | "running" | "done";
+  results?: DiscoverResult[];
   error?: string;
 }
 
@@ -119,6 +126,7 @@ export default function ManualCompaniesWidget({ initialRows }: { initialRows: Ma
   const [redetect, setRedetect] = useState<Record<string, RedetectState>>({});
   const [checkingAll, setCheckingAll] = useState(false);
   const [redetectingAll, setRedetectingAll] = useState(false);
+  const [discover, setDiscover] = useState<DiscoverState>({ status: "idle" });
 
   const [sortKey, setSortKey] = useState<SortKey>("userCount");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
@@ -215,6 +223,21 @@ export default function ManualCompaniesWidget({ initialRows }: { initialRows: Ma
     setRedetectingAll(false);
   }
 
+  async function runAiDiscover() {
+    setDiscover({ status: "running" });
+    try {
+      const res = await fetch("/api/admin/discover-ats", { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) {
+        setDiscover({ status: "done", error: data.error ?? "Failed" });
+      } else {
+        setDiscover({ status: "done", results: data.results });
+      }
+    } catch {
+      setDiscover({ status: "done", error: "Network error" });
+    }
+  }
+
   if (rows.length === 0) {
     return (
       <div className="rounded-lg border border-dashed border-gray-300 bg-white p-8 text-center text-sm text-gray-500">
@@ -245,8 +268,47 @@ export default function ManualCompaniesWidget({ initialRows }: { initialRows: Ma
           >
             {redetectingAll ? "Re-detecting…" : "Re-detect all"}
           </button>
+          <button
+            onClick={runAiDiscover}
+            disabled={discover.status === "running" || checkingAll || redetectingAll}
+            className="rounded border border-indigo-300 bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-100 disabled:opacity-40"
+          >
+            {discover.status === "running" ? "AI discovering…" : "AI discover"}
+          </button>
         </div>
       </div>
+
+      {/* AI discover results */}
+      {discover.status === "done" && (
+        <div className="rounded-lg border border-gray-200 bg-white p-4 text-xs">
+          {discover.error ? (
+            <p className="text-red-600">{discover.error}</p>
+          ) : discover.results && discover.results.length === 0 ? (
+            <p className="text-gray-500">No ATS boards identified by AI for current manual companies.</p>
+          ) : (
+            <div className="space-y-1.5">
+              <p className="font-medium text-gray-700 mb-2">
+                AI discovery results — {discover.results?.filter((r) => r.verified).length ?? 0} verified and updated
+              </p>
+              {discover.results?.map((r) => (
+                <div key={r.originalSlug} className="flex items-center gap-2">
+                  <span className="font-medium text-gray-800 w-40 truncate" title={r.name}>{r.name}</span>
+                  {r.verified ? (
+                    <span className="text-green-700">
+                      ✓ → {r.atsType} · {r.newSlug}
+                      {r.updated > 0 && <span className="ml-1 text-gray-500">({r.updated} updated)</span>}
+                    </span>
+                  ) : (
+                    <span className="text-amber-700">
+                      ⚠ AI suggested {r.atsType} · {r.newSlug} — not verified (0 jobs or API error)
+                    </span>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="overflow-hidden rounded-lg bg-white shadow-sm ring-1 ring-black/5">
         <div className="overflow-x-auto">

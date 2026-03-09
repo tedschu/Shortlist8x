@@ -61,6 +61,11 @@ const CONTENT_SELECTORS = [
   ".job-description",
   ".posting-description",
   ".career-detail",
+  "[data-testid*='description']",
+  "[data-testid*='job-content']",
+  "[data-cy*='description']",
+  "[class*='jobDescription']",
+  "[class*='job-description']",
 ];
 
 export function htmlToText(html: string): string {
