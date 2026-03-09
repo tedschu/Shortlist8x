@@ -464,6 +464,9 @@ const PAGINATION_PARAMS = new Set(["skip", "page", "offset"]);
 function extractJobLinks(html: string, baseUrl: string): { url: string; title: string }[] {
   const root = parseHtml(html);
   const base = new URL(baseUrl);
+  // Normalize baseUrl the same way we normalize candidate URLs so self-referential
+  // links (e.g. /careers/dept/sales/ on the sales dept page) are correctly deduped.
+  const normalizedBase = baseUrl.split("#")[0].replace(/\/$/, "");
   const seen = new Set<string>();
   const results: { url: string; title: string }[] = [];
 
@@ -486,7 +489,7 @@ function extractJobLinks(html: string, baseUrl: string): { url: string; title: s
       continue;
     }
 
-    if (absoluteUrl === baseUrl || seen.has(absoluteUrl)) continue;
+    if (absoluteUrl === normalizedBase || seen.has(absoluteUrl)) continue;
     if (!JOB_LINK_PATTERNS.some((p) => p.test(absoluteUrl))) continue;
 
     // Skip listing/navigation pages: URLs with pagination params or generic path endings

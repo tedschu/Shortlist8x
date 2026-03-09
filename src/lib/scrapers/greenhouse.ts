@@ -50,7 +50,33 @@ export async function scrapeGreenhouse(slug: string): Promise<RawJob[]> {
   }));
 }
 
+// Priority-ordered selectors for finding the main job description content region.
+// If any selector yields > 300 chars of text, we use that instead of the full page.
+const CONTENT_SELECTORS = [
+  "main",
+  "article",
+  "[role=main]",
+  "#job-description",
+  "#jobDescription",
+  ".job-description",
+  ".posting-description",
+  ".career-detail",
+];
+
 export function htmlToText(html: string): string {
   const root = parseHtml(html);
-  return root.textContent.replace(/\s+/g, " ").trim();
+  // Strip chrome elements that are never relevant to the job description
+  root.querySelectorAll("script, style, noscript, header, nav, footer").forEach((el) => el.remove());
+
+  // Prefer a focused content region over full-page text
+  for (const sel of CONTENT_SELECTORS) {
+    const el = root.querySelector(sel);
+    if (el) {
+      const text = el.textContent.replace(/\s+/g, " ").trim();
+      if (text.length > 300) return text;
+    }
+  }
+
+  // Full-page fallback — still much better after chrome removal above
+  return root.textContent.replace(/<!DOCTYPE[^>]*>/gi, "").replace(/\s+/g, " ").trim();
 }
