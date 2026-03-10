@@ -58,7 +58,7 @@ export async function POST(request: Request) {
       err.message.includes("Unique constraint failed")
     ) {
       return NextResponse.json(
-        { error: "A company with that slug already exists" },
+        { error: "You've already added a company with this job board URL." },
         { status: 409 }
       );
     }
