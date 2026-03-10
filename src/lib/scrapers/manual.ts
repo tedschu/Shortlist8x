@@ -38,13 +38,13 @@ export async function scrapeManual(slug: string, _prefs?: ParsedPreferences): Pr
     });
     if (!res.ok) {
       console.warn(`[manual] HTTP ${res.status} for ${careersUrl}`);
-      return { jobs: [], warning: `Page returned HTTP ${res.status} — site may be blocking scrapers.` };
+      return { jobs: [], warning: "We're still working on full support for this company's job board and couldn't pull jobs this run." };
     }
     finalUrl = res.url || careersUrl;
     html = await res.text();
   } catch (err) {
     console.warn(`[manual] Fetch error for ${careersUrl}:`, err);
-    return { jobs: [], warning: "Could not reach this URL — site may be blocking scrapers or require JavaScript rendering." };
+    return { jobs: [], warning: "We're still working on full support for this company's job board and couldn't pull jobs this run." };
   }
 
   // ── 1. Try JSON-LD structured data (returns full jobs, no detail fetch needed) ──
@@ -107,7 +107,7 @@ export async function scrapeManual(slug: string, _prefs?: ParsedPreferences): Pr
 
   return {
     jobs: [],
-    warning: "No job listings found. This site may require JavaScript rendering or may be blocking automated access. Send feedback if this persists.",
+    warning: "We're still working on full support for this company's job board and couldn't pull jobs this run.",
   };
 }
 

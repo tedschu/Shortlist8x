@@ -7,7 +7,7 @@ import OpenAI from "openai";
 const MODEL = "gemini-3-flash-preview";
 
 interface AiSuggestion {
-  originalSlug: string;
+  originalIndex: number;
   atsType: string;
   newSlug: string;
 }
@@ -96,12 +96,16 @@ async function askAi(
     defaultHeaders: { "x-goog-api-key": process.env.GEMINI_API_KEY ?? "" },
   });
 
+  const companyList = companies
+    .map((c, i) => `${i}: ${c.name} (careers URL: ${c.slug})`)
+    .join("\n");
+
   const prompt = `You are helping identify which ATS (Applicant Tracking System) companies use for job postings.
 
 For each company below, if you know their ATS with high confidence, return an entry. Skip any company you're unsure about.
 
 Supported ATS types and what to use as newSlug:
-- greenhouse: board slug (e.g. "gong" from boards.greenhouse.io/gong)
+- greenhouse: board slug (e.g. "gongio" from boards.greenhouse.io/gongio)
 - lever: slug (e.g. "acme" from jobs.lever.co/acme)
 - ashby: org slug (e.g. "acme" from jobs.ashbyhq.com/acme)
 - workable: account slug (e.g. "acme" from apply.workable.com/acme)
@@ -109,30 +113,41 @@ Supported ATS types and what to use as newSlug:
 - rippling: slug (e.g. "acme" from ats.rippling.com/acme)
 - homerun: subdomain slug (e.g. "ghost" from ghost.homerun.co)
 
-Companies to identify:
-${JSON.stringify(companies)}
+Companies to identify (use the number before each company as originalIndex):
+${companyList}
 
 Return ONLY valid JSON — no prose, no markdown, no code fences.
-Format: [{"originalSlug": "<original slug from input>", "atsType": "greenhouse", "newSlug": "gong"}]
+Format: [{"originalIndex": 0, "atsType": "greenhouse", "newSlug": "gongio"}]
 Return [] if none are recognizable.`;
 
   const response = await client.chat.completions.create({
     model: MODEL,
-    max_tokens: 1024,
+    max_tokens: 4096,
     messages: [{ role: "user", content: prompt }],
   });
 
   const raw = response.choices[0]?.message?.content ?? "[]";
+  console.log("[discover-ats] raw AI response:", raw);
+
+  // Strip markdown code fences if the model wrapped the response anyway
+  const cleaned = raw.replace(/^```(?:json)?\s*/i, "").replace(/\s*```\s*$/i, "").trim();
+
   try {
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
+    const parsed = JSON.parse(cleaned);
+    if (!Array.isArray(parsed)) {
+      console.log("[discover-ats] AI response is not an array:", typeof parsed);
+      return [];
+    }
+    const valid = parsed.filter(
       (r): r is AiSuggestion =>
-        typeof r.originalSlug === "string" &&
+        typeof r.originalIndex === "number" &&
         typeof r.atsType === "string" &&
         typeof r.newSlug === "string"
     );
-  } catch {
+    console.log("[discover-ats] parsed suggestions:", JSON.stringify(valid));
+    return valid;
+  } catch (e) {
+    console.error("[discover-ats] JSON parse failed:", e, "raw:", cleaned);
     return [];
   }
 }
@@ -151,6 +166,8 @@ export async function POST() {
     orderBy: { createdAt: "asc" },
   });
 
+  console.log(`[discover-ats] found ${companies.length} manual companies:`, companies.map((c) => `${c.name} (${c.slug})`));
+
   if (companies.length === 0) {
     return NextResponse.json({ results: [] });
   }
@@ -162,6 +179,7 @@ export async function POST() {
   for (let i = 0; i < companies.length; i += BATCH) {
     const batch = companies.slice(i, i + BATCH);
     const batchNum = Math.floor(i / BATCH) + 1;
+    console.log(`[discover-ats] sending batch ${batchNum}:`, batch.map((c) => c.name));
     let suggestions: AiSuggestion[];
     try {
       suggestions = await askAi(batch);
@@ -175,10 +193,15 @@ export async function POST() {
     // Verify and update each suggestion in parallel
     await Promise.all(
       suggestions.map(async (s) => {
-        const company = batch.find((c) => c.slug === s.originalSlug);
-        const name = company?.name ?? s.originalSlug;
+        const company = batch[s.originalIndex];
+        if (!company) {
+          console.warn(`[discover-ats] originalIndex ${s.originalIndex} out of range for batch of ${batch.length}`);
+          return;
+        }
+        const { slug: originalSlug, name } = company;
 
         const verified = await verifyAts(s.atsType, s.newSlug);
+        console.log(`[discover-ats] ${name}: AI suggested ${s.atsType}/${s.newSlug} — verified=${verified}`);
 
         let updated = 0;
         let error: string | undefined;
@@ -186,7 +209,7 @@ export async function POST() {
         if (verified) {
           try {
             const { count } = await prisma.company.updateMany({
-              where: { slug: s.originalSlug, atsType: "manual" },
+              where: { slug: originalSlug, atsType: "manual" },
               data: { atsType: s.atsType, slug: s.newSlug },
             });
             updated = count;
@@ -196,7 +219,7 @@ export async function POST() {
         }
 
         allResults.push({
-          originalSlug: s.originalSlug,
+          originalSlug,
           name,
           atsType: s.atsType,
           newSlug: s.newSlug,

@@ -111,38 +111,17 @@ export default async function DashboardPage() {
         ))}
       </div>
 
-      <PipelinePanel initialSchedule={scheduleConfig} companyCount={companyCount} hasPreferences={hasPreferences} />
-
-      {lastDigest && (
-        <div className="rounded-lg bg-white p-5 shadow-sm ring-1 ring-black/5">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">Most recent digest</p>
-              <p className="mt-1 text-sm text-gray-700">
-                {lastDigest._count.digestJobs === 0
-                  ? "No highly relevant jobs found"
-                  : lastDigest._count.digestJobs === 1
-                  ? "1 relevant job found"
-                  : `${lastDigest._count.digestJobs} relevant jobs found`}
-                {" "}
-                <span className="text-gray-400">· {lastDigest.totalScored} scored total</span>
-              </p>
-              <p className="mt-0.5 text-xs text-gray-400">
-                {new Date(lastDigest.ranAt).toLocaleDateString("en-US", {
-                  month: "short", day: "numeric", year: "numeric",
-                  hour: "numeric", minute: "2-digit",
-                })}
-              </p>
-            </div>
-            <Link
-              href={`/digests/${lastDigest.id}`}
-              className="shrink-0 rounded-md border border-gray-200 px-3 py-1.5 text-xs font-medium text-indigo-600 hover:bg-indigo-50 transition-colors"
-            >
-              View digest →
-            </Link>
-          </div>
-        </div>
-      )}
+      <PipelinePanel
+        initialSchedule={scheduleConfig}
+        companyCount={companyCount}
+        hasPreferences={hasPreferences}
+        lastDigest={lastDigest ? {
+          id: lastDigest.id,
+          ranAt: lastDigest.ranAt.toISOString(),
+          relevantJobs: lastDigest._count.digestJobs,
+          totalScored: lastDigest.totalScored ?? 0,
+        } : undefined}
+      />
 
       <div className="rounded-lg border border-indigo-200 bg-indigo-50 p-6 shadow-sm">
         <h2 className="text-base font-semibold text-indigo-900">Your scoring improves over time</h2>

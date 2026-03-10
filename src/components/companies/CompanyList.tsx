@@ -48,6 +48,7 @@ export default function CompanyList({ initialCompanies, suggestionsLastGenerated
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<Company | null>(null);
   const [deleting, setDeleting] = useState<number | null>(null);
+  const [warningModal, setWarningModal] = useState<Company | null>(null);
 
   function handleCreated(company: Company) {
     setCompanies((prev) => [...prev, company].sort((a, b) => a.name.localeCompare(b.name)));
@@ -124,12 +125,12 @@ export default function CompanyList({ initialCompanies, suggestionsLastGenerated
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-medium text-gray-900">{company.name}</span>
                       {company.isActive && company.lastScrapeWarning ? (
-                        <span
-                          className="inline-flex rounded-full px-2 py-0.5 text-xs font-medium bg-amber-100 text-amber-700 cursor-help"
-                          title={company.lastScrapeWarning}
+                        <button
+                          onClick={() => setWarningModal(company)}
+                          className="inline-flex rounded-full px-2 py-0.5 text-xs font-medium bg-amber-100 text-amber-700 hover:bg-amber-200"
                         >
-                          ⚠ Warning
-                        </span>
+                          ⚠ Limited
+                        </button>
                       ) : (
                         <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${
                           company.isActive ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-500"
@@ -232,6 +233,48 @@ export default function CompanyList({ initialCompanies, suggestionsLastGenerated
             </table>
           </div>
         </>
+      )}
+
+      {/* Scrape limitation modal */}
+      {warningModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          onClick={() => setWarningModal(null)}
+        >
+          <div
+            className="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start gap-3">
+              <span className="text-xl leading-none mt-0.5">⚠</span>
+              <div className="flex-1">
+                <h3 className="text-base font-semibold text-gray-900">{warningModal.name}</h3>
+                <p className="mt-2 text-sm text-gray-600 leading-relaxed">
+                  We&apos;re still working on full support for this company&apos;s job board.
+                  For now, we may not be able to pull all available jobs from this site.
+                </p>
+                <p className="mt-2 text-sm text-gray-600 leading-relaxed">
+                  If tracking this company is a priority for you, let us know — your feedback
+                  helps us decide what to fix next.
+                </p>
+              </div>
+            </div>
+            <div className="mt-5 flex justify-end gap-2">
+              <a
+                href={`mailto:feedback@shortlist8x.com?subject=Job+board+support+request&body=Company%3A+${encodeURIComponent(warningModal.name)}`}
+                className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+              >
+                Send feedback
+              </a>
+              <button
+                onClick={() => setWarningModal(null)}
+                className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+              >
+                Got it
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

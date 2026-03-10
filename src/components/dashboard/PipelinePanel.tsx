@@ -81,14 +81,23 @@ function Modal({ type, onClose }: { type: ModalType; onClose: () => void }) {
   );
 }
 
+interface LastDigestInfo {
+  id: number;
+  ranAt: string;
+  relevantJobs: number;
+  totalScored: number;
+}
+
 export default function PipelinePanel({
   initialSchedule,
   companyCount,
   hasPreferences,
+  lastDigest,
 }: {
   initialSchedule: ScheduleConfig;
   companyCount: number;
   hasPreferences: boolean;
+  lastDigest?: LastDigestInfo;
 }) {
   const [view, setView] = useState<PanelView>(initialSchedule.enabled ? "schedule" : "run");
 
@@ -249,37 +258,43 @@ export default function PipelinePanel({
                   </p>
                 )}
                 {result.scrapeErrors.length > 0 && (
-                  <div className="mt-2 space-y-1 border-t border-green-200 pt-2">
-                    <p className="font-medium text-amber-700">
-                      Scrape errors ({result.scrapeErrors.length}):
+                  <div className="mt-2 border-t border-green-200 pt-2">
+                    <p className="text-amber-700">
+                      <span className="font-medium">{result.scrapeErrors.length} {result.scrapeErrors.length === 1 ? "company" : "companies"} couldn&apos;t be scraped this run.</span>{" "}
+                      Our team has been notified.
                     </p>
-                    {result.scrapeErrors.map(({ company, error: err }) => (
-                      <p key={company} className="text-amber-700">
-                        <span className="font-medium">{company}:</span> {err}
-                      </p>
-                    ))}
                   </div>
                 )}
                 {result.scorerErrors.length > 0 && (
-                  <div className="mt-2 space-y-1 border-t border-green-200 pt-2">
-                    <p className="font-medium text-amber-700">
-                      Scorer errors ({result.scorerErrors.length}):
+                  <div className="mt-2 border-t border-green-200 pt-2">
+                    <p className="text-amber-700">
+                      Some jobs couldn&apos;t be scored this run. Our team has been notified.
                     </p>
-                    {result.scorerErrors.map((err, i) => (
-                      <p key={i} className="text-amber-700">{err}</p>
-                    ))}
                   </div>
                 )}
-                {(result.companyStats ?? []).filter(cs => cs.warning && !cs.error).length > 0 && (
-                  <div className="mt-2 space-y-1 border-t border-green-200 pt-2">
-                    <p className="font-medium text-amber-700">Scrape warnings:</p>
-                    {(result.companyStats ?? []).filter(cs => cs.warning && !cs.error).map(cs => (
-                      <p key={cs.companyId} className="text-amber-700">
-                        <span className="font-medium">{cs.companyName}:</span> {cs.warning}
-                      </p>
-                    ))}
-                  </div>
-                )}
+                {(() => {
+                  const warned = (result.companyStats ?? []).filter((cs) => cs.warning && !cs.error);
+                  if (warned.length === 0) return null;
+                  // Group companies by warning message so each message appears once
+                  const groups = new Map<string, string[]>();
+                  for (const cs of warned) {
+                    const msg = cs.warning!;
+                    if (!groups.has(msg)) groups.set(msg, []);
+                    groups.get(msg)!.push(cs.companyName);
+                  }
+                  return (
+                    <div className="mt-2 space-y-2 border-t border-green-200 pt-2">
+                      {Array.from(groups.entries()).map(([msg, names]) => (
+                        <div key={msg}>
+                          <p className="text-amber-700">{msg}</p>
+                          <p className="text-amber-600 text-xs mt-0.5">
+                            Affected: {names.join(", ")}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  );
+                })()}
               </div>
             )}
 
@@ -395,6 +410,35 @@ export default function PipelinePanel({
                 </div>
               </div>
             )}
+          </div>
+        )}
+
+        {/* ── Last digest footer ── */}
+        {lastDigest && (
+          <div className="mt-5 flex items-center justify-between gap-4 rounded-md bg-gray-50 px-4 py-3 text-sm border-t border-gray-100">
+            <div>
+              <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">Most recent digest</p>
+              <p className="text-gray-700 mt-0.5">
+                {lastDigest.relevantJobs === 0
+                  ? "No highly relevant jobs found"
+                  : lastDigest.relevantJobs === 1
+                  ? "1 relevant job found"
+                  : `${lastDigest.relevantJobs} relevant jobs found`}
+                <span className="text-gray-400 ml-1.5">· {lastDigest.totalScored} scored</span>
+              </p>
+              <p className="text-xs text-gray-400 mt-0.5">
+                {new Date(lastDigest.ranAt).toLocaleDateString("en-US", {
+                  month: "short", day: "numeric", year: "numeric",
+                  hour: "numeric", minute: "2-digit",
+                })}
+              </p>
+            </div>
+            <a
+              href={`/digests/${lastDigest.id}`}
+              className="shrink-0 rounded-md border border-gray-200 px-3 py-1.5 text-xs font-medium text-indigo-600 hover:bg-indigo-50 transition-colors"
+            >
+              View →
+            </a>
           </div>
         )}
       </div>

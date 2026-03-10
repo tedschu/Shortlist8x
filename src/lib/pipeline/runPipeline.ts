@@ -152,9 +152,18 @@ export async function runPipeline(userId: string, userEmail: string): Promise<Pi
       });
     }
 
+    // Persist scrape errors to errorMessage so they surface in the admin errors table
+    const scrapeErrorSummary = scrapeErrors.length > 0
+      ? `Scrape errors (${scrapeErrors.length}): ${scrapeErrors.map((e) => `${e.company}: ${e.error}`).join(" | ")}`
+      : undefined;
+
     await prisma.digest.update({
       where: { id: digest.id },
-      data: { totalScraped, companyStats: JSON.stringify(companyStats) },
+      data: {
+        totalScraped,
+        companyStats: JSON.stringify(companyStats),
+        ...(scrapeErrorSummary && { errorMessage: scrapeErrorSummary }),
+      },
     });
 
     // ── Step 4: Pre-filter ─────────────────────────────────────────────────
