@@ -80,6 +80,20 @@ async function testWorkday(slug: string): Promise<number> {
   return typeof data.total === "number" ? data.total : 0;
 }
 
+async function testPhenom(slug: string): Promise<number> {
+  const url = slug.startsWith("http") ? slug : `https://${slug}`;
+  const sep = url.includes("?") ? "&" : "?";
+  const res = await fetch(`${url}${sep}size=1`, {
+    headers: { "User-Agent": "Mozilla/5.0 (compatible; JobTracker/1.0)" },
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const html = await res.text();
+  const totalMatch = html.match(/"totalHits":(\d+)/);
+  if (!totalMatch) throw new Error("No Phenom job data found on this page");
+  return parseInt(totalMatch[1], 10);
+}
+
 async function testManual(slug: string): Promise<number> {
   const url = slug.startsWith("http") ? slug : `https://${slug}`;
 
@@ -144,6 +158,7 @@ export async function POST(request: Request) {
     else if (atsType === "workday") jobCount = await testWorkday(slug);
     else if (atsType === "workable") jobCount = await testWorkable(slug);
     else if (atsType === "recruitee") jobCount = await testRecruitee(slug);
+    else if (atsType === "phenom") jobCount = await testPhenom(slug);
     else if (atsType === "manual" || atsType === "homerun") jobCount = await testManual(slug);
     else if (atsType === "rippling") jobCount = await testManual(`https://ats.rippling.com/${slug}`);
     else return NextResponse.json({ error: `Cannot test ATS type: ${atsType}` }, { status: 400 });

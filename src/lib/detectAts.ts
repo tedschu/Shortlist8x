@@ -192,6 +192,13 @@ export async function detectAtsFromUrl(rawUrl: string): Promise<DetectResult | D
       const finalUrl = response.url || rawUrl;
       return { atsType: "homerun", slug: finalUrl };
     }
+
+    // Phenom People: fingerprint by CDN references or embedded job data structure.
+    // Slug is the full search-results URL (with any query params preserved).
+    if (/phenompeople\.com|eagerLoadRefineSearch/i.test(html)) {
+      const finalUrl = response.url || rawUrl;
+      return { atsType: "phenom", slug: finalUrl };
+    }
   } catch {
     // ignore — fall through to manual
   }
