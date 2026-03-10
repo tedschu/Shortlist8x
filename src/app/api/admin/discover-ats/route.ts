@@ -210,7 +210,7 @@ export async function POST() {
           try {
             const { count } = await prisma.company.updateMany({
               where: { slug: originalSlug, atsType: "manual" },
-              data: { atsType: s.atsType, slug: s.newSlug },
+              data: { atsType: s.atsType, slug: s.newSlug, lastScrapeWarning: null },
             });
             updated = count;
           } catch (err) {
