@@ -121,7 +121,7 @@ function toRawJob(j: PhenomJob): RawJob {
     location: j.cityState ?? j.location ?? null,
     department: j.category ?? null,
     descriptionHtml: j.descriptionTeaser ? `<p>${j.descriptionTeaser}</p>` : null,
-    url: j.applyUrl ?? null,
+    url: j.applyUrl ?? "",
     postedAt: j.postedDate ? new Date(j.postedDate) : null,
   };
 }
