@@ -260,12 +260,15 @@ export default function CompanyList({ initialCompanies, suggestionsLastGenerated
               </div>
             </div>
             <div className="mt-5 flex justify-end gap-2">
-              <a
-                href={`mailto:feedback@shortlist8x.com?subject=Job+board+support+request&body=Company%3A+${encodeURIComponent(warningModal.name)}`}
+              <button
+                onClick={() => {
+                  setWarningModal(null);
+                  window.dispatchEvent(new CustomEvent("shortlist:open-feedback"));
+                }}
                 className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
               >
                 Send feedback
-              </a>
+              </button>
               <button
                 onClick={() => setWarningModal(null)}
                 className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
