@@ -136,6 +136,7 @@ export default function CompanyForm({
     ok: boolean;
     jobCount?: number;
     blocked?: boolean;
+    notFound?: boolean;
     error?: string;
   } | null>(null);
   const [testing, setTesting] = useState(false);
@@ -330,6 +331,11 @@ export default function CompanyForm({
                     </p>
                   )}
                 </div>
+              )}
+              {tested.notFound && (
+                <p className="text-xs text-amber-700">
+                  ⚠ We couldn&apos;t find a jobs page at that URL — double-check it points to the actual job listings page, not a general careers overview.
+                </p>
               )}
               {tested.blocked && (
                 <p className="text-xs text-amber-700">

@@ -111,6 +111,9 @@ async function testManual(slug: string): Promise<number> {
   if (res.status === 401 || res.status === 403 || res.status === 429) {
     throw new Error("BLOCKED");
   }
+  if (res.status === 404) {
+    throw new Error("NOT_FOUND");
+  }
   if (!res.ok) {
     throw new Error(`HTTP ${res.status}`);
   }
@@ -168,6 +171,9 @@ export async function POST(request: Request) {
     const msg = String(err);
     if (msg.includes("BLOCKED")) {
       return NextResponse.json({ ok: false, blocked: true });
+    }
+    if (msg.includes("NOT_FOUND")) {
+      return NextResponse.json({ ok: false, notFound: true });
     }
     return NextResponse.json({ ok: false, error: msg });
   }
