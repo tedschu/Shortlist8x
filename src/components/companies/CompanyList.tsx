@@ -199,12 +199,12 @@ export default function CompanyList({ initialCompanies, suggestionsLastGenerated
                         </td>
                         <td className="px-4 py-3">
                           {company.isActive && company.lastScrapeWarning ? (
-                            <span
-                              className="inline-flex rounded-full px-2 py-0.5 text-xs font-medium bg-amber-100 text-amber-700 cursor-help"
-                              title={company.lastScrapeWarning}
+                            <button
+                              onClick={() => setWarningModal(company)}
+                              className="inline-flex rounded-full px-2 py-0.5 text-xs font-medium bg-amber-100 text-amber-700 hover:bg-amber-200"
                             >
-                              ⚠ Warning
-                            </span>
+                              ⚠ Limited
+                            </button>
                           ) : (
                             <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${
                               company.isActive ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-500"
