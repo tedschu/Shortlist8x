@@ -4,6 +4,20 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { ATS_TYPES } from "@/lib/constants";
 
+/** Normalize a raw user-typed URL for cache lookups: lowercase, strip www.,
+ *  strip query params and trailing slash. */
+function normalizeSourceUrl(rawUrl: string): string {
+  try {
+    const u = new URL(rawUrl.startsWith("http") ? rawUrl : `https://${rawUrl}`);
+    u.hostname = u.hostname.toLowerCase().replace(/^www\./, "");
+    u.search = "";
+    u.hash = "";
+    return u.toString().replace(/\/$/, "");
+  } catch {
+    return rawUrl.toLowerCase().replace(/^www\./, "").split("?")[0].replace(/\/$/, "");
+  }
+}
+
 /** Lowercase only the hostname; preserve path and query string case. */
 function normalizeSlug(slug: string): string {
   const trimmed = slug.trim();
@@ -31,7 +45,7 @@ export async function POST(request: Request) {
   if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const body = await request.json();
-  const { name, atsType, slug, isActive = true } = body;
+  const { name, atsType, slug, isActive = true, sourceUrl } = body;
 
   if (!name || !atsType || !slug) {
     return NextResponse.json(
@@ -49,7 +63,14 @@ export async function POST(request: Request) {
 
   try {
     const company = await prisma.company.create({
-      data: { name, atsType, slug: normalizeSlug(slug), isActive, userId: session.user.id },
+      data: {
+        name,
+        atsType,
+        slug: normalizeSlug(slug),
+        isActive,
+        userId: session.user.id,
+        sourceUrl: sourceUrl ? normalizeSourceUrl(sourceUrl) : null,
+      },
     });
     return NextResponse.json(company, { status: 201 });
   } catch (err: unknown) {

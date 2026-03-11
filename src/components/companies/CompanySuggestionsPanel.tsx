@@ -24,6 +24,7 @@ interface Props {
   onSuggestionsGenerated: () => void;
   eligible: boolean;
   nextEligibleAt: Date | null;
+  hasPreferences?: boolean;
 }
 
 export default function CompanySuggestionsPanel({
@@ -32,6 +33,7 @@ export default function CompanySuggestionsPanel({
   onSuggestionsGenerated,
   eligible,
   nextEligibleAt,
+  hasPreferences = false,
 }: Props) {
   const [loading, setLoading] = useState(false);
   const [suggestions, setSuggestions] = useState<StoredSuggestion[] | null>(
@@ -86,7 +88,7 @@ export default function CompanySuggestionsPanel({
         <button
           onClick={handleGenerate}
           disabled={loading || !eligible}
-          title={!eligible ? `Add new companies to unlock, or wait until ${nextDateLabel}` : undefined}
+          title={!hasPreferences ? "Set your preferences first so we can suggest relevant companies" : !eligible ? `Add new companies to unlock, or wait until ${nextDateLabel}` : undefined}
           className={`flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition-colors ${
             eligible
               ? "border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100"
@@ -108,14 +110,19 @@ export default function CompanySuggestionsPanel({
           )}
         </button>
 
-        {!eligible && nextDateLabel && (
-          <p className="text-xs text-gray-400">
+        {!hasPreferences && (
+          <p className="text-xs text-gray-500">
+            Set your preferences first so we can suggest relevant companies.
+          </p>
+        )}
+        {hasPreferences && !eligible && nextDateLabel && (
+          <p className="text-xs text-gray-500">
             Add new companies to unlock, or available again on {nextDateLabel}
           </p>
         )}
       </div>
 
-      <p className="mt-1.5 text-xs text-gray-400">
+      <p className="mt-1.5 text-xs text-gray-500">
         Shortlist8x will analyze your role preferences, history, and current companies to recommend others you should track.
       </p>
 

@@ -65,13 +65,15 @@ export default async function DashboardPage() {
     <div className="space-y-8">
       <QuickStartPanel
         defaultOpen={!(companyCount > 0 && hasPreferences && resumeCount > 0)}
+        firstName={session?.user?.name?.split(" ")[0]}
         companyCount={companyCount}
         hasPreferences={hasPreferences}
         resumeCount={resumeCount}
         score={setupScore}
       />
 
-      {showVerificationBanner && (
+
+{showVerificationBanner && (
         <div className="rounded-lg border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-800">
           <strong>Verify your email to use the pipeline.</strong>{" "}
           Check your inbox for a verification link, or{" "}
@@ -79,37 +81,25 @@ export default async function DashboardPage() {
         </div>
       )}
 
-      {companyCount === 0 && (
-        <div className="rounded-lg bg-white p-6 shadow-sm ring-1 ring-black/5">
-          <h2 className="text-base font-semibold text-gray-900">Welcome to Shortlist8x</h2>
-          <p className="mt-2 text-sm text-gray-600">
-            Shortlist8x monitors job boards at companies you choose, AI-ranks new postings against your resume and preferences each day, and emails you a curated digest. The goal: spend less time searching and more time applying where it actually matters.
-          </p>
-          <p className="mt-3 text-sm">
-            <Link href="/about" className="text-indigo-600 hover:underline">
-              Learn more about the strategy →
+      {digestCount > 0 && (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            { label: "Active companies", href: "/companies", value: companyCount },
+            { label: "Jobs scraped", href: "/jobs", value: jobCount },
+            { label: "Digests sent", href: "/digests", value: digestCount },
+            { label: "Last run", href: "/digests", value: lastRunLabel },
+          ].map(({ label, href, value }) => (
+            <Link
+              key={label}
+              href={href}
+              className="rounded-lg bg-white p-5 shadow-sm ring-1 ring-black/5 transition-shadow hover:shadow-md"
+            >
+              <p className="text-sm text-gray-500">{label}</p>
+              <p className="mt-1 text-2xl font-semibold text-gray-900">{value}</p>
             </Link>
-          </p>
+          ))}
         </div>
       )}
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {[
-          { label: "Active companies", href: "/companies", value: companyCount },
-          { label: "Jobs scraped", href: "/jobs", value: jobCount },
-          { label: "Digests sent", href: "/digests", value: digestCount },
-          { label: "Last run", href: "/digests", value: lastRunLabel },
-        ].map(({ label, href, value }) => (
-          <Link
-            key={label}
-            href={href}
-            className="rounded-lg bg-white p-5 shadow-sm ring-1 ring-black/5 transition-shadow hover:shadow-md"
-          >
-            <p className="text-sm text-gray-500">{label}</p>
-            <p className="mt-1 text-2xl font-semibold text-gray-900">{value}</p>
-          </Link>
-        ))}
-      </div>
 
       <PipelinePanel
         initialSchedule={scheduleConfig}
@@ -123,22 +113,25 @@ export default async function DashboardPage() {
         } : undefined}
       />
 
-      <div className="rounded-lg border border-indigo-200 bg-indigo-50 p-6 shadow-sm">
-        <h2 className="text-base font-semibold text-indigo-900">Your scoring improves over time</h2>
-        <p className="mt-1 text-sm text-indigo-800">
-          After each digest, visit the{" "}
-          <Link href="/digests" className="font-medium underline underline-offset-2">
-            digest detail page
-          </Link>{" "}
-          and rate each listing — <strong>Poor</strong>, <strong>OK</strong>, or <strong>Great</strong>. Once you&apos;ve rated a handful of jobs, go to{" "}
+      <div className="relative !mt-14 rounded-lg border border-indigo-200 bg-indigo-50 p-6 shadow-sm">
+        {/* AI tip icon */}
+        <div className="absolute -top-3 -left-3 flex h-7 w-7 items-center justify-center rounded-full bg-indigo-600 shadow-md ring-2 ring-white">
+          <svg className="h-3.5 w-3.5 text-white" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z" />
+            <path d="M18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456z" />
+          </svg>
+        </div>
+        <p className="text-xs font-semibold uppercase tracking-widest text-indigo-500">Shortlist tip</p>
+        <h2 className="mt-1 text-base font-semibold text-indigo-800">Rate listings after each digest and watch your matches improve over time</h2>
+        <p className="mt-1 text-sm text-indigo-700">
+          After each digest, rate the matches — <strong>Poor</strong>, <strong>OK</strong>, or <strong>Great</strong>. Shortlist8x uses your feedback to refine how it scores future jobs, learning which roles and companies are actually a fit over time.
+        </p>
+        <p className="mt-3 text-xs text-indigo-500">
+          Trigger a manual refresh anytime from{" "}
           <Link href="/preferences" className="font-medium underline underline-offset-2">
-            Preferences
-          </Link>{" "}
-          and click <strong>Refresh insights</strong>. Shortlist8x will auto-refresh insights for active users every 7 days, or you can trigger it manually at any time from the{" "}
-          <Link href="/preferences" className="font-medium underline underline-offset-2">
-            Preferences
-          </Link>{" "}
-          page.
+            Preferences → Refresh insights
+          </Link>
+          .
         </p>
       </div>
 

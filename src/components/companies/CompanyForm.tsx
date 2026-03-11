@@ -210,6 +210,7 @@ export default function CompanyForm({
           atsType: detected.atsType,
           slug: detected.slug,
           isActive,
+          sourceUrl: careersUrl,
         }),
       });
       if (!res.ok) {

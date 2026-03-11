@@ -55,6 +55,11 @@ export default async function CompaniesPage() {
           reason: s.reason,
           careersUrl: s.careersUrl ?? undefined,
         }))}
+        hasPreferences={!!(
+          (prefs ? JSON.parse(prefs.targetRoles) : []).length > 0 ||
+          (prefs ? JSON.parse(prefs.keywords) : []).length > 0 ||
+          (prefs ? JSON.parse(prefs.seniorityLevels) : []).length > 0
+        )}
       />
     </div>
   );

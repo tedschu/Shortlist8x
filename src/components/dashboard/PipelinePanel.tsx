@@ -179,17 +179,20 @@ export default function PipelinePanel({
   return (
     <>
       <Modal type={modal} onClose={() => setModal(null)} />
-      <div className="rounded-lg bg-white p-6 shadow-sm ring-1 ring-black/5">
+      {(() => {
+        const isNew = !lastDigest;
+        return (
+      <div className={`rounded-lg p-6 shadow-sm ring-1 ring-black/5 ${isNew ? "bg-gray-50" : "bg-white"}`}>
         {/* Header + tabs */}
         <div className="flex items-center justify-between gap-4 mb-5">
-          <h2 className="text-base font-semibold text-gray-900">Run a Digest</h2>
+          <h2 className={`text-base font-semibold ${isNew ? "text-gray-400" : "text-gray-900"}`}>Run a Digest</h2>
           <div className="flex rounded-md border border-gray-200 overflow-hidden text-sm">
             <button
               onClick={() => setView("run")}
               className={`px-4 py-1.5 font-medium transition-colors ${
                 view === "run"
-                  ? "bg-indigo-600 text-white"
-                  : "text-gray-600 hover:bg-gray-50"
+                  ? isNew ? "bg-gray-200 text-gray-500" : "bg-indigo-600 text-white"
+                  : "text-gray-400 hover:bg-gray-100"
               }`}
             >
               Run Now
@@ -198,8 +201,8 @@ export default function PipelinePanel({
               onClick={() => setView("schedule")}
               className={`px-4 py-1.5 font-medium transition-colors border-l border-gray-200 inline-flex items-center gap-1.5 ${
                 view === "schedule"
-                  ? "bg-indigo-600 text-white"
-                  : "text-gray-600 hover:bg-gray-50"
+                  ? isNew ? "bg-gray-200 text-gray-500" : "bg-indigo-600 text-white"
+                  : "text-gray-400 hover:bg-gray-100"
               }`}
             >
               Schedule
@@ -213,13 +216,17 @@ export default function PipelinePanel({
         {/* ── Run Now ── */}
         {view === "run" && (
           <div>
-            <p className="text-sm text-gray-500 mb-4">
-              Scrape all active companies, AI-rank new jobs, and send the digest email.
-            </p>
-
-            {(!companyCount || !hasPreferences) && (
-              <p className="mb-4 text-sm text-gray-400">
-                Add at least one company and set your preferences to enable Run Now.
+            {lastDigest ? (
+              <p className="text-sm text-gray-500 mb-4">
+                Scrape all active companies, AI-rank new jobs, and send the digest email.
+              </p>
+            ) : (
+              <p className="text-sm text-gray-400 mb-4">
+                Complete{" "}
+                <a href="/companies" className="text-indigo-600 hover:underline">add target companies</a>
+                {" "}and{" "}
+                <a href="/preferences" className="text-indigo-600 hover:underline">set your preferences</a>
+                {" "}above to enable.
               </p>
             )}
 
@@ -442,6 +449,8 @@ export default function PipelinePanel({
           </div>
         )}
       </div>
+        );
+      })()}
     </>
   );
 }

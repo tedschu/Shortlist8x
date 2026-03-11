@@ -24,9 +24,10 @@ interface Props {
   initialCompanies: Company[];
   suggestionsLastGeneratedAt?: string | null;
   initialSuggestions?: StoredSuggestion[];
+  hasPreferences?: boolean;
 }
 
-export default function CompanyList({ initialCompanies, suggestionsLastGeneratedAt, initialSuggestions = [] }: Props) {
+export default function CompanyList({ initialCompanies, suggestionsLastGeneratedAt, initialSuggestions = [], hasPreferences = false }: Props) {
   const router = useRouter();
   const [companies, setCompanies] = useState<Company[]>(initialCompanies);
 
@@ -106,8 +107,9 @@ export default function CompanyList({ initialCompanies, suggestionsLastGenerated
             initialSuggestions={initialSuggestions}
             onCompanyAdded={handleCreated}
             onSuggestionsGenerated={() => setLastGeneratedAt(new Date())}
-            eligible={suggestEligible}
+            eligible={suggestEligible && hasPreferences}
             nextEligibleAt={nextEligibleAt}
+            hasPreferences={hasPreferences}
           />
 
           {/* ── Mobile card list ── */}

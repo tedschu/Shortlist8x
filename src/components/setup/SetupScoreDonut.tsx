@@ -17,6 +17,32 @@ const GAP = 1; // gap between segments in "score units"
 
 type SegmentKey = keyof typeof SCORE_COLORS;
 
+export const REQUIRED_TO_RUN = new Set<SegmentKey>(["companies", "preferences"]);
+
+export const STEP_LABELS: Record<SegmentKey, string> = {
+  companies: "Add target companies",
+  resume: "Upload your resume",
+  preferences: "Set your preferences",
+  schedule: "Enable digest schedule",
+  ratings: "Rate jobs as they come in",
+};
+
+export const STEP_DESCRIPTIONS: Record<SegmentKey, string> = {
+  companies: "The whole thing runs on this — pick 5–10 companies you'd genuinely want to work at.",
+  resume: "So the AI can match roles against your actual background.",
+  preferences: "Target roles, seniority level, keywords — this sharpens every match.",
+  schedule: "Get a ranked email digest of new postings each morning.",
+  ratings: "Rate matches Poor / OK / Great to improve future recommendations.",
+};
+
+const STEP_ACTION_LABELS: Record<SegmentKey, string> = {
+  companies: "Add companies",
+  resume: "Upload resume",
+  preferences: "Set preferences",
+  schedule: "Set schedule",
+  ratings: "Start rating",
+};
+
 export const SEGMENTS: { key: SegmentKey; label: string; href: string; hint: (score: SetupScore) => string }[] = [
   {
     key: "companies",
@@ -118,6 +144,9 @@ export function DonutSvg({ score, size }: { score: SetupScore; size: number }) {
 }
 
 function ScoreModal({ score, onClose }: { score: SetupScore; onClose: () => void }) {
+  const completedCount = SEGMENTS.filter(({ key }) => score[key] >= SCORE_MAX[key]).length;
+  const currentKey = SEGMENTS.find(({ key }) => score[key] < SCORE_MAX[key])?.key;
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
@@ -128,66 +157,71 @@ function ScoreModal({ score, onClose }: { score: SetupScore; onClose: () => void
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center gap-4">
-          <DonutSvg score={score} size={64} />
+        <div className="flex items-start justify-between gap-4">
           <div>
-            <h3 className="text-base font-semibold text-gray-900">Setup score</h3>
-            <p className="mt-0.5 text-sm text-gray-500">
-              <span className="text-2xl font-bold text-gray-900">{score.total}%</span>
+            <p className="text-xs font-semibold uppercase tracking-widest text-indigo-600">
+              {score.total === 100 ? "All done" : "Start here"}
             </p>
-            {score.total === 100 ? (
-              <span className="mt-1 inline-block rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700">
-                Fully set up ✓
-              </span>
-            ) : (
-              <p className="mt-1 text-xs text-gray-400">
-                ~5 min to complete — unlocks great job insights
-              </p>
-            )}
+            <h3 className="mt-1 text-base font-bold text-gray-900">
+              {score.total === 100 ? "You're all set up!" : "Finish setup to unlock full insights"}
+            </h3>
+            <p className="mt-0.5 text-xs text-gray-500">
+              ~5 minutes · {completedCount} of {SEGMENTS.length} done
+            </p>
+          </div>
+          <div className="shrink-0 text-right">
+            <p className="text-xs font-semibold tabular-nums text-gray-500">{score.total}%</p>
+            <div className="mt-1 h-1.5 w-20 rounded-full bg-gray-100 overflow-hidden">
+              <div
+                className="h-full rounded-full bg-indigo-500 transition-all"
+                style={{ width: `${score.total}%` }}
+              />
+            </div>
           </div>
         </div>
 
         {/* Rows */}
-        <div className="mt-5 space-y-3">
-          {SEGMENTS.map(({ key, label, href, hint }) => {
-            const pts = score[key];
-            const max = SCORE_MAX[key];
-            const pct = max > 0 ? pts / max : 0;
-            const earned = pts >= max;
+        <div className="mt-4 divide-y divide-gray-100">
+          {SEGMENTS.map(({ key, href }) => {
+            const earned = score[key] >= SCORE_MAX[key];
+            const required = REQUIRED_TO_RUN.has(key);
+            const isCurrent = key === currentKey;
             return (
               <Link
                 key={key}
                 href={href}
-                className="block rounded-lg px-2 py-1.5 -mx-2 hover:bg-gray-50 transition-colors group"
+                onClick={onClose}
+                className={`flex items-start gap-3 py-3 -mx-2 px-2 rounded-lg transition-colors group ${isCurrent ? "bg-indigo-50 hover:bg-indigo-100" : "hover:bg-gray-50"}`}
               >
-                <div className="flex items-center justify-between mb-1">
-                  <div className="flex items-center gap-1.5">
-                    <span
-                      className="h-2.5 w-2.5 rounded-full flex-shrink-0"
-                      style={{ background: earned ? SCORE_COLORS[key] : "#d1d5db" }}
-                    />
-                    <span className="text-sm font-medium text-gray-700 group-hover:text-indigo-600 transition-colors">
-                      {label}
+                <span
+                  className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 transition-colors"
+                  style={{
+                    borderColor: earned ? SCORE_COLORS[key] : isCurrent ? "#6366f1" : "#d1d5db",
+                    background: earned ? SCORE_COLORS[key] : "transparent",
+                  }}
+                >
+                  {earned && (
+                    <svg className="h-2 w-2" viewBox="0 0 8 8" fill="none">
+                      <path d="M1.5 4L3.5 6L6.5 2" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  )}
+                </span>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-sm font-semibold text-gray-800 group-hover:text-indigo-600 transition-colors">
+                      {STEP_LABELS[key]}
                     </span>
+                    {required && (
+                      <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-medium text-indigo-700">
+                        required to run
+                      </span>
+                    )}
                   </div>
-                  <span
-                    className="text-xs font-semibold tabular-nums"
-                    style={{ color: earned ? SCORE_COLORS[key] : "#9ca3af" }}
-                  >
-                    {max}%
-                  </span>
+                  <p className="mt-0.5 text-xs text-gray-500">{STEP_DESCRIPTIONS[key]}</p>
                 </div>
-                {/* Progress bar */}
-                <div className="h-1.5 w-full rounded-full bg-gray-100 overflow-hidden">
-                  <div
-                    className="h-full rounded-full transition-all"
-                    style={{
-                      width: `${pct * 100}%`,
-                      background: SCORE_COLORS[key],
-                    }}
-                  />
-                </div>
-                <p className="mt-1 text-xs text-gray-500">{hint(score)}</p>
+                <span className="shrink-0 text-xs font-medium text-indigo-600 group-hover:text-indigo-800 transition-colors whitespace-nowrap self-center">
+                  {STEP_ACTION_LABELS[key]} →
+                </span>
               </Link>
             );
           })}
@@ -195,9 +229,9 @@ function ScoreModal({ score, onClose }: { score: SetupScore; onClose: () => void
 
         <button
           onClick={onClose}
-          className="mt-6 w-full rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+          className="mt-5 w-full rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
         >
-          Got it
+          Close
         </button>
       </div>
     </div>

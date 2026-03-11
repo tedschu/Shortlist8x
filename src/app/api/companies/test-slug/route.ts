@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { parseWorkdayUrl } from "@/lib/scrapers/workday";
-
 async function testGreenhouse(slug: string): Promise<number> {
   // Try legacy board host first (no content=true to keep it fast)
   let res = await fetch(`https://boards.greenhouse.io/${slug}/jobs`, {

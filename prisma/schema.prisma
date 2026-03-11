@@ -35,6 +35,7 @@ model Company {
   name              String
   atsType           String   // "greenhouse" | "lever" | "ashby" | "manual"
   slug              String
+  sourceUrl         String?  // normalized original URL the user typed (used for cache lookups)
   isActive          Boolean  @default(true)
   lastScrapeWarning String?
   createdAt         DateTime @default(now())
