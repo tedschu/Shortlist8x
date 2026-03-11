@@ -2,6 +2,13 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { parseWorkdayUrl } from "@/lib/scrapers/workday";
+
+function throwForStatus(status: number) {
+  if (status === 401 || status === 403 || status === 429) throw new Error("BLOCKED");
+  if (status === 404) throw new Error("NOT_FOUND");
+  throw new Error(`HTTP ${status}`);
+}
+
 async function testGreenhouse(slug: string): Promise<number> {
   // Try legacy board host first (no content=true to keep it fast)
   let res = await fetch(`https://boards.greenhouse.io/${slug}/jobs`, {
@@ -14,7 +21,7 @@ async function testGreenhouse(slug: string): Promise<number> {
       signal: AbortSignal.timeout(10_000),
     });
   }
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  if (!res.ok) throwForStatus(res.status);
   const data = await res.json();
   return Array.isArray(data.jobs) ? data.jobs.length : 0;
 }
@@ -24,7 +31,7 @@ async function testLever(slug: string): Promise<number> {
     headers: { "User-Agent": "JobTracker/1.0" },
     signal: AbortSignal.timeout(10_000),
   });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  if (!res.ok) throwForStatus(res.status);
   const data = await res.json();
   return Array.isArray(data) ? data.length : 0;
 }
@@ -36,7 +43,7 @@ async function testAshby(slug: string): Promise<number> {
     body: JSON.stringify({ organizationHostedJobsPageName: slug }),
     signal: AbortSignal.timeout(10_000),
   });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  if (!res.ok) throwForStatus(res.status);
   const data = await res.json();
   return Array.isArray(data.results) ? data.results.filter((j: { isListed?: boolean }) => j.isListed !== false).length : 0;
 }
@@ -49,7 +56,7 @@ async function testWorkable(slug: string): Promise<number> {
       signal: AbortSignal.timeout(10_000),
     }
   );
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  if (!res.ok) throwForStatus(res.status);
   const data = await res.json();
   return Array.isArray(data.jobs) ? data.jobs.length : 0;
 }
@@ -59,7 +66,7 @@ async function testRecruitee(slug: string): Promise<number> {
     headers: { "User-Agent": "JobTracker/1.0" },
     signal: AbortSignal.timeout(10_000),
   });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  if (!res.ok) throwForStatus(res.status);
   const data = await res.json();
   return Array.isArray(data.offers) ? data.offers.length : 0;
 }
@@ -74,7 +81,7 @@ async function testWorkday(slug: string): Promise<number> {
     body: JSON.stringify({ appliedFacets, limit: 1, offset: 0, searchText: "" }),
     signal: AbortSignal.timeout(10_000),
   });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  if (!res.ok) throwForStatus(res.status);
   const data = await res.json();
   return typeof data.total === "number" ? data.total : 0;
 }
@@ -86,7 +93,7 @@ async function testPhenom(slug: string): Promise<number> {
     headers: { "User-Agent": "Mozilla/5.0 (compatible; JobTracker/1.0)" },
     signal: AbortSignal.timeout(15_000),
   });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  if (!res.ok) throwForStatus(res.status);
   const html = await res.text();
   const totalMatch = html.match(/"totalHits":(\d+)/);
   if (!totalMatch) throw new Error("No Phenom job data found on this page");

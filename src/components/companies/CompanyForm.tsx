@@ -356,9 +356,11 @@ export default function CompanyForm({
                   if you&apos;d like to see it prioritized.
                 </p>
               )}
-              {!tested.ok && !tested.blocked && (
+              {!tested.ok && !tested.blocked && !tested.notFound && (
                 <p className="text-xs text-red-600">
-                  ✗ {tested.error ?? "Could not reach this URL"}
+                  ✗ {tested.error && !/^(Error:\s*)?HTTP\s+\d+/i.test(tested.error)
+                    ? tested.error
+                    : "Could not reach this URL — check that it's correct and publicly accessible"}
                 </p>
               )}
             </div>
