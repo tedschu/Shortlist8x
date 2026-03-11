@@ -1,6 +1,8 @@
+import HowItWorksPanel from "@/components/dashboard/HowItWorksPanel";
+
 export default function AboutPage() {
   return (
-    <div className="max-w-2xl space-y-10">
+    <div className="mx-auto w-full max-w-2xl lg:max-w-4xl space-y-10">
       <div>
         <h1 className="text-3xl font-bold tracking-tight text-gray-900">
           About Shortlist8x
@@ -54,6 +56,16 @@ export default function AboutPage() {
           strategy. But it&apos;s really just scaffolding around a simpler idea:{" "}
           <span className="font-bold">jobs go to people, not resumes.</span>
         </p>
+      </div>
+
+      <div>
+        <div className="flex items-center gap-3 mb-4">
+          <span className="text-xs font-semibold uppercase tracking-widest text-indigo-500 whitespace-nowrap">
+            How it works
+          </span>
+          <div className="flex-1 h-px bg-gray-200" />
+        </div>
+        <HowItWorksPanel />
       </div>
 
       <div className="rounded-lg bg-white p-8 shadow-sm ring-1 ring-black/5 space-y-5 text-gray-700 text-[15px] leading-relaxed">
