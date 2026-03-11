@@ -15,10 +15,14 @@ const STEP_ACTION_LABELS: Record<string, string> = {
   ratings: "Start rating",
 };
 
-function SectionDivider({ label, right }: { label: string; right?: React.ReactNode }) {
+function SectionDivider({ label, right, highlight }: { label: string; right?: React.ReactNode; highlight?: boolean }) {
   return (
     <div className="flex items-center gap-3">
-      <span className="text-xs font-semibold uppercase tracking-widest text-indigo-500 whitespace-nowrap">
+      <span className={`text-xs font-semibold uppercase tracking-widest whitespace-nowrap ${
+        highlight
+          ? "rounded-full bg-indigo-100 px-3 py-1 text-indigo-600"
+          : "text-indigo-500"
+      }`}>
         {label}
       </span>
       <div className="flex-1 h-px bg-gray-200" />
@@ -31,6 +35,7 @@ export default function QuickStartPanel({
   defaultOpen,
   firstName,
   score,
+  hasRunDigest,
 }: {
   defaultOpen: boolean;
   firstName?: string;
@@ -38,6 +43,7 @@ export default function QuickStartPanel({
   hasPreferences: boolean;
   resumeCount: number;
   score: SetupScore;
+  hasRunDigest: boolean;
 }) {
   const [open, setOpen] = useState(defaultOpen);
   const completedCount = SEGMENTS.filter(
@@ -48,41 +54,52 @@ export default function QuickStartPanel({
   return (
     <div className="space-y-8">
       {/* Welcome header */}
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900">
-          Welcome to Shortlist8x{firstName ? `, ${firstName}` : ""}.
-        </h1>
-        <p className="mt-1 text-sm text-gray-500">
-          A focused job search tool built around one idea: relationships beat
-          applications. Here&apos;s how it works, and how to get started.
-        </p>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">
+            Welcome to Shortlist8x{firstName ? `, ${firstName}` : ""}.
+          </h1>
+          <p className="mt-1 text-sm text-gray-500">
+            A focused job search tool built around one idea: relationships beat
+            applications. Here&apos;s how it works, and how to get started.
+          </p>
+        </div>
+        {!open && (
+          <button
+            onClick={() => setOpen(true)}
+            title="Show setup checklist"
+            className="flex items-center gap-2.5 focus:outline-none group shrink-0"
+          >
+            <DonutSvg score={score} size={52} />
+            <div className="text-left">
+              <p className="text-sm font-semibold text-gray-700 group-hover:text-gray-900 transition-colors leading-tight">
+                {score.total === 100 ? "Setup ✓" : "Setup score"}
+              </p>
+              <p className="text-xs text-gray-400 group-hover:text-gray-500 transition-colors">
+                Click to view
+              </p>
+            </div>
+          </button>
+        )}
       </div>
 
-      {/* HOW IT WORKS section */}
-      <div>
-        <SectionDivider label="How it works" />
-        <div className="mt-4">
-          <HowItWorksPanel />
+      {/* HOW IT WORKS section — only for new users */}
+      {!hasRunDigest && (
+        <div>
+          <SectionDivider label="How it works" />
+          <div className="mt-4">
+            <HowItWorksPanel />
+          </div>
         </div>
-      </div>
+      )}
 
       {/* START HERE section */}
       <div>
         <SectionDivider
           label="Start here"
+          highlight
           right={
-            !open ? (
-              <button
-                onClick={() => setOpen(true)}
-                title="Show setup checklist"
-                className="flex items-center gap-2 focus:outline-none group shrink-0"
-              >
-                <DonutSvg score={score} size={32} />
-                <span className="text-xs text-gray-400 group-hover:text-gray-600 transition-colors">
-                  Show checklist
-                </span>
-              </button>
-            ) : (
+            open ? (
               <button
                 onClick={() => setOpen(false)}
                 className="text-xs text-gray-400 hover:text-gray-600 transition-colors shrink-0"
@@ -90,7 +107,7 @@ export default function QuickStartPanel({
               >
                 ✕ Hide
               </button>
-            )
+            ) : null
           }
         />
 

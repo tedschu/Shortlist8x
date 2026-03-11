@@ -70,6 +70,7 @@ export default async function DashboardPage() {
         hasPreferences={hasPreferences}
         resumeCount={resumeCount}
         score={setupScore}
+        hasRunDigest={digestCount > 0}
       />
 
 

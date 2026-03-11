@@ -35,8 +35,6 @@ const CARDS = [
     subtitle: "Starting with target companies",
     description:
       "Pick 5–10 companies you'd genuinely want to work at, upload your resume, and set your role preferences. Shortlist8x watches their job boards daily so you never miss a new posting.",
-    detail:
-      "Most job searches are too broad. Shortlist8x is built around focus — a short list of companies where you're building real relationships, not just sending cold applications into the void.",
     link: null as string | null,
   },
   {
@@ -47,8 +45,6 @@ const CARDS = [
     subtitle: null as string | null,
     description:
       "Each morning, new postings are scraped, filtered, and AI-scored against your profile. Rate each match — Poor, OK, or Great — and the scores get sharper over time.",
-    detail:
-      "Your digest arrives each morning with new job postings ranked by relevance to your profile. Rate each one and the AI learns what you actually care about, making every digest sharper than the last.",
     link: "See an example digest →",
   },
   {
@@ -59,59 +55,53 @@ const CARDS = [
     subtitle: null as string | null,
     description:
       "Every listing links to LinkedIn connections at that company. Use them to get a referral or warm intro before you apply — dramatically improving your odds.",
-    detail:
-      "A referral can increase your chances of landing an interview by 5–10x. Every listing in your digest includes a direct link to find your LinkedIn connections at that company.",
     link: null as string | null,
   },
 ];
 
 const MOCK_JOBS = [
   {
+    company: "Gong",
+    title: "GTM Engineer",
+    score: "10/10",
+    scoreTier: "green",
+    location: "Austin · Chicago · New York City · San Francisco",
+    assessment:
+      "Exceptional fit; matches candidate's target role and 'GREAT' ratings for GTM-focused positions, blending technical depth with strategic customer-facing execution.",
+  },
+  {
+    company: "Toast",
+    title: "Forward Deployment Engineer",
+    score: "9/10",
+    scoreTier: "indigo",
+    location: "Remote, USA",
+    assessment:
+      "Strong match; role requires bridging engineering and go-to-market teams — directly aligned with candidate's cross-functional background and recent work on AI-driven workflows.",
+  },
+  {
     company: "Stripe",
-    title: "Senior Product Designer",
-    score: 94,
-    location: "Remote",
-    description:
-      "Lead design for Stripe's developer onboarding experience, collaborating with engineers and PMs across the platform.",
+    title: "Product Strategy & Operations",
+    score: "9/10",
+    scoreTier: "indigo",
+    location: "NYC · Seattle · San Francisco · Remote",
+    assessment:
+      "Excellent fit; mirrors candidate's experience in product strategy and GTM operations, with emphasis on analytical frameworks, stakeholder alignment, and cross-functional execution.",
   },
   {
-    company: "Linear",
-    title: "Product Designer",
-    score: 88,
-    location: "Remote",
-    description:
-      "Own end-to-end design for Linear's project management and roadmapping features, from concept through polished, shipped product.",
-  },
-  {
-    company: "Vercel",
-    title: "Design Engineer",
-    score: 82,
-    location: "Remote",
-    description:
-      "Bridge design and engineering at Vercel, building the component library and design system used across all frontend products.",
-  },
-  {
-    company: "Figma",
-    title: "Staff Product Designer",
-    score: 77,
-    location: "San Francisco, CA",
-    description:
-      "Drive the vision for Figma's real-time collaboration and multiplayer editing experience across web and desktop.",
-  },
-  {
-    company: "Notion",
-    title: "Product Designer",
-    score: 71,
-    location: "New York, NY",
-    description:
-      "Design flexible, powerful features for Notion's core editing and database experience, used by millions of teams worldwide.",
+    company: "Toast",
+    title: "Senior Product Manager, GTM Revenue",
+    score: "8/10",
+    scoreTier: "amber",
+    location: "Remote, US",
+    assessment:
+      "Very strong alignment with candidate's background in revenue-focused product management; well-positioned given prior experience acting as the bridge between engineering and sales.",
   },
 ];
 
-function scoreStyle(score: number) {
-  if (score >= 90) return "bg-green-100 text-green-700";
-  if (score >= 80) return "bg-indigo-100 text-indigo-700";
-  if (score >= 70) return "bg-amber-100 text-amber-700";
+function scoreClass(tier: string) {
+  if (tier === "green") return "bg-green-100 text-green-700";
+  if (tier === "indigo") return "bg-indigo-100 text-indigo-700";
+  if (tier === "amber") return "bg-amber-100 text-amber-700";
   return "bg-gray-100 text-gray-600";
 }
 
@@ -122,68 +112,62 @@ function DigestModal({ onClose }: { onClose: () => void }) {
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg rounded-xl bg-white shadow-xl overflow-hidden"
+        className="w-full max-w-lg rounded-xl overflow-hidden shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
-        <div className="bg-indigo-600 px-6 py-4">
+        {/* Dark header — matches email template */}
+        <div className="bg-[#0F0F1A] px-6 py-4">
           <div className="flex items-start justify-between">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-widest text-indigo-200">
-                Example digest
+              <p className="text-base font-bold text-white">
+                Shortlist<span className="text-indigo-400">8x</span> Daily Digest
               </p>
-              <h3 className="mt-0.5 text-base font-bold text-white">
-                Your Morning Shortlist
-              </h3>
-              <p className="mt-0.5 text-xs text-indigo-300">
-                5 new matches · Monday, March 11
-              </p>
+              <p className="mt-0.5 text-xs text-gray-400">Wednesday, March 11, 2026</p>
             </div>
             <button
               onClick={onClose}
-              className="mt-0.5 text-indigo-200 hover:text-white transition-colors text-lg leading-none"
+              className="mt-0.5 text-gray-500 hover:text-gray-300 transition-colors text-lg leading-none"
             >
               ✕
             </button>
           </div>
         </div>
 
+        {/* Stats bar */}
+        <div className="bg-gray-50 border-b border-gray-200 px-6 py-2.5">
+          <p className="text-xs text-gray-500">
+            <span className="font-semibold text-gray-700">12 relevant jobs</span>
+            {" · "}1,622 scraped across 22 companies{" · "}674 pre-filtered{" · "}50 AI-scored
+          </p>
+        </div>
+
         {/* Job list */}
-        <div className="divide-y divide-gray-100 max-h-[60vh] overflow-y-auto">
+        <div className="bg-white divide-y divide-gray-100 max-h-[55vh] overflow-y-auto">
           {MOCK_JOBS.map((job, i) => (
             <div key={i} className="px-6 py-4">
               <div className="flex items-start gap-3">
+                {/* Score badge */}
                 <span
-                  className={`mt-0.5 shrink-0 rounded-md px-2 py-0.5 text-xs font-bold tabular-nums ${scoreStyle(job.score)}`}
+                  className={`mt-0.5 shrink-0 rounded-md px-2 py-0.5 text-xs font-bold tabular-nums ${scoreClass(job.scoreTier)}`}
                 >
                   {job.score}
                 </span>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-semibold text-gray-900">{job.title}</p>
-                  <p className="text-xs text-gray-500">
+                  <p className="text-xs text-gray-500 mt-0.5">
                     {job.company} · {job.location}
                   </p>
-                  <p className="mt-1 text-xs text-gray-400 leading-relaxed">
-                    {job.description}
+                  <p className="mt-1.5 text-xs text-gray-500 leading-relaxed italic">
+                    &ldquo;{job.assessment}&rdquo;
                   </p>
-                  <div className="mt-2 flex items-center gap-3 flex-wrap">
-                    <span className="text-xs text-indigo-500 cursor-default select-none">
-                      View listing →
+                  {/* Action links */}
+                  <div className="mt-2.5 flex items-center gap-2 flex-wrap">
+                    <span className="inline-flex items-center rounded-full border border-gray-200 px-3 py-1 text-xs text-gray-600 cursor-default select-none">
+                      View job →
                     </span>
-                    <span className="text-xs text-[#0a66c2] cursor-default select-none">
+                    <span className="inline-flex items-center rounded-full border border-[#0a66c2]/30 px-3 py-1 text-xs text-[#0a66c2] cursor-default select-none">
                       LinkedIn connections →
                     </span>
-                  </div>
-                  <div className="mt-2 flex items-center gap-1.5">
-                    <span className="text-xs text-gray-300 mr-0.5">Rate:</span>
-                    {["Poor", "OK", "Great"].map((r) => (
-                      <button
-                        key={r}
-                        className="rounded-full border border-gray-200 px-2.5 py-0.5 text-xs text-gray-400 hover:border-indigo-300 hover:text-indigo-600 transition-colors"
-                      >
-                        {r}
-                      </button>
-                    ))}
                   </div>
                 </div>
               </div>
@@ -192,13 +176,8 @@ function DigestModal({ onClose }: { onClose: () => void }) {
         </div>
 
         {/* Footer */}
-        <div className="border-t border-gray-100 bg-gray-50 px-6 py-4">
-          <button
-            onClick={onClose}
-            className="w-full rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
-          >
-            Got it
-          </button>
+        <div className="bg-white border-t border-gray-100 px-6 py-3 text-center">
+          <p className="text-xs text-gray-400">+ 8 more matches in the full digest</p>
         </div>
       </div>
     </div>
@@ -241,11 +220,7 @@ export default function HowItWorksPanel() {
               </div>
 
               {/* Number */}
-              <p
-                className={`mt-3 text-xs font-bold ${
-                  isActive ? "text-indigo-600" : "text-gray-300"
-                }`}
-              >
+              <p className={`mt-3 text-xs font-bold ${isActive ? "text-indigo-600" : "text-gray-300"}`}>
                 {card.num}
               </p>
 
@@ -256,11 +231,7 @@ export default function HowItWorksPanel() {
 
               {/* Subtitle */}
               {card.subtitle && (
-                <p
-                  className={`mt-0.5 text-xs font-medium ${
-                    isActive ? "text-indigo-500" : "text-gray-400"
-                  }`}
-                >
+                <p className={`mt-0.5 text-xs font-medium ${isActive ? "text-indigo-500" : "text-gray-400"}`}>
                   {card.subtitle}
                 </p>
               )}
@@ -286,11 +257,6 @@ export default function HowItWorksPanel() {
           );
         })}
       </div>
-
-      {/* Detail text — updates on card selection */}
-      <p className="mt-4 text-sm text-gray-500 leading-relaxed px-0.5">
-        {CARDS[active].detail}
-      </p>
     </>
   );
 }
