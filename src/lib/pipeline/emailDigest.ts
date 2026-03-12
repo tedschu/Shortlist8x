@@ -104,22 +104,6 @@ function buildHtml(jobs: ScoredJob[], stats: EmailStats, digestId: number, compa
       </div>`
       : "";
 
-  // Company breakdown rows — sorted by scraped desc
-  const companyRows = [...stats.companyStats]
-    .sort((a, b) => b.scraped - a.scraped)
-    .map((cs) => {
-      const errorBadge = cs.error
-        ? `<span style="color:#dc2626;font-size:11px;margin-left:6px;">⚠ scrape error</span>`
-        : "";
-      return `
-        <tr>
-          <td style="padding: 4px 0; font-size: 13px; color: #374151;">${cs.companyName}${errorBadge}</td>
-          <td style="padding: 4px 8px; font-size: 13px; color: #6b7280; text-align: right;">${cs.scraped} scraped</td>
-          <td style="padding: 4px 0; font-size: 13px; text-align: right; color: ${cs.newJobs > 0 ? "#15803d" : "#9ca3af"}; font-weight: ${cs.newJobs > 0 ? "600" : "400"};">${cs.newJobs} new</td>
-        </tr>`;
-    })
-    .join("");
-
   return `<!DOCTYPE html>
 <html>
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head>
@@ -142,41 +126,8 @@ function buildHtml(jobs: ScoredJob[], stats: EmailStats, digestId: number, compa
         ${stats.scored} AI-scored
       </div>
 
-      <!-- Company suggestions -->
-      ${suggestionsBlock}
-
-      <!-- Jobs -->
-      ${
-        qualifying.length === 0
-          ? `<div style="padding: 40px; text-align: center; color: #9ca3af; font-size: 14px;">No new jobs matched your criteria today.</div>`
-          : `<table style="width: 100%; border-collapse: collapse;">${jobRows}</table>`
-      }
-
-      <!-- Company breakdown -->
-      ${
-        stats.companyStats.length > 0
-          ? `
-      <div style="padding: 12px 20px; border-top: 1px solid #e5e7eb; background: #fafafa;">
-        <p style="margin: 0 0 8px; font-size: 12px; font-weight: 600; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.05em;">Company breakdown</p>
-        <table style="width: 100%; border-collapse: collapse;">
-          ${companyRows}
-        </table>
-      </div>`
-          : ""
-      }
-
-      <!-- Rate CTA -->
-      <div style="padding: 14px 20px; border-top: 1px solid #e5e7eb; background: #eef2ff;">
-        <p style="margin: 0 0 4px; font-size: 13px; font-weight: 600; color: #3730a3;">
-          Rate each listing to sharpen your future digests
-        </p>
-        <p style="margin: 0; font-size: 12px; color: #4338ca;">
-          Mark jobs as <strong>Poor</strong>, <strong>OK</strong>, or <strong>Great</strong> — rating 5+ jobs earns 10% of your setup score and enables weekly AI insight updates.
-        </p>
-      </div>
-
       <!-- View & Rate button -->
-      <div style="padding: 20px; border-top: 1px solid #e5e7eb; text-align: center;">
+      <div style="padding: 16px 20px; border-bottom: 1px solid #e5e7eb; background: #f5f3ff; text-align: center;">
         <a href="${process.env.NEXTAUTH_URL}/digests/${digestId}" style="
           display: inline-block;
           font-size: 14px;
@@ -186,8 +137,19 @@ function buildHtml(jobs: ScoredJob[], stats: EmailStats, digestId: number, compa
           text-decoration: none;
           border-radius: 8px;
           padding: 10px 24px;
-        ">View &amp; Rate Digest &rarr;</a>
+        ">View &amp; Rate This Digest &rarr;</a>
+        <p style="margin: 8px 0 0; font-size: 12px; color: #6d28d9;">Rate jobs to sharpen future digests</p>
       </div>
+
+      <!-- Company suggestions -->
+      ${suggestionsBlock}
+
+      <!-- Jobs -->
+      ${
+        qualifying.length === 0
+          ? `<div style="padding: 40px; text-align: center; color: #9ca3af; font-size: 14px;">No new jobs matched your criteria today.</div>`
+          : `<table style="width: 100%; border-collapse: collapse;">${jobRows}</table>`
+      }
 
       <!-- Footer -->
       <div style="padding: 16px 20px; background: #f9fafb; border-top: 1px solid #e5e7eb; font-size: 12px; color: #9ca3af; text-align: center;">
