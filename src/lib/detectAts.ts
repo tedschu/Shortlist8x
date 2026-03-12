@@ -167,8 +167,9 @@ export const BLOCKED_HOSTS = new Set([
 ]);
 
 /**
- * Confirm that an ATS board slug actually exists and has jobs.
+ * Confirm that an ATS board slug actually exists (returns a valid response).
  * Used to reject false-positive HTML matches (e.g. stale or marketing links).
+ * We check board existence only — 0 current jobs is still a valid board.
  * Returns true for ATS types we cannot verify via a fast public API.
  */
 async function verifyAtsSlug(atsType: string, slug: string): Promise<boolean> {
@@ -185,7 +186,7 @@ async function verifyAtsSlug(atsType: string, slug: string): Promise<boolean> {
       }
       if (!res.ok) return false;
       const data = await res.json();
-      return Array.isArray(data.jobs) && data.jobs.length > 0;
+      return Array.isArray(data.jobs);
     }
     if (atsType === "lever") {
       const res = await fetch(`https://api.lever.co/v0/postings/${slug}?mode=json`, {
@@ -193,7 +194,7 @@ async function verifyAtsSlug(atsType: string, slug: string): Promise<boolean> {
       });
       if (!res.ok) return false;
       const data = await res.json();
-      return Array.isArray(data) && data.length > 0;
+      return Array.isArray(data);
     }
     if (atsType === "ashby") {
       const res = await fetch("https://api.ashbyhq.com/posting-api/job-board", {
@@ -204,7 +205,7 @@ async function verifyAtsSlug(atsType: string, slug: string): Promise<boolean> {
       });
       if (!res.ok) return false;
       const data = await res.json();
-      return Array.isArray(data.results) && data.results.length > 0;
+      return Array.isArray(data.results);
     }
     if (atsType === "workable") {
       const res = await fetch(`https://apply.workable.com/api/v1/widget/accounts/${slug}`, {
@@ -212,7 +213,7 @@ async function verifyAtsSlug(atsType: string, slug: string): Promise<boolean> {
       });
       if (!res.ok) return false;
       const data = await res.json();
-      return Array.isArray(data.jobs) && data.jobs.length > 0;
+      return Array.isArray(data.jobs);
     }
     if (atsType === "recruitee") {
       const res = await fetch(`https://api.recruitee.com/c/${slug}/offers`, {
@@ -220,7 +221,7 @@ async function verifyAtsSlug(atsType: string, slug: string): Promise<boolean> {
       });
       if (!res.ok) return false;
       const data = await res.json();
-      return Array.isArray(data.offers) && data.offers.length > 0;
+      return Array.isArray(data.offers);
     }
     if (atsType === "teamtailor") {
       const res = await fetch(`https://${slug}.teamtailor.com/jobs`, {

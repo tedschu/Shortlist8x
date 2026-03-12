@@ -394,7 +394,7 @@ export default function ManualCompaniesWidget({ initialRows }: { initialRows: Ma
                             className="w-48 rounded border border-indigo-300 px-1.5 py-0.5 text-xs font-mono focus:outline-none focus:ring-1 focus:ring-indigo-500"
                             autoFocus
                           />
-                          <button onClick={() => saveEdit(row.slug)} className="text-indigo-600 hover:text-indigo-800 text-xs font-medium">Save</button>
+                          <button onClick={() => saveEdit(row.slug)} className="text-indigo-600 hover:text-indigo-800 text-xs font-medium">Save & Detect</button>
                           <button onClick={cancelEdit} className="text-gray-400 hover:text-gray-600 text-xs">✕</button>
                         </div>
                       ) : (

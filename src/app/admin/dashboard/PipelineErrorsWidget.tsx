@@ -11,9 +11,9 @@ export interface ErrorRow {
 
 export default function PipelineErrorsWidget({ initialRows }: { initialRows: ErrorRow[] }) {
   const [rows, setRows] = useState(initialRows);
-  const [deleting, setDeleting] = useState<Set<string>>(new Set());
+  const [deleting, setDeleting] = useState<Set<number>>(new Set());
 
-  async function deleteRow(id: string) {
+  async function deleteRow(id: number) {
     setDeleting((prev) => new Set(prev).add(id));
     try {
       await fetch(`/api/admin/digests/${id}`, { method: "DELETE" });
