@@ -125,6 +125,7 @@ export default function ManualCompaniesWidget({ initialRows }: { initialRows: Ma
   const [rows] = useState(initialRows);
   const [health, setHealth] = useState<Record<string, HealthState>>({});
   const [redetect, setRedetect] = useState<Record<string, RedetectState>>({});
+  const [currentSlugs, setCurrentSlugs] = useState<Record<string, string>>({});
   const [checkingAll, setCheckingAll] = useState(false);
   const [redetectingAll, setRedetectingAll] = useState(false);
   const [discover, setDiscover] = useState<DiscoverState>({ status: "idle" });
@@ -223,6 +224,9 @@ export default function ManualCompaniesWidget({ initialRows }: { initialRows: Ma
         setRowRedetect(oldSlug, { status: "done", error: data.error ?? "Failed" });
       } else {
         setRowRedetect(oldSlug, { status: "done", result: data });
+        if (data.changed && data.slug && data.slug !== oldSlug) {
+          setCurrentSlugs((prev) => ({ ...prev, [oldSlug]: data.slug }));
+        }
       }
     } catch {
       setRowRedetect(oldSlug, { status: "done", error: "Network error" });
@@ -230,12 +234,13 @@ export default function ManualCompaniesWidget({ initialRows }: { initialRows: Ma
   }
 
   async function redetectSlug(slug: string) {
+    const effectiveSlug = currentSlugs[slug] ?? slug;
     setRowRedetect(slug, { status: "detecting" });
     try {
       const res = await fetch("/api/admin/redetect-manual", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ slug }),
+        body: JSON.stringify({ slug: effectiveSlug }),
       });
       const data = await res.json();
       if (!res.ok) {

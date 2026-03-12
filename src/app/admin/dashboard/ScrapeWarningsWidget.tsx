@@ -38,6 +38,8 @@ export default function ScrapeWarningsWidget({ initialRows }: { initialRows: War
   const [redetect, setRedetect] = useState<Record<string, RedetectState>>({});
   const [editingSlug, setEditingSlug] = useState<string | null>(null);
   const [editValue, setEditValue] = useState("");
+  // Tracks the current effective slug per row — updated after a successful save+detect
+  const [currentSlugs, setCurrentSlugs] = useState<Record<string, string>>({});
 
   function setRowRedetect(slug: string, s: RedetectState) {
     setRedetect((prev) => ({ ...prev, [slug]: s }));
@@ -69,6 +71,10 @@ export default function ScrapeWarningsWidget({ initialRows }: { initialRows: War
         setRowRedetect(oldSlug, { status: "done", error: data.error ?? "Failed" });
       } else {
         setRowRedetect(oldSlug, { status: "done", result: data });
+        // If the slug changed, track the new effective slug so Re-detect uses it
+        if (data.changed && data.slug && data.slug !== oldSlug) {
+          setCurrentSlugs((prev) => ({ ...prev, [oldSlug]: data.slug }));
+        }
       }
     } catch {
       setRowRedetect(oldSlug, { status: "done", error: "Network error" });
@@ -76,12 +82,13 @@ export default function ScrapeWarningsWidget({ initialRows }: { initialRows: War
   }
 
   async function redetectSlug(slug: string) {
+    const effectiveSlug = currentSlugs[slug] ?? slug;
     setRowRedetect(slug, { status: "detecting" });
     try {
       const res = await fetch("/api/admin/redetect-manual", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ slug }),
+        body: JSON.stringify({ slug: effectiveSlug }),
       });
       const data = await res.json();
       if (!res.ok) {

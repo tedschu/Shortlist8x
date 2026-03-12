@@ -93,8 +93,8 @@ export default function QuickStartPanel({
         </div>
       )}
 
-      {/* START HERE section */}
-      <div>
+      {/* START HERE section — only for users who haven't run a digest yet */}
+      {!hasRunDigest && <div>
         <SectionDivider
           label="Start here"
           highlight
@@ -204,7 +204,7 @@ export default function QuickStartPanel({
             })()}
           </div>
         )}
-      </div>
+      </div>}
     </div>
   );
 }
