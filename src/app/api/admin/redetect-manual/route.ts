@@ -33,13 +33,20 @@ export async function POST(request: Request) {
   }
 
   const { atsType, slug: newSlug } = result;
-  const changed = atsType !== "manual";
+
+  // When an overrideUrl is provided the admin is explicitly correcting a saved
+  // URL, so update any record matching the old slug regardless of its current
+  // atsType (e.g. a Greenhouse company with the wrong slug).
+  // Without overrideUrl, only upgrade records that are still "manual".
+  const changed = overrideUrl
+    ? atsType !== "manual" || newSlug !== slug
+    : atsType !== "manual";
 
   let updated = 0;
   if (changed) {
     const { count } = await prisma.company.updateMany({
-      where: { slug, atsType: "manual" },
-      data: { atsType, slug: newSlug },
+      where: overrideUrl ? { slug } : { slug, atsType: "manual" },
+      data: { atsType, slug: newSlug, lastScrapeWarning: null },
     });
     updated = count;
   }
