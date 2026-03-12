@@ -131,7 +131,7 @@ export const MIN_RELEVANCE_SCORE = parseInt(
   10
 );
 export const MAX_DESCRIPTION_CHARS = parseInt(
-  process.env.MAX_DESCRIPTION_CHARS ?? "2000",
+  process.env.MAX_DESCRIPTION_CHARS ?? "5000",
   10
 );
 export const CLAUDE_BATCH_SIZE = parseInt(
