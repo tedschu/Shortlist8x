@@ -6,6 +6,7 @@ import { Prisma } from "@prisma/client";
 import Link from "next/link";
 import Charts, { type DayPoint } from "./Charts";
 import ManualCompaniesWidget, { type ManualRow } from "./ManualCompaniesWidget";
+import ScrapeWarningsWidget, { type WarningRow } from "./ScrapeWarningsWidget";
 import UsersTable, { type UserRow } from "./UsersTable";
 
 const DATE_RANGES = [
@@ -118,6 +119,27 @@ export default async function AdminDashboardPage({ searchParams }: Props) {
     lastScrapeWarning: r.lastScrapeWarning,
   }));
 
+  // ── Scrape warnings widget ────────────────────────────────────────────────
+  const scrapeWarningsRaw = await prisma.$queryRaw<
+    Array<{ slug: string; name: string; atsType: string; userCount: bigint; lastScrapeWarning: string }>
+  >(Prisma.sql`
+    SELECT slug, MAX(name) AS name, "atsType",
+           COUNT(DISTINCT "userId") AS "userCount",
+           MAX("lastScrapeWarning") AS "lastScrapeWarning"
+    FROM "Company"
+    WHERE "lastScrapeWarning" IS NOT NULL
+    GROUP BY slug, "atsType"
+    ORDER BY "userCount" DESC, slug ASC
+    LIMIT 50
+  `);
+  const scrapeWarnings: WarningRow[] = scrapeWarningsRaw.map((r) => ({
+    slug: r.slug,
+    name: r.name,
+    atsType: r.atsType,
+    userCount: Number(r.userCount),
+    lastScrapeWarning: r.lastScrapeWarning,
+  }));
+
   // ── Error table ──────────────────────────────────────────────────────────
   const errors = await prisma.digest.findMany({
     where: { errorMessage: { not: null }, ranAt: { gte: since } },
@@ -196,6 +218,19 @@ export default async function AdminDashboardPage({ searchParams }: Props) {
           )}
         </h2>
         <ManualCompaniesWidget initialRows={manualCompanies} />
+      </div>
+
+      {/* Scrape warnings */}
+      <div>
+        <h2 className="text-base font-semibold text-gray-900 mb-3">
+          Scrape warnings
+          {scrapeWarnings.length > 0 && (
+            <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">
+              {scrapeWarnings.length}
+            </span>
+          )}
+        </h2>
+        <ScrapeWarningsWidget initialRows={scrapeWarnings} />
       </div>
 
       {/* Error table */}
