@@ -7,6 +7,7 @@ import Link from "next/link";
 import Charts, { type DayPoint } from "./Charts";
 import ManualCompaniesWidget, { type ManualRow } from "./ManualCompaniesWidget";
 import ScrapeWarningsWidget, { type WarningRow } from "./ScrapeWarningsWidget";
+import PipelineErrorsWidget, { type ErrorRow } from "./PipelineErrorsWidget";
 import UsersTable, { type UserRow } from "./UsersTable";
 
 const DATE_RANGES = [
@@ -141,12 +142,18 @@ export default async function AdminDashboardPage({ searchParams }: Props) {
   }));
 
   // ── Error table ──────────────────────────────────────────────────────────
-  const errors = await prisma.digest.findMany({
+  const errorsRaw = await prisma.digest.findMany({
     where: { errorMessage: { not: null }, ranAt: { gte: since } },
     include: { user: { select: { email: true } } },
     orderBy: { ranAt: "desc" },
     take: 50,
   });
+  const errors: ErrorRow[] = errorsRaw.map((d) => ({
+    id: d.id,
+    ranAt: d.ranAt.toISOString(),
+    email: d.user?.email ?? null,
+    errorMessage: d.errorMessage!,
+  }));
 
   return (
     <div className="space-y-8">
@@ -243,39 +250,7 @@ export default async function AdminDashboardPage({ searchParams }: Props) {
             </span>
           )}
         </h2>
-        {errors.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-gray-300 bg-white p-8 text-center text-sm text-gray-500">
-            No errors in this period.
-          </div>
-        ) : (
-          <div className="overflow-hidden rounded-lg bg-white shadow-sm ring-1 ring-black/5">
-            <table className="min-w-full divide-y divide-gray-200 text-sm">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th className="px-4 py-3 text-left font-medium text-gray-500">Date</th>
-                  <th className="px-4 py-3 text-left font-medium text-gray-500">User</th>
-                  <th className="px-4 py-3 text-left font-medium text-gray-500">Error</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100">
-                {errors.map((d) => (
-                  <tr key={d.id}>
-                    <td className="px-4 py-3 text-gray-600 whitespace-nowrap">
-                      {new Date(d.ranAt).toLocaleDateString("en-US", {
-                        month: "short", day: "numeric", year: "numeric",
-                        hour: "numeric", minute: "2-digit",
-                      })}
-                    </td>
-                    <td className="px-4 py-3 text-gray-600">{d.user?.email ?? "—"}</td>
-                    <td className="px-4 py-3 text-red-600 max-w-md truncate" title={d.errorMessage ?? ""}>
-                      {d.errorMessage}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+        <PipelineErrorsWidget initialRows={errors} />
       </div>
     </div>
   );
