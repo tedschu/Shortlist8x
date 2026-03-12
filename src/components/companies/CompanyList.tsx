@@ -17,6 +17,9 @@ const ATS_LABELS: Record<string, string> = {
   rippling: "Rippling",
   phenom: "Phenom",
   teamtailor: "Teamtailor",
+  smartrecruiters: "SmartRecruiters",
+  bamboohr: "BambooHR",
+  breezy: "Breezy HR",
   manual: "Manual",
 };
 

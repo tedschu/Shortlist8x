@@ -10,6 +10,9 @@ import { scrapeHomerun } from "./homerun";
 import { scrapeRippling } from "./rippling";
 import { scrapePhenom } from "./phenom";
 import { scrapeTeamtailor } from "./teamtailor";
+import { scrapeSmartRecruiters } from "./smartrecruiters";
+import { scrapeBambooHR } from "./bamboohr";
+import { scrapeBreezy } from "./breezy";
 
 export type { RawJob };
 
@@ -39,6 +42,12 @@ export async function scrapeCompany(
       return scrapePhenom(slug);
     case "teamtailor":
       return scrapeTeamtailor(slug);
+    case "smartrecruiters":
+      return scrapeSmartRecruiters(slug);
+    case "bamboohr":
+      return scrapeBambooHR(slug);
+    case "breezy":
+      return scrapeBreezy(slug);
     case "manual":
       return scrapeManual(slug, prefs).then((r) => r.jobs);
     default:

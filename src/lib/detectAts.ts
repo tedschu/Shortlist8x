@@ -93,6 +93,26 @@ export function parseAtsFromUrl(rawUrl: string): DetectResult | null {
     if (slug) return { atsType: "teamtailor", slug };
   }
 
+  // SmartRecruiters: careers.smartrecruiters.com/{slug} or jobs.smartrecruiters.com/{slug}
+  if (
+    (host === "careers.smartrecruiters.com" || host === "jobs.smartrecruiters.com") &&
+    segments[0]
+  ) {
+    return { atsType: "smartrecruiters", slug: segments[0] };
+  }
+
+  // BambooHR: {slug}.bamboohr.com
+  if (host.endsWith(".bamboohr.com")) {
+    const slug = host.replace(".bamboohr.com", "");
+    if (slug) return { atsType: "bamboohr", slug };
+  }
+
+  // Breezy HR: {slug}.breezy.hr
+  if (host.endsWith(".breezy.hr")) {
+    const slug = host.replace(".breezy.hr", "");
+    if (slug) return { atsType: "breezy", slug };
+  }
+
   return null;
 }
 
@@ -108,6 +128,9 @@ export const ATS_HTML_PATTERNS: Array<{ pattern: RegExp; atsType: string }> = [
   { pattern: /https?:\/\/([a-zA-Z0-9_-]+)\.recruitee\.com/i, atsType: "recruitee" },
   { pattern: /https?:\/\/ats\.rippling\.com\/([a-zA-Z0-9_-]+)/i, atsType: "rippling" },
   { pattern: /https?:\/\/([a-zA-Z0-9_-]+)\.teamtailor\.com/i, atsType: "teamtailor" },
+  { pattern: /https?:\/\/(?:careers|jobs)\.smartrecruiters\.com\/([a-zA-Z0-9_-]+)/i, atsType: "smartrecruiters" },
+  { pattern: /https?:\/\/([a-zA-Z0-9_-]+)\.bamboohr\.com/i, atsType: "bamboohr" },
+  { pattern: /https?:\/\/([a-zA-Z0-9_-]+)\.breezy\.hr/i, atsType: "breezy" },
 ];
 
 export function findAtsInHtml(html: string): DetectResult | null {
@@ -142,6 +165,102 @@ export const BLOCKED_HOSTS = new Set([
   "wellfound.com", "www.wellfound.com",
   "angel.co", "www.angel.co",
 ]);
+
+/**
+ * Confirm that an ATS board slug actually exists and has jobs.
+ * Used to reject false-positive HTML matches (e.g. stale or marketing links).
+ * Returns true for ATS types we cannot verify via a fast public API.
+ */
+async function verifyAtsSlug(atsType: string, slug: string): Promise<boolean> {
+  const signal = AbortSignal.timeout(8_000);
+  try {
+    if (atsType === "greenhouse") {
+      let res = await fetch(`https://boards.greenhouse.io/${slug}/jobs`, {
+        headers: { "User-Agent": "JobTracker/1.0" }, signal,
+      });
+      if (res.status === 404) {
+        res = await fetch(`https://boards-api.greenhouse.io/v1/boards/${slug}/jobs`, {
+          headers: { "User-Agent": "JobTracker/1.0" }, signal: AbortSignal.timeout(8_000),
+        });
+      }
+      if (!res.ok) return false;
+      const data = await res.json();
+      return Array.isArray(data.jobs) && data.jobs.length > 0;
+    }
+    if (atsType === "lever") {
+      const res = await fetch(`https://api.lever.co/v0/postings/${slug}?mode=json`, {
+        headers: { "User-Agent": "JobTracker/1.0" }, signal,
+      });
+      if (!res.ok) return false;
+      const data = await res.json();
+      return Array.isArray(data) && data.length > 0;
+    }
+    if (atsType === "ashby") {
+      const res = await fetch("https://api.ashbyhq.com/posting-api/job-board", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "User-Agent": "JobTracker/1.0" },
+        body: JSON.stringify({ organizationHostedJobsPageName: slug }),
+        signal,
+      });
+      if (!res.ok) return false;
+      const data = await res.json();
+      return Array.isArray(data.results) && data.results.length > 0;
+    }
+    if (atsType === "workable") {
+      const res = await fetch(`https://apply.workable.com/api/v1/widget/accounts/${slug}`, {
+        headers: { "User-Agent": "JobTracker/1.0" }, signal,
+      });
+      if (!res.ok) return false;
+      const data = await res.json();
+      return Array.isArray(data.jobs) && data.jobs.length > 0;
+    }
+    if (atsType === "recruitee") {
+      const res = await fetch(`https://api.recruitee.com/c/${slug}/offers`, {
+        headers: { "User-Agent": "JobTracker/1.0" }, signal,
+      });
+      if (!res.ok) return false;
+      const data = await res.json();
+      return Array.isArray(data.offers) && data.offers.length > 0;
+    }
+    if (atsType === "teamtailor") {
+      const res = await fetch(`https://${slug}.teamtailor.com/jobs`, {
+        headers: { "User-Agent": "Mozilla/5.0 JobTracker/1.0" }, signal,
+      });
+      if (!res.ok) return false;
+      const html = await res.text();
+      return /href="\/(?:[a-z]{2}\/)?jobs\/\d+-[a-zA-Z0-9-]+"/.test(html);
+    }
+    if (atsType === "smartrecruiters") {
+      const res = await fetch(
+        `https://api.smartrecruiters.com/v1/companies/${slug}/postings?limit=1`,
+        { headers: { "User-Agent": "JobTracker/1.0" }, signal },
+      );
+      if (!res.ok) return false;
+      const data = await res.json();
+      return Array.isArray(data.content) && data.content.length > 0;
+    }
+    if (atsType === "bamboohr") {
+      const res = await fetch(`https://${slug}.bamboohr.com/careers/list`, {
+        headers: { "User-Agent": "JobTracker/1.0" }, signal,
+      });
+      if (!res.ok) return false;
+      const data = await res.json();
+      return Array.isArray(data.result) && data.result.length > 0;
+    }
+    if (atsType === "breezy") {
+      const res = await fetch(`https://${slug}.breezy.hr/positions?state=published`, {
+        headers: { "User-Agent": "JobTracker/1.0", Accept: "application/json" }, signal,
+      });
+      if (!res.ok) return false;
+      const data = await res.json();
+      return Array.isArray(data) && data.length > 0;
+    }
+    // homerun, rippling, phenom, workday: no fast public API — trust the fingerprint
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Full ATS detection pipeline: URL parse → redirect follow → HTML scan → manual fallback.
@@ -191,7 +310,10 @@ export async function detectAtsFromUrl(rawUrl: string): Promise<DetectResult | D
   try {
     const html = await response.text();
     const fromHtml = findAtsInHtml(html);
-    if (fromHtml) return fromHtml;
+    if (fromHtml) {
+      const valid = await verifyAtsSlug(fromHtml.atsType, fromHtml.slug);
+      if (valid) return fromHtml;
+    }
 
     // Homerun: fingerprint by CDN/config references; no slug in HTML so use
     // the final URL (after redirects) as the slug.

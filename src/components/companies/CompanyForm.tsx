@@ -20,6 +20,12 @@ function derivedUrl(company: Company): string {
       return `https://ats.rippling.com/${company.slug}`;
     case "teamtailor":
       return `https://${company.slug}.teamtailor.com/jobs`;
+    case "smartrecruiters":
+      return `https://careers.smartrecruiters.com/${company.slug}`;
+    case "bamboohr":
+      return `https://${company.slug}.bamboohr.com/careers`;
+    case "breezy":
+      return `https://${company.slug}.breezy.hr`;
     default:
       return company.slug; // workday and manual: slug IS the URL
   }
@@ -315,11 +321,6 @@ export default function CompanyForm({
                     </p>
                   )}
                 </>
-              )}
-              {tested.notFound && (
-                <p className="text-xs text-amber-700">
-                  ⚠ We couldn&apos;t find a jobs page at that URL — double-check it points to the actual job listings page, not a general careers overview.
-                </p>
               )}
               {!tested.ok && !tested.blocked && !tested.notFound && (
                 <p className="text-xs text-red-600">

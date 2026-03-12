@@ -122,7 +122,7 @@ export const CATEGORY_KEYWORDS: Record<string, string[]> = {
 };
 
 // Available ATS types
-export const ATS_TYPES = ["greenhouse", "lever", "ashby", "workday", "workable", "recruitee", "homerun", "rippling", "phenom", "teamtailor", "manual"] as const;
+export const ATS_TYPES = ["greenhouse", "lever", "ashby", "workday", "workable", "recruitee", "homerun", "rippling", "phenom", "teamtailor", "smartrecruiters", "bamboohr", "breezy", "manual"] as const;
 export type AtsType = (typeof ATS_TYPES)[number];
 
 // Pipeline defaults (overridable via .env.local)

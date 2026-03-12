@@ -81,7 +81,32 @@ async function verifyAts(atsType: string, slug: string): Promise<boolean> {
       const data = await res.json();
       return Array.isArray(data.offers) && data.offers.length > 0;
     }
-    // homerun, rippling, workday: can't verify via fast public API
+    if (atsType === "smartrecruiters") {
+      const res = await fetch(
+        `https://api.smartrecruiters.com/v1/companies/${slug}/postings?limit=1`,
+        { headers: { "User-Agent": "JobTracker/1.0" }, signal: timeout },
+      );
+      if (!res.ok) return false;
+      const data = await res.json();
+      return Array.isArray(data.content) && data.content.length > 0;
+    }
+    if (atsType === "bamboohr") {
+      const res = await fetch(`https://${slug}.bamboohr.com/careers/list`, {
+        headers: { "User-Agent": "JobTracker/1.0" }, signal: timeout,
+      });
+      if (!res.ok) return false;
+      const data = await res.json();
+      return Array.isArray(data.result) && data.result.length > 0;
+    }
+    if (atsType === "breezy") {
+      const res = await fetch(`https://${slug}.breezy.hr/positions?state=published`, {
+        headers: { "User-Agent": "JobTracker/1.0", Accept: "application/json" }, signal: timeout,
+      });
+      if (!res.ok) return false;
+      const data = await res.json();
+      return Array.isArray(data) && data.length > 0;
+    }
+    // homerun, rippling, workday, teamtailor: can't verify via fast public API
     return false;
   } catch {
     return false;
@@ -108,6 +133,9 @@ Supported ATS types and what to use as newSlug:
 - rippling: slug (e.g. "acme" from ats.rippling.com/acme)
 - homerun: subdomain slug (e.g. "ghost" from ghost.homerun.co)
 - teamtailor: company slug (e.g. "acme" from acme.teamtailor.com)
+- smartrecruiters: company slug (e.g. "acme" from careers.smartrecruiters.com/acme)
+- bamboohr: subdomain slug (e.g. "acme" from acme.bamboohr.com)
+- breezy: subdomain slug (e.g. "acme" from acme.breezy.hr)
 
 Companies to identify (use the number before each company as originalIndex):
 ${companyList}

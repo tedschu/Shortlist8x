@@ -86,6 +86,39 @@ async function testWorkday(slug: string): Promise<number> {
   return typeof data.total === "number" ? data.total : 0;
 }
 
+async function testSmartRecruiters(slug: string): Promise<number> {
+  const res = await fetch(
+    `https://api.smartrecruiters.com/v1/companies/${slug}/postings?limit=100`,
+    {
+      headers: { "User-Agent": "JobTracker/1.0" },
+      signal: AbortSignal.timeout(10_000),
+    },
+  );
+  if (!res.ok) throwForStatus(res.status);
+  const data = await res.json();
+  return Array.isArray(data.content) ? data.content.length : 0;
+}
+
+async function testBambooHR(slug: string): Promise<number> {
+  const res = await fetch(`https://${slug}.bamboohr.com/careers/list`, {
+    headers: { "User-Agent": "JobTracker/1.0" },
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!res.ok) throwForStatus(res.status);
+  const data = await res.json();
+  return Array.isArray(data.result) ? data.result.length : 0;
+}
+
+async function testBreezy(slug: string): Promise<number> {
+  const res = await fetch(`https://${slug}.breezy.hr/positions?state=published`, {
+    headers: { "User-Agent": "JobTracker/1.0", Accept: "application/json" },
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!res.ok) throwForStatus(res.status);
+  const data = await res.json();
+  return Array.isArray(data) ? data.length : 0;
+}
+
 async function testTeamtailor(slug: string): Promise<number> {
   const res = await fetch(`https://${slug}.teamtailor.com/jobs`, {
     headers: { "User-Agent": "Mozilla/5.0 (compatible; JobTracker/1.0)" },
@@ -155,6 +188,21 @@ const ATS_URL_PATTERNS: { pattern: RegExp; atsType: string; buildUrl: (m: RegExp
     atsType: "teamtailor",
     buildUrl: (m) => `https://${m[1]}.teamtailor.com/jobs`,
   },
+  {
+    pattern: /https?:\/\/(?:careers|jobs)\.smartrecruiters\.com\/([a-zA-Z0-9_-]+)/i,
+    atsType: "smartrecruiters",
+    buildUrl: (m) => `https://careers.smartrecruiters.com/${m[1]}`,
+  },
+  {
+    pattern: /https?:\/\/([a-zA-Z0-9_-]+)\.bamboohr\.com/i,
+    atsType: "bamboohr",
+    buildUrl: (m) => `https://${m[1]}.bamboohr.com/careers`,
+  },
+  {
+    pattern: /https?:\/\/([a-zA-Z0-9_-]+)\.breezy\.hr/i,
+    atsType: "breezy",
+    buildUrl: (m) => `https://${m[1]}.breezy.hr`,
+  },
 ];
 
 // Keyword fallbacks: when the ATS name appears in text but we can't extract a slug
@@ -165,6 +213,9 @@ const ATS_KEYWORD_PATTERNS: { pattern: RegExp; atsType: string; fallbackUrl: str
   { pattern: /\bworkable\b/i, atsType: "workable", fallbackUrl: "https://apply.workable.com" },
   { pattern: /\brecruitee\b/i, atsType: "recruitee", fallbackUrl: "https://recruitee.com" },
   { pattern: /\bteamtailor\b/i, atsType: "teamtailor", fallbackUrl: "https://teamtailor.com" },
+  { pattern: /\bsmartrecruiters\b/i, atsType: "smartrecruiters", fallbackUrl: "https://careers.smartrecruiters.com" },
+  { pattern: /\bbamboohr\b/i, atsType: "bamboohr", fallbackUrl: "https://bamboohr.com" },
+  { pattern: /\bbreezy\b|\bbreezy\.hr\b/i, atsType: "breezy", fallbackUrl: "https://breezy.hr" },
 ];
 
 function detectAtsSuggestion(html: string): AtsSuggestion | undefined {
@@ -258,6 +309,9 @@ export async function POST(request: Request) {
     else if (atsType === "workable") jobCount = await testWorkable(slug);
     else if (atsType === "recruitee") jobCount = await testRecruitee(slug);
     else if (atsType === "teamtailor") jobCount = await testTeamtailor(slug);
+    else if (atsType === "smartrecruiters") jobCount = await testSmartRecruiters(slug);
+    else if (atsType === "bamboohr") jobCount = await testBambooHR(slug);
+    else if (atsType === "breezy") jobCount = await testBreezy(slug);
     else if (atsType === "phenom") jobCount = await testPhenom(slug);
     else if (atsType === "manual" || atsType === "homerun") {
       const result = await testManual(slug);
