@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 export interface ErrorRow {
-  id: string;
+  id: number;
   ranAt: string;
   email: string | null;
   errorMessage: string;

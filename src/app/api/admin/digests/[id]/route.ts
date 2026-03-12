@@ -14,7 +14,7 @@ export async function DELETE(
 
   const { id } = await params;
 
-  await prisma.digest.delete({ where: { id } });
+  await prisma.digest.delete({ where: { id: parseInt(id, 10) } });
 
   return NextResponse.json({ ok: true });
 }
