@@ -2,9 +2,10 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import OpenAI from "openai";
-
-const MODEL = "gemini-3-flash-preview";
+// Uses the native Gemini REST API (not the OpenAI compat shim) so we can
+// enable Google Search grounding, which gives significantly better results
+// than relying on stale training-data knowledge.
+const GROUNDED_MODEL = "gemini-2.5-flash";
 
 interface AiSuggestion {
   originalIndex: number;
@@ -90,19 +91,13 @@ async function verifyAts(atsType: string, slug: string): Promise<boolean> {
 async function askAi(
   companies: { slug: string; name: string }[]
 ): Promise<AiSuggestion[]> {
-  const client = new OpenAI({
-    apiKey: process.env.GEMINI_API_KEY,
-    baseURL: "https://generativelanguage.googleapis.com/v1beta/openai/",
-    defaultHeaders: { "x-goog-api-key": process.env.GEMINI_API_KEY ?? "" },
-  });
-
   const companyList = companies
     .map((c, i) => `${i}: ${c.name} (careers URL: ${c.slug})`)
     .join("\n");
 
-  const prompt = `You are helping identify which ATS (Applicant Tracking System) companies use for job postings.
+  const prompt = `You are helping identify which ATS (Applicant Tracking System) each company uses for job postings. Use Google Search to look up their current careers/jobs page and identify the ATS.
 
-For each company below, if you know their ATS with high confidence, return an entry. Skip any company you're unsure about.
+For each company below, search for their ATS and return an entry. Skip any company you cannot find reliable information for.
 
 Supported ATS types and what to use as newSlug:
 - greenhouse: board slug (e.g. "gongio" from boards.greenhouse.io/gongio)
@@ -112,6 +107,7 @@ Supported ATS types and what to use as newSlug:
 - recruitee: company slug (e.g. "acme" from acme.recruitee.com)
 - rippling: slug (e.g. "acme" from ats.rippling.com/acme)
 - homerun: subdomain slug (e.g. "ghost" from ghost.homerun.co)
+- teamtailor: company slug (e.g. "acme" from acme.teamtailor.com)
 
 Companies to identify (use the number before each company as originalIndex):
 ${companyList}
@@ -120,16 +116,30 @@ Return ONLY valid JSON — no prose, no markdown, no code fences.
 Format: [{"originalIndex": 0, "atsType": "greenhouse", "newSlug": "gongio"}]
 Return [] if none are recognizable.`;
 
-  const response = await client.chat.completions.create({
-    model: MODEL,
-    max_tokens: 4096,
-    messages: [{ role: "user", content: prompt }],
-  });
+  const apiKey = process.env.GEMINI_API_KEY ?? "";
+  const res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${GROUNDED_MODEL}:generateContent?key=${apiKey}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }], role: "user" }],
+        tools: [{ google_search: {} }],
+      }),
+      signal: AbortSignal.timeout(60_000),
+    }
+  );
 
-  const raw = response.choices[0]?.message?.content ?? "[]";
+  if (!res.ok) {
+    throw new Error(`Gemini API error ${res.status}: ${await res.text()}`);
+  }
+
+  const data = await res.json();
+  // Grounded responses have multiple parts; find the text part
+  const parts: Array<{ text?: string }> = data.candidates?.[0]?.content?.parts ?? [];
+  const raw = parts.find((p) => p.text)?.text ?? "[]";
   console.log("[discover-ats] raw AI response:", raw);
 
-  // Strip markdown code fences if the model wrapped the response anyway
   const cleaned = raw.replace(/^```(?:json)?\s*/i, "").replace(/\s*```\s*$/i, "").trim();
 
   try {

@@ -167,13 +167,20 @@ function isTitleExcluded(title: string, excludedCategories: string[]): boolean {
 
 // ── Playwright fallback ──────────────────────────────────────────────────────
 
-async function scrapeWithPlaywright(careersUrl: string): Promise<RawJob[]> {
+/**
+ * Launches a headless browser, navigates to the URL, and returns the fully
+ * JS-rendered HTML + final URL. Returns null if Playwright is unavailable.
+ * Exported so other modules (e.g. test-slug route) can reuse it.
+ */
+export async function renderPageWithPlaywright(
+  careersUrl: string,
+): Promise<{ html: string; finalUrl: string } | null> {
   let chromium: typeof import("playwright").chromium;
   try {
     ({ chromium } = await import("playwright"));
   } catch {
     console.warn("[manual] Playwright not available — skipping headless fallback");
-    return [];
+    return null;
   }
 
   let browser: import("playwright").Browser;
@@ -193,7 +200,7 @@ async function scrapeWithPlaywright(careersUrl: string): Promise<RawJob[]> {
     });
   } catch {
     console.log("[manual] Playwright browser unavailable — skipping headless fallback");
-    return [];
+    return null;
   }
 
   try {
@@ -207,30 +214,36 @@ async function scrapeWithPlaywright(careersUrl: string): Promise<RawJob[]> {
       await page.waitForTimeout(2_000);
     }
 
-    const html = await page.content();
-    const finalUrl = page.url();
-
-    // JSON-LD first — returns full jobs
-    const fromJsonLd = extractFromJsonLd(html, finalUrl);
-    if (fromJsonLd.length > 0) {
-      console.log(`[manual:playwright] ${fromJsonLd.length} jobs via JSON-LD for ${careersUrl}`);
-      return fromJsonLd;
-    }
-
-    const links = extractJobLinks(html, finalUrl);
-    if (links.length === 0) {
-      console.warn(`[manual:playwright] No job links found for ${careersUrl} even after rendering`);
-      return [];
-    }
-
-    console.log(`[manual:playwright] ${links.length} job link stub(s) for ${careersUrl}`);
-    return linksToStubs(links);
+    return { html: await page.content(), finalUrl: page.url() };
   } catch (err) {
     console.warn(`[manual:playwright] Error for ${careersUrl}:`, err);
-    return [];
+    return null;
   } finally {
     await browser.close();
   }
+}
+
+async function scrapeWithPlaywright(careersUrl: string): Promise<RawJob[]> {
+  const rendered = await renderPageWithPlaywright(careersUrl);
+  if (!rendered) return [];
+
+  const { html, finalUrl } = rendered;
+
+  // JSON-LD first — returns full jobs
+  const fromJsonLd = extractFromJsonLd(html, finalUrl);
+  if (fromJsonLd.length > 0) {
+    console.log(`[manual:playwright] ${fromJsonLd.length} jobs via JSON-LD for ${careersUrl}`);
+    return fromJsonLd;
+  }
+
+  const links = extractJobLinks(html, finalUrl);
+  if (links.length === 0) {
+    console.warn(`[manual:playwright] No job links found for ${careersUrl} even after rendering`);
+    return [];
+  }
+
+  console.log(`[manual:playwright] ${links.length} job link stub(s) for ${careersUrl}`);
+  return linksToStubs(links);
 }
 
 // ── Fetch a single job detail page ───────────────────────────────────────────

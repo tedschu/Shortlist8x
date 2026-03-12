@@ -10,6 +10,13 @@ const ATS_LABELS: Record<string, string> = {
   greenhouse: "Greenhouse",
   lever: "Lever",
   ashby: "Ashby",
+  workday: "Workday",
+  workable: "Workable",
+  recruitee: "Recruitee",
+  homerun: "Homerun",
+  rippling: "Rippling",
+  phenom: "Phenom",
+  teamtailor: "Teamtailor",
   manual: "Manual",
 };
 

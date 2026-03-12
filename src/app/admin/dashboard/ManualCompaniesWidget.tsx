@@ -128,6 +128,8 @@ export default function ManualCompaniesWidget({ initialRows }: { initialRows: Ma
   const [checkingAll, setCheckingAll] = useState(false);
   const [redetectingAll, setRedetectingAll] = useState(false);
   const [discover, setDiscover] = useState<DiscoverState>({ status: "idle" });
+  const [editingSlug, setEditingSlug] = useState<string | null>(null);
+  const [editValue, setEditValue] = useState("");
 
   const [sortKey, setSortKey] = useState<SortKey>("userCount");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
@@ -193,6 +195,38 @@ export default function ManualCompaniesWidget({ initialRows }: { initialRows: Ma
       await checkHealth(row.slug);
     }
     setCheckingAll(false);
+  }
+
+  function startEdit(slug: string) {
+    setEditingSlug(slug);
+    setEditValue(slug);
+  }
+
+  function cancelEdit() {
+    setEditingSlug(null);
+    setEditValue("");
+  }
+
+  async function saveEdit(oldSlug: string) {
+    const newUrl = editValue.trim();
+    if (!newUrl) { cancelEdit(); return; }
+    cancelEdit();
+    setRowRedetect(oldSlug, { status: "detecting" });
+    try {
+      const res = await fetch("/api/admin/redetect-manual", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ slug: oldSlug, overrideUrl: newUrl }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setRowRedetect(oldSlug, { status: "done", error: data.error ?? "Failed" });
+      } else {
+        setRowRedetect(oldSlug, { status: "done", result: data });
+      }
+    } catch {
+      setRowRedetect(oldSlug, { status: "done", error: "Network error" });
+    }
   }
 
   async function redetectSlug(slug: string) {
@@ -341,8 +375,35 @@ export default function ManualCompaniesWidget({ initialRows }: { initialRows: Ma
                 const rd = redetect[row.slug];
                 return (
                   <tr key={row.slug} className="hover:bg-gray-50">
-                    <td className="px-4 py-3 font-mono text-xs text-gray-700 max-w-xs truncate" title={row.slug}>
-                      {shortUrl(row.slug)}
+                    <td className="px-4 py-3 font-mono text-xs text-gray-700 max-w-xs">
+                      {editingSlug === row.slug ? (
+                        <div className="flex items-center gap-1">
+                          <input
+                            type="text"
+                            value={editValue}
+                            onChange={(e) => setEditValue(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") saveEdit(row.slug);
+                              if (e.key === "Escape") cancelEdit();
+                            }}
+                            className="w-48 rounded border border-indigo-300 px-1.5 py-0.5 text-xs font-mono focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                            autoFocus
+                          />
+                          <button onClick={() => saveEdit(row.slug)} className="text-indigo-600 hover:text-indigo-800 text-xs font-medium">Save</button>
+                          <button onClick={cancelEdit} className="text-gray-400 hover:text-gray-600 text-xs">✕</button>
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-1.5 truncate" title={row.slug}>
+                          <span className="truncate">{shortUrl(row.slug)}</span>
+                          <button
+                            onClick={() => startEdit(row.slug)}
+                            className="shrink-0 text-gray-300 hover:text-gray-500"
+                            title="Edit URL"
+                          >
+                            ✎
+                          </button>
+                        </div>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-right">
                       <span className="inline-flex items-center rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700">

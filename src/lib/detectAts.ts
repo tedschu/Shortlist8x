@@ -87,6 +87,12 @@ export function parseAtsFromUrl(rawUrl: string): DetectResult | null {
     return { atsType: "rippling", slug: segments[0] };
   }
 
+  // Teamtailor: {slug}.teamtailor.com
+  if (host.endsWith(".teamtailor.com") && host !== "api.teamtailor.com") {
+    const slug = host.replace(".teamtailor.com", "");
+    if (slug) return { atsType: "teamtailor", slug };
+  }
+
   return null;
 }
 
@@ -101,6 +107,7 @@ export const ATS_HTML_PATTERNS: Array<{ pattern: RegExp; atsType: string }> = [
   { pattern: /https?:\/\/apply\.workable\.com\/([a-zA-Z0-9_-]+)/i, atsType: "workable" },
   { pattern: /https?:\/\/([a-zA-Z0-9_-]+)\.recruitee\.com/i, atsType: "recruitee" },
   { pattern: /https?:\/\/ats\.rippling\.com\/([a-zA-Z0-9_-]+)/i, atsType: "rippling" },
+  { pattern: /https?:\/\/([a-zA-Z0-9_-]+)\.teamtailor\.com/i, atsType: "teamtailor" },
 ];
 
 export function findAtsInHtml(html: string): DetectResult | null {

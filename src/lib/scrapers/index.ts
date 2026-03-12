@@ -9,6 +9,7 @@ import { scrapeRecruitee } from "./recruitee";
 import { scrapeHomerun } from "./homerun";
 import { scrapeRippling } from "./rippling";
 import { scrapePhenom } from "./phenom";
+import { scrapeTeamtailor } from "./teamtailor";
 
 export type { RawJob };
 
@@ -36,6 +37,8 @@ export async function scrapeCompany(
       return scrapeRippling(slug, prefs);
     case "phenom":
       return scrapePhenom(slug);
+    case "teamtailor":
+      return scrapeTeamtailor(slug);
     case "manual":
       return scrapeManual(slug, prefs).then((r) => r.jobs);
     default:

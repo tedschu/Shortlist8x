@@ -86,6 +86,18 @@ async function testWorkday(slug: string): Promise<number> {
   return typeof data.total === "number" ? data.total : 0;
 }
 
+async function testTeamtailor(slug: string): Promise<number> {
+  const res = await fetch(`https://${slug}.teamtailor.com/jobs`, {
+    headers: { "User-Agent": "Mozilla/5.0 (compatible; JobTracker/1.0)" },
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!res.ok) throwForStatus(res.status);
+  const html = await res.text();
+  const matches = html.match(/href="\/(?:[a-z]{2}\/)?jobs\/(\d+)-[a-zA-Z0-9-]+"/g);
+  const unique = new Set(matches ?? []);
+  return unique.size;
+}
+
 async function testPhenom(slug: string): Promise<number> {
   const url = slug.startsWith("http") ? slug : `https://${slug}`;
   const sep = url.includes("?") ? "&" : "?";
@@ -100,7 +112,73 @@ async function testPhenom(slug: string): Promise<number> {
   return parseInt(totalMatch[1], 10);
 }
 
-async function testManual(slug: string): Promise<number> {
+interface AtsSuggestion {
+  atsType: string;
+  url: string;
+}
+
+// URL-based patterns extract the exact org slug
+const ATS_URL_PATTERNS: { pattern: RegExp; atsType: string; buildUrl: (m: RegExpMatchArray) => string }[] = [
+  {
+    pattern: /https?:\/\/jobs\.ashbyhq\.com\/([a-zA-Z0-9_-]+)/i,
+    atsType: "ashby",
+    buildUrl: (m) => `https://jobs.ashbyhq.com/${m[1]}`,
+  },
+  {
+    // Ashby embed script: jobs.ashbyhq.com/api/non-user-facing/job-board/{slug}/
+    pattern: /ashbyhq\.com\/(?:[^/\s"']*\/)*([a-zA-Z0-9_-]{2,})(?:\/|"|')/i,
+    atsType: "ashby",
+    buildUrl: (m) => `https://jobs.ashbyhq.com/${m[1]}`,
+  },
+  {
+    pattern: /https?:\/\/boards\.greenhouse\.io\/([a-zA-Z0-9_-]+)/i,
+    atsType: "greenhouse",
+    buildUrl: (m) => `https://boards.greenhouse.io/${m[1]}`,
+  },
+  {
+    pattern: /https?:\/\/jobs\.lever\.co\/([a-zA-Z0-9_-]+)/i,
+    atsType: "lever",
+    buildUrl: (m) => `https://jobs.lever.co/${m[1]}`,
+  },
+  {
+    pattern: /https?:\/\/apply\.workable\.com\/([a-zA-Z0-9_-]+)/i,
+    atsType: "workable",
+    buildUrl: (m) => `https://apply.workable.com/${m[1]}`,
+  },
+  {
+    pattern: /https?:\/\/([a-zA-Z0-9_-]+)\.recruitee\.com/i,
+    atsType: "recruitee",
+    buildUrl: (m) => `https://${m[1]}.recruitee.com`,
+  },
+  {
+    pattern: /https?:\/\/([a-zA-Z0-9_-]+)\.teamtailor\.com/i,
+    atsType: "teamtailor",
+    buildUrl: (m) => `https://${m[1]}.teamtailor.com/jobs`,
+  },
+];
+
+// Keyword fallbacks: when the ATS name appears in text but we can't extract a slug
+const ATS_KEYWORD_PATTERNS: { pattern: RegExp; atsType: string; fallbackUrl: string }[] = [
+  { pattern: /\bashby\b|\bashbyhq\b/i, atsType: "ashby", fallbackUrl: "https://jobs.ashbyhq.com" },
+  { pattern: /\bgreenhouse\b/i, atsType: "greenhouse", fallbackUrl: "https://boards.greenhouse.io" },
+  { pattern: /\blever\.co\b|\bpowered by lever\b/i, atsType: "lever", fallbackUrl: "https://jobs.lever.co" },
+  { pattern: /\bworkable\b/i, atsType: "workable", fallbackUrl: "https://apply.workable.com" },
+  { pattern: /\brecruitee\b/i, atsType: "recruitee", fallbackUrl: "https://recruitee.com" },
+  { pattern: /\bteamtailor\b/i, atsType: "teamtailor", fallbackUrl: "https://teamtailor.com" },
+];
+
+function detectAtsSuggestion(html: string): AtsSuggestion | undefined {
+  for (const { pattern, atsType, buildUrl } of ATS_URL_PATTERNS) {
+    const m = html.match(pattern);
+    if (m) return { atsType, url: buildUrl(m) };
+  }
+  for (const { pattern, atsType, fallbackUrl } of ATS_KEYWORD_PATTERNS) {
+    if (pattern.test(html)) return { atsType, url: fallbackUrl };
+  }
+  return undefined;
+}
+
+async function testManual(slug: string): Promise<{ count: number; blocked?: boolean; notFound?: boolean; suggestion?: AtsSuggestion }> {
   const url = slug.startsWith("http") ? slug : `https://${slug}`;
 
   let res: Response;
@@ -115,10 +193,16 @@ async function testManual(slug: string): Promise<number> {
   }
 
   if (res.status === 401 || res.status === 403 || res.status === 429) {
-    throw new Error("BLOCKED");
+    // Try to scan body for ATS hints even on blocked responses
+    let suggestion: AtsSuggestion | undefined;
+    try {
+      const html = await res.text();
+      suggestion = detectAtsSuggestion(html);
+    } catch { /* ignore */ }
+    return { count: 0, blocked: true, suggestion };
   }
   if (res.status === 404) {
-    throw new Error("NOT_FOUND");
+    return { count: 0, notFound: true };
   }
   if (!res.ok) {
     throw new Error(`HTTP ${res.status}`);
@@ -128,7 +212,7 @@ async function testManual(slug: string): Promise<number> {
 
   // JSON-LD JobPosting structured data
   const jsonLdMatches = html.match(/"@type"\s*:\s*"JobPosting"/gi) ?? [];
-  if (jsonLdMatches.length > 0) return jsonLdMatches.length;
+  if (jsonLdMatches.length > 0) return { count: jsonLdMatches.length };
 
   // Count job links by requiring a job-related keyword in the path before a numeric ID.
   // This filters out false positives like press article links (e.g. fastcompany.com/90719976/...)
@@ -139,7 +223,12 @@ async function testManual(slug: string): Promise<number> {
   while ((match = JOB_ID_RE.exec(html)) !== null) {
     seen.add(match[1]);
   }
-  return seen.size;
+
+  const count = seen.size;
+  if (count === 0) {
+    return { count: 0, suggestion: detectAtsSuggestion(html) };
+  }
+  return { count };
 }
 
 export async function POST(request: Request) {
@@ -161,18 +250,30 @@ export async function POST(request: Request) {
 
   try {
     let jobCount: number;
+    let suggestion: AtsSuggestion | undefined;
     if (atsType === "greenhouse") jobCount = await testGreenhouse(slug);
     else if (atsType === "lever") jobCount = await testLever(slug);
     else if (atsType === "ashby") jobCount = await testAshby(slug);
     else if (atsType === "workday") jobCount = await testWorkday(slug);
     else if (atsType === "workable") jobCount = await testWorkable(slug);
     else if (atsType === "recruitee") jobCount = await testRecruitee(slug);
+    else if (atsType === "teamtailor") jobCount = await testTeamtailor(slug);
     else if (atsType === "phenom") jobCount = await testPhenom(slug);
-    else if (atsType === "manual" || atsType === "homerun") jobCount = await testManual(slug);
-    else if (atsType === "rippling") jobCount = await testManual(`https://ats.rippling.com/${slug}`);
-    else return NextResponse.json({ error: `Cannot test ATS type: ${atsType}` }, { status: 400 });
+    else if (atsType === "manual" || atsType === "homerun") {
+      const result = await testManual(slug);
+      if (result.blocked) return NextResponse.json({ ok: false, blocked: true, ...(result.suggestion && { suggestion: result.suggestion }) });
+      if (result.notFound) return NextResponse.json({ ok: false, notFound: true });
+      jobCount = result.count;
+      suggestion = result.suggestion;
+    } else if (atsType === "rippling") {
+      const result = await testManual(`https://ats.rippling.com/${slug}`);
+      if (result.blocked) return NextResponse.json({ ok: false, blocked: true, ...(result.suggestion && { suggestion: result.suggestion }) });
+      if (result.notFound) return NextResponse.json({ ok: false, notFound: true });
+      jobCount = result.count;
+      suggestion = result.suggestion;
+    } else return NextResponse.json({ error: `Cannot test ATS type: ${atsType}` }, { status: 400 });
 
-    return NextResponse.json({ ok: true, jobCount });
+    return NextResponse.json({ ok: true, jobCount, ...(suggestion && { suggestion }) });
   } catch (err) {
     const msg = String(err);
     if (msg.includes("BLOCKED")) {

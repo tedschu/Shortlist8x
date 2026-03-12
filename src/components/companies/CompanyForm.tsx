@@ -18,6 +18,8 @@ function derivedUrl(company: Company): string {
       return `https://${company.slug}.recruitee.com`;
     case "rippling":
       return `https://ats.rippling.com/${company.slug}`;
+    case "teamtailor":
+      return `https://${company.slug}.teamtailor.com/jobs`;
     default:
       return company.slug; // workday and manual: slug IS the URL
   }
@@ -138,6 +140,7 @@ export default function CompanyForm({
     blocked?: boolean;
     notFound?: boolean;
     error?: string;
+    suggestion?: { atsType: string; url: string };
   } | null>(null);
   const [testing, setTesting] = useState(false);
 
@@ -300,29 +303,9 @@ export default function CompanyForm({
             <p className="mt-1.5 text-xs text-gray-400">Checking…</p>
           )}
           {!detecting && !testing && tested && (
-            <div className="mt-1.5">
-              {tested.ok && tested.jobCount === 0 && (() => {
-                const looksLikeJobsPage = /\/(jobs?|careers?|positions?|openings?|roles?|vacancies?)(\/|$|\?)/i.test(careersUrl);
-                return looksLikeJobsPage ? (
-                  <p className="text-xs text-amber-700">
-                    ⚠ This page is blocking our scraper. We&apos;re working on better support for it —{" "}
-                    <button
-                      type="button"
-                      onClick={() => window.dispatchEvent(new CustomEvent("shortlist:open-feedback"))}
-                      className="underline hover:text-amber-900"
-                    >
-                      share feedback
-                    </button>
-                    {" "}if you&apos;d like to see it prioritized.
-                  </p>
-                ) : (
-                  <p className="text-xs text-amber-700">
-                    ⚠ <strong>No job listings found.</strong> Please check that the URL points to a job listings page, not a culture or overview page. You can still add it if you&apos;d like to track this company for future openings.
-                  </p>
-                );
-              })()}
+            <div className="mt-1.5 space-y-1.5">
               {tested.ok && !!tested.jobCount && tested.jobCount > 0 && (
-                <div className="space-y-1">
+                <>
                   <p className="text-xs text-green-700">
                     ✓ Found {tested.jobCount} open role{tested.jobCount === 1 ? "" : "s"}
                   </p>
@@ -331,29 +314,11 @@ export default function CompanyForm({
                       ⚠ That&apos;s a large number of listings. Consider applying filters for location or team on the company&apos;s site first, so we only score the roles most relevant to you.
                     </p>
                   )}
-                </div>
+                </>
               )}
               {tested.notFound && (
                 <p className="text-xs text-amber-700">
                   ⚠ We couldn&apos;t find a jobs page at that URL — double-check it points to the actual job listings page, not a general careers overview.
-                </p>
-              )}
-              {tested.blocked && (
-                <p className="text-xs text-amber-700">
-                  ⚠ This page is blocking our scraper. We&apos;re working on
-                  better support for it —{" "}
-                  <button
-                    type="button"
-                    onClick={() =>
-                      window.dispatchEvent(
-                        new CustomEvent("shortlist:open-feedback"),
-                      )
-                    }
-                    className="underline hover:text-amber-900"
-                  >
-                    share feedback
-                  </button>{" "}
-                  if you&apos;d like to see it prioritized.
                 </p>
               )}
               {!tested.ok && !tested.blocked && !tested.notFound && (

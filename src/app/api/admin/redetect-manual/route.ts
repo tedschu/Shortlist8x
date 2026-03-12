@@ -11,9 +11,11 @@ export async function POST(request: Request) {
   }
 
   let slug: string;
+  let overrideUrl: string | undefined;
   try {
     const body = await request.json();
     slug = (body.slug ?? "").trim();
+    overrideUrl = body.overrideUrl ? String(body.overrideUrl).trim() : undefined;
   } catch {
     return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
   }
@@ -22,7 +24,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "slug is required" }, { status: 400 });
   }
 
-  const result = await detectAtsFromUrl(slug);
+  // If overrideUrl is provided, detect from the new URL but update records
+  // matching the old slug. This lets the admin manually correct a saved URL.
+  const result = await detectAtsFromUrl(overrideUrl ?? slug);
 
   if ("error" in result) {
     return NextResponse.json({ error: result.error }, { status: 422 });
