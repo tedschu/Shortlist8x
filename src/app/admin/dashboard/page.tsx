@@ -101,6 +101,18 @@ export default async function AdminDashboardPage({ searchParams }: Props) {
     companyCount: u._count.companies,
   }));
 
+  // ── Company slug counts (for manual ratio display) ───────────────────────
+  const [manualSlugCountRaw, totalSlugCountRaw] = await Promise.all([
+    prisma.$queryRaw<[{ count: bigint }]>(
+      Prisma.sql`SELECT COUNT(DISTINCT slug) AS count FROM "Company" WHERE "atsType" = 'manual'`
+    ),
+    prisma.$queryRaw<[{ count: bigint }]>(
+      Prisma.sql`SELECT COUNT(DISTINCT slug) AS count FROM "Company"`
+    ),
+  ]);
+  const manualSlugCount = Number(manualSlugCountRaw[0].count);
+  const totalSlugCount = Number(totalSlugCountRaw[0].count);
+
   // ── Manual companies widget ───────────────────────────────────────────────
   const manualCompaniesRaw = await prisma.$queryRaw<
     Array<{ slug: string; userCount: bigint; firstAdded: Date; lastScrapeWarning: string | null }>
@@ -218,9 +230,9 @@ export default async function AdminDashboardPage({ searchParams }: Props) {
       <div>
         <h2 className="text-base font-semibold text-gray-900 mb-3">
           Manual companies
-          {manualCompanies.length > 0 && (
+          {totalSlugCount > 0 && (
             <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">
-              {manualCompanies.length}
+              {manualSlugCount} of {totalSlugCount} tracked
             </span>
           )}
         </h2>
