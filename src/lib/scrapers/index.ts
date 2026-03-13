@@ -13,6 +13,7 @@ import { scrapeTeamtailor } from "./teamtailor";
 import { scrapeSmartRecruiters } from "./smartrecruiters";
 import { scrapeBambooHR } from "./bamboohr";
 import { scrapeBreezy } from "./breezy";
+import { scrapeIcims } from "./icims";
 
 export type { RawJob };
 
@@ -48,6 +49,8 @@ export async function scrapeCompany(
       return scrapeBambooHR(slug);
     case "breezy":
       return scrapeBreezy(slug);
+    case "icims":
+      return scrapeIcims(slug);
     case "manual":
       return scrapeManual(slug, prefs).then((r) => r.jobs);
     default:

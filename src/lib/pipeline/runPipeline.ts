@@ -79,11 +79,13 @@ export async function runPipeline(userId: string, userEmail: string): Promise<Pi
     for (const company of companies) {
       let jobs: RawJob[];
       let scrapeWarning: string | undefined;
+
       try {
         if (company.atsType === "manual") {
           const result = await scrapeManual(company.slug, prefs);
           jobs = result.jobs;
           scrapeWarning = result.warning;
+          await prisma.company.update({ where: { id: company.id }, data: { lastScrapeWarning: scrapeWarning ?? null } });
         } else {
           jobs = await scrapeCompany(company.atsType, company.slug, prefs);
         }
@@ -92,14 +94,21 @@ export async function runPipeline(userId: string, userEmail: string): Promise<Pi
         console.error(`[pipeline] Scrape error for ${company.name}:`, err);
         scrapeErrors.push({ company: company.name, error: errMsg });
         companyStats.push({ companyId: company.id, companyName: company.name, scraped: 0, newJobs: 0, error: errMsg });
-        await prisma.company.update({ where: { id: company.id }, data: { lastScrapeWarning: errMsg } });
+        await prisma.company.update({
+          where: { id: company.id },
+          data: {
+            lastScrapeWarning: errMsg,
+            consecutiveZeroRuns: { increment: 1 },
+          },
+        });
         continue;
       }
 
-      // Persist warning state (clear if clean run)
-      if (company.atsType === "manual") {
-        await prisma.company.update({ where: { id: company.id }, data: { lastScrapeWarning: scrapeWarning ?? null } });
-      }
+      // Track consecutive zero-result runs (for health monitoring)
+      await prisma.company.update({
+        where: { id: company.id },
+        data: { consecutiveZeroRuns: jobs.length > 0 ? 0 : { increment: 1 } },
+      });
 
       totalScraped += jobs.length;
 

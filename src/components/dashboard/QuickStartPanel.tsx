@@ -93,26 +93,28 @@ export default function QuickStartPanel({
         </div>
       )}
 
-      {/* START HERE section — only for users who haven't run a digest yet */}
-      {!hasRunDigest && <div>
-        <SectionDivider
-          label="Start here"
-          highlight
-          right={
-            open ? (
-              <button
-                onClick={() => setOpen(false)}
-                className="text-xs text-gray-400 hover:text-gray-600 transition-colors shrink-0"
-                title="Hide setup checklist"
-              >
-                ✕ Hide
-              </button>
-            ) : null
-          }
-        />
+      {/* Setup score panel — available to all users */}
+      <div>
+        {!hasRunDigest && (
+          <SectionDivider
+            label="Start here"
+            highlight
+            right={
+              open ? (
+                <button
+                  onClick={() => setOpen(false)}
+                  className="text-xs text-gray-400 hover:text-gray-600 transition-colors shrink-0"
+                  title="Hide setup checklist"
+                >
+                  ✕ Hide
+                </button>
+              ) : null
+            }
+          />
+        )}
 
         {open && (
-          <div className="mt-4 rounded-xl bg-white p-6 shadow-sm ring-1 ring-black/5">
+          <div className={`${!hasRunDigest ? "mt-4 " : ""}rounded-xl bg-white p-6 shadow-sm ring-1 ring-black/5`}>
             {/* Panel header */}
             <div className="flex items-start justify-between gap-4">
               <div>
@@ -125,7 +127,18 @@ export default function QuickStartPanel({
                   ~5 minutes · {completedCount} of {totalCount} done
                 </p>
               </div>
-              <DonutSvg score={score} size={52} />
+              <div className="flex items-center gap-3">
+                <DonutSvg score={score} size={52} />
+                {hasRunDigest && (
+                  <button
+                    onClick={() => setOpen(false)}
+                    className="text-xs text-gray-400 hover:text-gray-600 transition-colors"
+                    title="Hide setup checklist"
+                  >
+                    ✕
+                  </button>
+                )}
+              </div>
             </div>
 
             {/* Step rows */}
@@ -204,7 +217,7 @@ export default function QuickStartPanel({
             })()}
           </div>
         )}
-      </div>}
+      </div>
     </div>
   );
 }

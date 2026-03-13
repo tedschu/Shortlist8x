@@ -36,8 +36,11 @@ model Company {
   atsType           String   // "greenhouse" | "lever" | "ashby" | "manual"
   slug              String
   sourceUrl         String?  // normalized original URL the user typed (used for cache lookups)
-  isActive          Boolean  @default(true)
-  lastScrapeWarning String?
+  isActive              Boolean  @default(true)
+  lastScrapeWarning     String?
+  steelFailCount        Int      @default(0)
+  consecutiveZeroRuns   Int      @default(0)
+  healthAgentCheckedAt  DateTime?
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
   userId            String   @default("cld_ted_seed_001")

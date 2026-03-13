@@ -52,6 +52,7 @@ export default function UsersTable({ initialRows }: { initialRows: UserRow[] }) 
   const [sortKey, setSortKey] = useState<SortKey>("createdAt");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const [page, setPage] = useState(0);
+  const [revealed, setRevealed] = useState<Set<string>>(new Set());
 
   function handleSort(col: SortKey) {
     if (col === sortKey) {
@@ -113,7 +114,31 @@ export default function UsersTable({ initialRows }: { initialRows: UserRow[] }) 
               <tr key={u.id} className="hover:bg-gray-50">
                 <td className="px-4 py-3">
                   <p className="font-medium text-gray-900">{u.name ?? "—"}</p>
-                  <p className="text-xs text-gray-400">{u.email}</p>
+                  <p className="text-xs text-gray-400 flex items-center gap-1">
+                    {(() => {
+                      const atIdx = u.email.indexOf("@");
+                      const local = atIdx >= 0 ? u.email.slice(0, atIdx) : u.email;
+                      const domain = atIdx >= 0 ? u.email.slice(atIdx) : "";
+                      const isRevealed = revealed.has(u.id);
+                      return (
+                        <>
+                          <span className={isRevealed ? undefined : "[filter:blur(3px)] select-none"}>{local}</span>
+                          <span>{domain}</span>
+                          <button
+                            onClick={() => setRevealed((prev) => {
+                              const next = new Set(prev);
+                              isRevealed ? next.delete(u.id) : next.add(u.id);
+                              return next;
+                            })}
+                            className="ml-0.5 text-gray-300 hover:text-gray-500 transition-colors"
+                            title={isRevealed ? "Hide" : "Reveal"}
+                          >
+                            {isRevealed ? "○" : "●"}
+                          </button>
+                        </>
+                      );
+                    })()}
+                  </p>
                 </td>
                 <td className="px-4 py-3 text-gray-600 whitespace-nowrap">
                   {new Date(u.createdAt).toLocaleDateString("en-US", {

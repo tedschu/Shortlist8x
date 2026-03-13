@@ -4,11 +4,8 @@ import type { RawJob, ParsedPreferences } from "@/types";
 
 const MAX_PAGES = 5; // max listing pages to follow for pagination
 
-// Minimum static links required to trust static results and skip Playwright.
-const MIN_STATIC_LINKS = 5;
-
 /**
- * Generic scraper for companies that don't use Greenhouse, Lever, or Ashby.
+ * Generic scraper for companies that don't use a supported ATS.
  * The slug field holds the full careers page URL.
  *
  * Returns either:
@@ -18,7 +15,6 @@ const MIN_STATIC_LINKS = 5;
  * Detection order:
  *  1. JSON-LD JobPosting structured data (best — gives title, location, etc.)
  *  2. HTML link extraction across paginated pages → stubs
- *  3. Playwright headless browser (fallback for JavaScript-rendered SPAs) → stubs
  */
 export interface ScrapeManualResult {
   jobs: RawJob[];
@@ -89,19 +85,8 @@ export async function scrapeManual(slug: string, _prefs?: ParsedPreferences): Pr
     }
   }
 
-  if (allLinks.length >= MIN_STATIC_LINKS) {
-    console.log(`[manual] ${allLinks.length} job link stub(s) for ${careersUrl}`);
-    return { jobs: linksToStubs(allLinks) };
-  }
-
-  // ── 3. Playwright fallback for JavaScript-rendered pages ──────────────────
-  console.log(`[manual] ${allLinks.length} static links (< ${MIN_STATIC_LINKS}) for ${careersUrl} — trying headless browser`);
-  const pwJobs = await scrapeWithPlaywright(careersUrl);
-  if (pwJobs.length > 0) return { jobs: pwJobs };
-
   if (allLinks.length > 0) {
-    // Playwright found nothing but we had a few static links — use them
-    console.log(`[manual] Playwright found nothing — falling back to ${allLinks.length} static link(s)`);
+    console.log(`[manual] ${allLinks.length} job link stub(s) for ${careersUrl}`);
     return { jobs: linksToStubs(allLinks) };
   }
 
@@ -163,87 +148,6 @@ function isTitleExcluded(title: string, excludedCategories: string[]): boolean {
     if (keywords.some((kw) => lower.includes(kw))) return true;
   }
   return false;
-}
-
-// ── Playwright fallback ──────────────────────────────────────────────────────
-
-/**
- * Launches a headless browser, navigates to the URL, and returns the fully
- * JS-rendered HTML + final URL. Returns null if Playwright is unavailable.
- * Exported so other modules (e.g. test-slug route) can reuse it.
- */
-export async function renderPageWithPlaywright(
-  careersUrl: string,
-): Promise<{ html: string; finalUrl: string } | null> {
-  let chromium: typeof import("playwright").chromium;
-  try {
-    ({ chromium } = await import("playwright"));
-  } catch {
-    console.warn("[manual] Playwright not available — skipping headless fallback");
-    return null;
-  }
-
-  let browser: import("playwright").Browser;
-  try {
-    browser = await chromium.launch({
-      headless: true,
-      args: [
-        "--disable-dev-shm-usage",
-        "--disable-gpu",
-        "--no-sandbox",
-        "--disable-setuid-sandbox",
-        "--disable-extensions",
-        "--disable-default-apps",
-        "--no-first-run",
-        "--mute-audio",
-      ],
-    });
-  } catch {
-    console.log("[manual] Playwright browser unavailable — skipping headless fallback");
-    return null;
-  }
-
-  try {
-    const page = await browser.newPage();
-    await page.setExtraHTTPHeaders({ "User-Agent": "Mozilla/5.0 (compatible; JobTracker/1.0)" });
-
-    try {
-      await page.goto(careersUrl, { waitUntil: "networkidle", timeout: 20_000 });
-    } catch {
-      await page.goto(careersUrl, { waitUntil: "domcontentloaded", timeout: 15_000 });
-      await page.waitForTimeout(2_000);
-    }
-
-    return { html: await page.content(), finalUrl: page.url() };
-  } catch (err) {
-    console.warn(`[manual:playwright] Error for ${careersUrl}:`, err);
-    return null;
-  } finally {
-    await browser.close();
-  }
-}
-
-async function scrapeWithPlaywright(careersUrl: string): Promise<RawJob[]> {
-  const rendered = await renderPageWithPlaywright(careersUrl);
-  if (!rendered) return [];
-
-  const { html, finalUrl } = rendered;
-
-  // JSON-LD first — returns full jobs
-  const fromJsonLd = extractFromJsonLd(html, finalUrl);
-  if (fromJsonLd.length > 0) {
-    console.log(`[manual:playwright] ${fromJsonLd.length} jobs via JSON-LD for ${careersUrl}`);
-    return fromJsonLd;
-  }
-
-  const links = extractJobLinks(html, finalUrl);
-  if (links.length === 0) {
-    console.warn(`[manual:playwright] No job links found for ${careersUrl} even after rendering`);
-    return [];
-  }
-
-  console.log(`[manual:playwright] ${links.length} job link stub(s) for ${careersUrl}`);
-  return linksToStubs(links);
 }
 
 // ── Fetch a single job detail page ───────────────────────────────────────────
@@ -523,7 +427,15 @@ function extractJobLinks(html: string, baseUrl: string): { url: string; title: s
     }
 
     anchor.querySelectorAll("svg, picture").forEach((el) => el.remove());
-    const title = anchor.textContent.replace(/\s+/g, " ").trim();
+    let title = anchor.textContent.replace(/\s+/g, " ").trim();
+    // Fallback: derive title from URL slug when anchor text is empty (common in JS-rendered SPAs)
+    if (!title || title.length < 4) {
+      try {
+        const slug = new URL(absoluteUrl).pathname.split("/").filter(Boolean).pop() ?? "";
+        const derived = slug.replace(/^\d+-/, "").replace(/-/g, " ").trim();
+        if (derived.length >= 4) title = derived;
+      } catch { /* ignore */ }
+    }
     if (!title || title.length < 4 || title.length > 200) continue;
 
     seen.add(absoluteUrl);

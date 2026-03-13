@@ -9,6 +9,7 @@ import ManualCompaniesWidget, { type ManualRow } from "./ManualCompaniesWidget";
 import ScrapeWarningsWidget, { type WarningRow } from "./ScrapeWarningsWidget";
 import PipelineErrorsWidget, { type ErrorRow } from "./PipelineErrorsWidget";
 import UsersTable, { type UserRow } from "./UsersTable";
+import ScraperHealthSummary from "./ScraperHealthSummary";
 
 const DATE_RANGES = [
   { label: "Last 7 days", value: "7" },
@@ -132,6 +133,24 @@ export default async function AdminDashboardPage({ searchParams }: Props) {
     lastScrapeWarning: r.lastScrapeWarning,
   }));
 
+  // ── Scraper health summary ────────────────────────────────────────────────
+  const [healthStats, lastDigestRaw] = await Promise.all([
+    prisma.$queryRaw<Array<{ total: bigint; zeroRunFlagged: bigint; warned: bigint }>>(Prisma.sql`
+      SELECT
+        COUNT(*) FILTER (WHERE "isActive" = true) AS total,
+        COUNT(*) FILTER (WHERE "isActive" = true AND "consecutiveZeroRuns" >= 3) AS "zeroRunFlagged",
+        COUNT(*) FILTER (WHERE "isActive" = true AND "lastScrapeWarning" IS NOT NULL) AS warned
+      FROM "Company"
+    `),
+    prisma.digest.findFirst({ orderBy: { ranAt: "desc" }, select: { ranAt: true } }),
+  ]);
+  const health = {
+    total: Number(healthStats[0].total),
+    zeroRunFlagged: Number(healthStats[0].zeroRunFlagged),
+    warned: Number(healthStats[0].warned),
+    lastRunAt: lastDigestRaw?.ranAt ?? null,
+  };
+
   // ── Scrape warnings widget ────────────────────────────────────────────────
   const scrapeWarningsRaw = await prisma.$queryRaw<
     Array<{ slug: string; name: string; atsType: string; userCount: bigint; lastScrapeWarning: string }>
@@ -249,7 +268,15 @@ export default async function AdminDashboardPage({ searchParams }: Props) {
             </span>
           )}
         </h2>
-        <ScrapeWarningsWidget initialRows={scrapeWarnings} />
+        <ScraperHealthSummary
+          total={health.total}
+          zeroRunFlagged={health.zeroRunFlagged}
+          warned={health.warned}
+          lastRunAt={health.lastRunAt?.toISOString() ?? null}
+        />
+        <div className="mt-3">
+          <ScrapeWarningsWidget initialRows={scrapeWarnings} />
+        </div>
       </div>
 
       {/* Error table */}

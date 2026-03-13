@@ -26,6 +26,8 @@ function derivedUrl(company: Company): string {
       return `https://${company.slug}.bamboohr.com/careers`;
     case "breezy":
       return `https://${company.slug}.breezy.hr`;
+    case "icims":
+      return `https://${company.slug}.icims.com/jobs/search`;
     default:
       return company.slug; // workday and manual: slug IS the URL
   }

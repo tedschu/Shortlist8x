@@ -169,10 +169,7 @@ export default function ScrapeWarningsWidget({ initialRows }: { initialRows: War
                     </span>
                   </td>
                   <td className="px-4 py-3 text-xs text-amber-700 max-w-sm">
-                    <span
-                      className="line-clamp-2 cursor-help"
-                      title={row.lastScrapeWarning}
-                    >
+                    <span className="line-clamp-2 cursor-help" title={row.lastScrapeWarning}>
                       {row.lastScrapeWarning}
                     </span>
                   </td>

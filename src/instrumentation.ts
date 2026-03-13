@@ -86,6 +86,20 @@ export async function register() {
           }
         }
 
+        // ── Daily scraper health agent (8 AM UTC) ─────────────────────────
+        if (currentHour === 8) {
+          try {
+            const { runScraperHealthAgent } = await import("@/lib/agents/scraperHealthAgent");
+            const { sendHealthAlertEmail } = await import("@/lib/email/sendHealthAlertEmail");
+            const report = await runScraperHealthAgent();
+            if (report.companies.length > 0) {
+              await sendHealthAlertEmail(report);
+            }
+          } catch (err) {
+            console.error("[scheduler] Health agent error:", err);
+          }
+        }
+
         // ── Weekly insights refresh (Monday at 1 AM UTC) ───────────────────
         if (dow === 1 && currentHour === 1) {
           const sevenDaysAgo = new Date(now);

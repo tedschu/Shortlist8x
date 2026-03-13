@@ -113,6 +113,12 @@ export function parseAtsFromUrl(rawUrl: string): DetectResult | null {
     if (slug) return { atsType: "breezy", slug };
   }
 
+  // iCIMS: {tenant}.icims.com
+  if (host.endsWith(".icims.com")) {
+    const slug = host.replace(".icims.com", "");
+    if (slug) return { atsType: "icims", slug };
+  }
+
   return null;
 }
 
@@ -131,6 +137,7 @@ export const ATS_HTML_PATTERNS: Array<{ pattern: RegExp; atsType: string }> = [
   { pattern: /https?:\/\/(?:careers|jobs)\.smartrecruiters\.com\/([a-zA-Z0-9_-]+)/i, atsType: "smartrecruiters" },
   { pattern: /https?:\/\/([a-zA-Z0-9_-]+)\.bamboohr\.com/i, atsType: "bamboohr" },
   { pattern: /https?:\/\/([a-zA-Z0-9_-]+)\.breezy\.hr/i, atsType: "breezy" },
+  { pattern: /https?:\/\/([a-zA-Z0-9_-]+)\.icims\.com/i, atsType: "icims" },
 ];
 
 export function findAtsInHtml(html: string): DetectResult | null {
@@ -255,6 +262,15 @@ async function verifyAtsSlug(atsType: string, slug: string): Promise<boolean> {
       if (!res.ok) return false;
       const data = await res.json();
       return Array.isArray(data) && data.length > 0;
+    }
+    if (atsType === "icims") {
+      const res = await fetch(
+        `https://${slug}.icims.com/jobs/search?ics=json&iis=Indeed&field_jsch_status=Active&numresults=1`,
+        { headers: { "User-Agent": "Mozilla/5.0 (compatible; JobTracker/1.0)" }, signal },
+      );
+      if (!res.ok) return false;
+      const data = await res.json();
+      return Array.isArray(data.searchResults);
     }
     // homerun, rippling, phenom, workday: no fast public API — trust the fingerprint
     return true;

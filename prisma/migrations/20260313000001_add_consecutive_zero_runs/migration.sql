@@ -1,0 +1,1 @@
+ALTER TABLE "Company" ADD COLUMN "consecutiveZeroRuns" INTEGER NOT NULL DEFAULT 0;

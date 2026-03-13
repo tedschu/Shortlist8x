@@ -109,6 +109,20 @@ async function testBambooHR(slug: string): Promise<number> {
   return Array.isArray(data.result) ? data.result.length : 0;
 }
 
+async function testIcims(slug: string): Promise<number> {
+  const tenant = slug.replace(/\.icims\.com$/, "");
+  const res = await fetch(
+    `https://${tenant}.icims.com/jobs/search?ics=json&iis=Indeed&field_jsch_status=Active&numresults=100`,
+    {
+      headers: { "User-Agent": "Mozilla/5.0 (compatible; JobTracker/1.0)" },
+      signal: AbortSignal.timeout(10_000),
+    },
+  );
+  if (!res.ok) throwForStatus(res.status);
+  const data = await res.json();
+  return Array.isArray(data.searchResults) ? data.searchResults.length : 0;
+}
+
 async function testBreezy(slug: string): Promise<number> {
   const res = await fetch(`https://${slug}.breezy.hr/positions?state=published`, {
     headers: { "User-Agent": "JobTracker/1.0", Accept: "application/json" },
@@ -312,6 +326,7 @@ export async function POST(request: Request) {
     else if (atsType === "smartrecruiters") jobCount = await testSmartRecruiters(slug);
     else if (atsType === "bamboohr") jobCount = await testBambooHR(slug);
     else if (atsType === "breezy") jobCount = await testBreezy(slug);
+    else if (atsType === "icims") jobCount = await testIcims(slug);
     else if (atsType === "phenom") jobCount = await testPhenom(slug);
     else if (atsType === "manual" || atsType === "homerun") {
       const result = await testManual(slug);

@@ -19,7 +19,6 @@
     "node-html-parser": "^7.0.2",
     "openai": "^6.22.0",
     "pdf-parse": "^1.1.4",
-    "playwright": "^1.58.2",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "recharts": "^3.7.0",
