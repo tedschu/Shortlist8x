@@ -18,6 +18,10 @@ import { Prisma } from "@prisma/client";
 
 export const ZERO_RUN_THRESHOLD = 3;
 
+// Max companies to investigate per run. Web search results are large (~4–8K
+// tokens each), so processing too many at once hits the 50K tokens/min limit.
+const MAX_PER_RUN = 5;
+
 export interface CompanyInvestigationResult {
   slug: string;
   name: string;
@@ -66,6 +70,7 @@ export async function runScraperHealthAgent(): Promise<HealthAgentReport> {
       AND ("healthAgentCheckedAt" IS NULL OR "healthAgentCheckedAt" < ${thirtyDaysAgo})
     GROUP BY slug, "atsType"
     ORDER BY MAX("consecutiveZeroRuns") DESC
+    LIMIT ${MAX_PER_RUN}
   `);
 
   if (flagged.length === 0) {
@@ -110,8 +115,9 @@ export async function runScraperHealthAgent(): Promise<HealthAgentReport> {
       });
     }
 
-    // Brief pause between companies to avoid rate limits
-    await new Promise((r) => setTimeout(r, 500));
+    // Pause between companies — web search results are large, so we need
+    // enough headroom to stay under the 50K input tokens/min rate limit.
+    await new Promise((r) => setTimeout(r, 8000));
   }
 
   return {
