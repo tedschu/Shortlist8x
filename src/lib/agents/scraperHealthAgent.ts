@@ -312,23 +312,35 @@ Supported ATS types: greenhouse, lever, ashby, workday, workable, recruitee, hom
             try {
               const detected = await detectAtsFromUrl(input.new_careers_url);
               if ("atsType" in detected && detected.atsType !== "manual") {
-                resolvedAtsType = detected.atsType;
-                resolvedSlug = detected.slug;
-                usersAffected = await updateCompanyInDb(
-                  company.slug,
-                  company.atsType,
-                  detected.atsType,
-                  detected.slug,
-                );
-                toolResultContent = `Updated ${usersAffected} record(s) to ${detected.atsType}.`;
-                finalResult = {
-                  ...company,
-                  action: "updated",
-                  newAtsType: resolvedAtsType,
-                  newSlug: resolvedSlug,
-                  usersAffected,
-                  reasoning: input.reasoning,
-                };
+                // Verify the board actually exists — detectAtsFromUrl only
+                // pattern-matches the URL and won't catch stale/invented slugs.
+                const boardLive = await verifyBoardExists(detected.atsType, detected.slug);
+                if (!boardLive) {
+                  toolResultContent = `Board API returned an error for ${detected.atsType}/${detected.slug} — not updating.`;
+                  finalResult = {
+                    ...company,
+                    action: "no_change",
+                    reasoning: `${input.reasoning} (board API verification failed — slug may not exist)`,
+                  };
+                } else {
+                  resolvedAtsType = detected.atsType;
+                  resolvedSlug = detected.slug;
+                  usersAffected = await updateCompanyInDb(
+                    company.slug,
+                    company.atsType,
+                    detected.atsType,
+                    detected.slug,
+                  );
+                  toolResultContent = `Updated ${usersAffected} record(s) to ${detected.atsType}.`;
+                  finalResult = {
+                    ...company,
+                    action: "updated",
+                    newAtsType: resolvedAtsType,
+                    newSlug: resolvedSlug,
+                    usersAffected,
+                    reasoning: input.reasoning,
+                  };
+                }
               } else {
                 toolResultContent = "URL provided but no supported ATS detected — no update made.";
                 finalResult = {
@@ -367,6 +379,29 @@ Supported ATS types: greenhouse, lever, ashby, workday, workable, recruitee, hom
   }
 
   return finalResult;
+}
+
+// ── Board existence check ─────────────────────────────────────────────────────
+// detectAtsFromUrl only pattern-matches the URL — it doesn't confirm the board
+// actually exists. This hits the ATS's public API to verify before committing.
+
+async function verifyBoardExists(atsType: string, slug: string): Promise<boolean> {
+  const BOARD_APIS: Record<string, string> = {
+    greenhouse:     `https://boards-api.greenhouse.io/v1/boards/${slug}/jobs?content=false`,
+    lever:          `https://api.lever.co/v0/postings/${slug}?mode=json`,
+    ashby:          `https://api.ashbyhq.com/posting-api/job-board/${slug}`,
+    workable:       `https://apply.workable.com/api/v1/widget/accounts/${slug}`,
+    recruitee:      `https://api.recruitee.com/c/${slug}/offers`,
+    smartrecruiters:`https://api.smartrecruiters.com/v1/companies/${slug}/postings?limit=1`,
+  };
+  const url = BOARD_APIS[atsType];
+  if (!url) return true; // can't verify — allow through
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
+    return res.ok;
+  } catch {
+    return false;
+  }
 }
 
 // ── DB helper ─────────────────────────────────────────────────────────────────
