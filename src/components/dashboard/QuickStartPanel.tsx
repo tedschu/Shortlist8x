@@ -56,12 +56,14 @@ export default function QuickStartPanel({
       {/* Welcome header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">
+          <p className="text-base text-gray-500">
             Welcome to Shortlist8x{firstName ? `, ${firstName}` : ""}.
+          </p>
+          <h1 className="mt-1 text-2xl font-bold text-gray-900">
+            Relationships beat applications.
           </h1>
-          <p className="mt-1 text-sm text-gray-500">
-            A focused job search tool built around one idea: relationships beat
-            applications. Here&apos;s how it works, and how to get started.
+          <p className="mt-1 text-base leading-relaxed text-gray-600">
+            You pick the companies. We watch their job boards, score every new posting against your profile, and surface the connections that can get you referred.
           </p>
         </div>
         {!open && (
