@@ -5,7 +5,7 @@ import { useState } from "react";
 import type { SetupScore } from "@/lib/setupScore";
 import { SCORE_COLORS, SCORE_MAX } from "@/lib/setupScore";
 import { DonutSvg, SEGMENTS, REQUIRED_TO_RUN, STEP_LABELS, STEP_DESCRIPTIONS } from "@/components/setup/SetupScoreDonut";
-import HowItWorksPanel from "./HowItWorksPanel";
+import SampleDigestBanner from "./SampleDigestBanner";
 
 const STEP_ACTION_LABELS: Record<string, string> = {
   companies: "Add companies",
@@ -83,15 +83,8 @@ export default function QuickStartPanel({
         )}
       </div>
 
-      {/* HOW IT WORKS section — only for new users */}
-      {!hasRunDigest && (
-        <div>
-          <SectionDivider label="How it works" />
-          <div className="mt-4">
-            <HowItWorksPanel />
-          </div>
-        </div>
-      )}
+      {/* Sample digest banner — only for new users */}
+      {!hasRunDigest && <SampleDigestBanner />}
 
       {/* Setup score panel — available to all users */}
       <div>
