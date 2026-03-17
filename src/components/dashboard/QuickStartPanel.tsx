@@ -99,26 +99,23 @@ export default function QuickStartPanel({
       )}
 
       {/* Setup score panel */}
-      {(!isNewUser || open) && (
+      {open && (
         <div>
           <SectionDivider
             label="Start here"
             highlight
             right={
-              open ? (
-                <button
-                  onClick={() => setOpen(false)}
-                  className="text-xs text-gray-400 hover:text-gray-600 transition-colors shrink-0"
-                  title="Hide setup checklist"
-                >
-                  ✕ Hide
-                </button>
-              ) : null
+              <button
+                onClick={() => setOpen(false)}
+                className="text-xs text-gray-400 hover:text-gray-600 transition-colors shrink-0"
+                title="Hide setup checklist"
+              >
+                ✕ Hide
+              </button>
             }
           />
 
-          {open && (
-            <div className="mt-4 rounded-xl bg-white p-6 shadow-sm ring-1 ring-black/5">
+          <div className="mt-4 rounded-xl bg-white p-6 shadow-sm ring-1 ring-black/5">
               {/* Panel header */}
               <div className="flex items-start justify-between gap-4">
                 <div>
@@ -218,7 +215,6 @@ export default function QuickStartPanel({
                 );
               })()}
             </div>
-          )}
         </div>
       )}
     </div>
