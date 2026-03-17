@@ -224,9 +224,11 @@ export default function CompanyList({ initialCompanies, suggestionsLastGenerated
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-medium text-gray-900">{company.name}</span>
                       <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${
-                        company.isActive ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-500"
+                        !company.isActive ? "bg-gray-100 text-gray-500" :
+                        !company.urlVerified ? "bg-amber-100 text-amber-700" :
+                        "bg-green-100 text-green-700"
                       }`}>
-                        {company.isActive ? "Active" : "Paused"}
+                        {!company.isActive ? "Paused" : !company.urlVerified ? "Please review" : "Active"}
                       </span>
                     </div>
                     <div className="flex items-center gap-2 text-xs text-gray-400">
@@ -315,9 +317,11 @@ export default function CompanyList({ initialCompanies, suggestionsLastGenerated
                         </td>
                         <td className="px-4 py-3">
                           <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${
-                            company.isActive ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-500"
+                            !company.isActive ? "bg-gray-100 text-gray-500" :
+                            !company.urlVerified ? "bg-amber-100 text-amber-700" :
+                            "bg-green-100 text-green-700"
                           }`}>
-                            {company.isActive ? "Active" : "Paused"}
+                            {!company.isActive ? "Paused" : !company.urlVerified ? "Please review" : "Active"}
                           </span>
                         </td>
                         <td className="px-4 py-3 text-right">
