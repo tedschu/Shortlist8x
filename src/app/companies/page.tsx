@@ -43,8 +43,8 @@ export default async function CompaniesPage({
         </div>
         <SetupPageBadge
           score={score}
-          earned={score.companies >= 6}
-          initialCelebrating={onboarded === "true" && score.companies >= 6}
+          earned={companies.some((c) => c.isActive && c.urlVerified)}
+          initialCelebrating={onboarded === "true" && companies.some((c) => c.isActive && c.urlVerified)}
           hint="Add at least 1 company (5+ recommended)"
           doneText="Companies added ✓"
           congratsText="Well done — companies added! Keep adding for full score, or go to the next step."
