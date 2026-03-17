@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { CATEGORY_KEYWORDS } from "@/lib/constants";
 import type { ParsedPreferences } from "@/types";
 
@@ -302,7 +303,7 @@ export default function PreferencesForm({ initial }: Props) {
       <div className="rounded-lg bg-white p-6 shadow-sm ring-1 ring-black/5 space-y-4">
         <h2 className="text-base font-semibold text-gray-900">Excluded job categories</h2>
         <p className="text-sm text-gray-500">
-          Jobs matching these categories will be discarded before AI ranking — no API cost.
+          Jobs matching these categories will be discarded before AI ranking.
         </p>
         <div className="flex flex-wrap gap-2">
           {EXCLUDED_CATEGORY_OPTIONS.map((cat) => {
@@ -327,15 +328,35 @@ export default function PreferencesForm({ initial }: Props) {
 
       {error && <p className="text-sm text-red-600">{error}</p>}
 
-      <div className="flex items-center gap-3">
-        <button
-          type="submit"
-          disabled={saving}
-          className="rounded-lg bg-indigo-600 px-5 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
-        >
-          {saving ? "Saving…" : "Save preferences"}
-        </button>
-        {saved && <span className="text-sm text-green-600">Saved!</span>}
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        <div className="flex items-center gap-3">
+          <button
+            type="submit"
+            disabled={saving}
+            className={`rounded-lg px-5 py-2 text-sm font-medium disabled:opacity-50 transition-colors ${
+              saved
+                ? "border border-gray-300 bg-white text-gray-600 hover:bg-gray-50"
+                : "bg-indigo-600 text-white hover:bg-indigo-700"
+            }`}
+          >
+            {saving ? "Saving…" : "Save preferences"}
+          </button>
+          {saved && <span className="text-sm text-green-600">Saved!</span>}
+        </div>
+
+        {saved ? (
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 transition-colors"
+          >
+            Next step: run a digest →
+          </Link>
+        ) : (
+          <div className="inline-flex items-center gap-1.5 rounded-lg bg-gray-100 px-4 py-2 text-sm font-semibold text-gray-400 cursor-not-allowed select-none">
+            Next step: run a digest
+            <span className="text-xs font-normal">(save first)</span>
+          </div>
+        )}
       </div>
     </form>
   );

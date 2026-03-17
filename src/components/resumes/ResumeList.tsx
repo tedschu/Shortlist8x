@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import ResumeUpload from "./ResumeUpload";
 
 interface ResumeEntry {
@@ -83,6 +84,23 @@ export default function ResumeList({ initialResumes }: Props) {
           All {resumes.length} resume{resumes.length !== 1 ? "s" : ""} will be used together during AI ranking. Multiple resumes signal that you are open to multiple role types.
         </p>
       )}
+
+      {/* Next step */}
+      <div className="flex justify-end">
+        {resumes.length > 0 ? (
+          <Link
+            href="/preferences"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 transition-colors"
+          >
+            Next step: set your preferences →
+          </Link>
+        ) : (
+          <div className="inline-flex items-center gap-1.5 rounded-lg bg-gray-100 px-4 py-2 text-sm font-semibold text-gray-400 cursor-not-allowed select-none">
+            Next step: set your preferences
+            <span className="text-xs font-normal">(upload a resume first)</span>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

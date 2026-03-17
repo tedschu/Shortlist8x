@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import CompanyForm from "./CompanyForm";
 import CompanySuggestionsPanel from "./CompanySuggestionsPanel";
 import type { Company } from "@/types";
@@ -67,7 +68,7 @@ function OnboardingModal({ onDismiss }: { onDismiss: () => void }) {
       </ul>
       <button
         onClick={onDismiss}
-        className="mt-4 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 transition-colors"
+        className="mt-4 text-sm font-medium text-indigo-600 hover:text-indigo-800 hover:underline transition-colors"
       >
         Got it, let me review →
       </button>
@@ -371,6 +372,27 @@ export default function CompanyList({ initialCompanies, suggestionsLastGenerated
         </>
       )}
 
+      {/* Next step */}
+      {(() => {
+        const ready = companies.some((c) => c.isActive && c.urlVerified);
+        return (
+          <div className="flex justify-end">
+            {ready ? (
+              <Link
+                href="/resumes"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 transition-colors"
+              >
+                Next step: upload your resume →
+              </Link>
+            ) : (
+              <div className="inline-flex items-center gap-1.5 rounded-lg bg-gray-100 px-4 py-2 text-sm font-semibold text-gray-400 cursor-not-allowed select-none">
+                Next step: upload your resume
+                <span className="text-xs font-normal">(verify a URL first)</span>
+              </div>
+            )}
+          </div>
+        );
+      })()}
     </div>
   );
 }
