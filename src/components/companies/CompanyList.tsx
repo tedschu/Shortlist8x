@@ -36,42 +36,38 @@ function ExternalLinkIcon() {
   );
 }
 
-function OnboardingModal({ onDismiss }: { onDismiss: () => void }) {
+function SuggestionsTooltip({ onDismiss }: { onDismiss: () => void }) {
   return (
-    <div className="rounded-xl border border-amber-200 bg-amber-50 p-5 shadow-sm">
-      <div className="flex items-start justify-between gap-4">
-        <h2 className="text-sm font-bold text-gray-900">A few quick steps before you run your first digest</h2>
-        <button onClick={onDismiss} className="shrink-0 text-gray-400 hover:text-gray-600 transition-colors text-lg leading-none">✕</button>
-      </div>
-      <ul className="mt-3 space-y-2.5">
-        <li className="flex gap-3">
-          <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-amber-100 text-xs font-bold text-amber-700">1</span>
-          <div>
-            <p className="text-sm font-medium text-gray-800">Verify the job board URLs</p>
-            <p className="mt-0.5 text-xs text-gray-500">We found these automatically — click <span className="font-medium text-amber-600">Check this URL</span> next to each company to confirm the link is correct.</p>
-          </div>
-        </li>
-        <li className="flex gap-3">
-          <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-xs font-bold text-indigo-700">2</span>
-          <div>
-            <p className="text-sm font-medium text-gray-800">Add filters to narrow results</p>
-            <p className="mt-0.5 text-xs text-gray-500">Many job boards let you filter by location, team, or role. If you add those filters to the URL, we&apos;ll only scrape the jobs that match.</p>
-          </div>
-        </li>
-        <li className="flex gap-3">
-          <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-700">3</span>
-          <div>
-            <p className="text-sm font-medium text-gray-800">Check out suggested companies</p>
-            <p className="mt-0.5 text-xs text-gray-500">We&apos;ve added a few companies you might also want to track based on the ones you entered.</p>
-          </div>
-        </li>
-      </ul>
+    <div className="flex items-start justify-between gap-3 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3">
+      <p className="text-sm text-blue-800">You can also add these suggested companies (optional).</p>
       <button
         onClick={onDismiss}
-        className="mt-4 text-sm font-medium text-indigo-600 hover:text-indigo-800 hover:underline transition-colors"
+        className="shrink-0 text-blue-400 hover:text-blue-600 transition-colors leading-none mt-0.5"
+        aria-label="Dismiss"
       >
-        Got it, let me review →
+        ✕
       </button>
+    </div>
+  );
+}
+
+function UrlTooltip({ companyName, onDismiss }: { companyName: string; onDismiss: () => void }) {
+  return (
+    <div className="relative mb-1">
+      <div className="flex items-start justify-between gap-3 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3">
+        <p className="text-sm text-blue-800">
+          First, check this <strong>{companyName}</strong> URL — if you find a better jobs page, paste it back here.
+        </p>
+        <button
+          onClick={onDismiss}
+          className="shrink-0 text-blue-400 hover:text-blue-600 transition-colors leading-none mt-0.5"
+          aria-label="Dismiss"
+        >
+          ✕
+        </button>
+      </div>
+      {/* Arrow pointing down to first row */}
+      <div className="absolute -bottom-2 left-6 h-4 w-4 rotate-45 border-b border-r border-blue-200 bg-blue-50" />
     </div>
   );
 }
@@ -112,6 +108,15 @@ export default function CompanyList({ initialCompanies, suggestionsLastGenerated
   const router = useRouter();
   const [companies, setCompanies] = useState<Company[]>(initialCompanies);
 
+  const hasVerifiedCompany = companies.some((c) => c.isActive && c.urlVerified);
+
+  // Two-step tooltip: 'url' → show check-URL hint above table
+  //                   'suggestions' → show suggestions hint above panel
+  //                   'done' → no tooltips
+  const [tooltipStep, setTooltipStep] = useState<"url" | "suggestions" | "done">(() =>
+    initialCompanies.some((c) => !c.urlVerified) ? "url" : "done"
+  );
+
   // Track as state so eligibility updates immediately when suggestions are generated
   const [lastGeneratedAt, setLastGeneratedAt] = useState<Date | null>(
     suggestionsLastGeneratedAt ? new Date(suggestionsLastGeneratedAt) : null
@@ -130,9 +135,6 @@ export default function CompanyList({ initialCompanies, suggestionsLastGenerated
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<Company | null>(null);
   const [deleting, setDeleting] = useState<number | null>(null);
-  const [showOnboardingModal, setShowOnboardingModal] = useState(
-    () => initialCompanies.some((c) => !c.urlVerified)
-  );
 
   function handleCreated(company: Company) {
     setCompanies((prev) => [...prev, company].sort((a, b) => a.name.localeCompare(b.name)));
@@ -154,6 +156,8 @@ export default function CompanyList({ initialCompanies, suggestionsLastGenerated
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ urlVerified: true }),
       });
+      // Advance tooltip when first URL is verified
+      if (tooltipStep === "url") setTooltipStep("suggestions");
     }
     setEditing(null);
     router.refresh();
@@ -173,7 +177,6 @@ export default function CompanyList({ initialCompanies, suggestionsLastGenerated
 
   return (
     <div className="space-y-6">
-      {showOnboardingModal && <OnboardingModal onDismiss={() => setShowOnboardingModal(false)} />}
       {companies.length === 0 && !showForm ? (
         <div className="rounded-lg border border-dashed border-gray-300 bg-white p-10 text-center">
           <p className="text-sm text-gray-500">No companies yet.</p>
@@ -200,6 +203,11 @@ export default function CompanyList({ initialCompanies, suggestionsLastGenerated
             </button>
           )}
 
+          {/* Tooltip 2: suggestions hint */}
+          {tooltipStep === "suggestions" && (
+            <SuggestionsTooltip onDismiss={() => setTooltipStep("done")} />
+          )}
+
           <CompanySuggestionsPanel
             initialSuggestions={initialSuggestions}
             onCompanyAdded={handleCreated}
@@ -207,10 +215,18 @@ export default function CompanyList({ initialCompanies, suggestionsLastGenerated
             eligible={suggestEligible && hasPreferences}
             nextEligibleAt={nextEligibleAt}
             hasPreferences={hasPreferences}
+            hasVerifiedCompany={hasVerifiedCompany}
           />
 
           {/* ── Mobile card list ── */}
           <div className="sm:hidden space-y-3">
+            {/* Tooltip 1: injected above first company card */}
+            {tooltipStep === "url" && companies.length > 0 && (
+              <UrlTooltip
+                companyName={companies[0].name}
+                onDismiss={() => setTooltipStep("suggestions")}
+              />
+            )}
             {companies.map((company) => (
               <div key={company.id} className="rounded-lg bg-white ring-1 ring-black/5 p-4 shadow-sm">
                 {editing?.id === company.id ? (
@@ -295,6 +311,17 @@ export default function CompanyList({ initialCompanies, suggestionsLastGenerated
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
+                {/* Tooltip 1: injected as first row above first company */}
+                {tooltipStep === "url" && companies.length > 0 && (
+                  <tr>
+                    <td colSpan={5} className="px-4 pt-3 pb-1">
+                      <UrlTooltip
+                        companyName={companies[0].name}
+                        onDismiss={() => setTooltipStep("suggestions")}
+                      />
+                    </td>
+                  </tr>
+                )}
                 {companies.map((company) => (
                 <React.Fragment key={company.id}>
                   <tr>
