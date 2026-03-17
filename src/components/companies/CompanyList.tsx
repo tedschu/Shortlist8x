@@ -29,9 +29,22 @@ function getCompanyBoardUrl(company: Company): string | null {
 
 function ExternalLinkIcon() {
   return (
-    <svg className="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-      <path fillRule="evenodd" d="M4.25 5.5a.75.75 0 00-.75.75v8.5c0 .414.336.75.75.75h8.5a.75.75 0 00.75-.75v-4a.75.75 0 011.5 0v4A2.25 2.25 0 0112.75 17h-8.5A2.25 2.25 0 012 14.75v-8.5A2.25 2.25 0 014.25 4h5a.75.75 0 010 1.5h-5z" clipRule="evenodd" />
-      <path fillRule="evenodd" d="M6.194 12.753a.75.75 0 001.06.053L16.5 4.44v2.81a.75.75 0 001.5 0v-4.5a.75.75 0 00-.75-.75h-4.5a.75.75 0 000 1.5h2.553l-9.056 8.194a.75.75 0 00-.053 1.06z" clipRule="evenodd" />
+    <svg
+      className="h-3.5 w-3.5"
+      viewBox="0 0 20 20"
+      fill="currentColor"
+      aria-hidden="true"
+    >
+      <path
+        fillRule="evenodd"
+        d="M4.25 5.5a.75.75 0 00-.75.75v8.5c0 .414.336.75.75.75h8.5a.75.75 0 00.75-.75v-4a.75.75 0 011.5 0v4A2.25 2.25 0 0112.75 17h-8.5A2.25 2.25 0 012 14.75v-8.5A2.25 2.25 0 014.25 4h5a.75.75 0 010 1.5h-5z"
+        clipRule="evenodd"
+      />
+      <path
+        fillRule="evenodd"
+        d="M6.194 12.753a.75.75 0 001.06.053L16.5 4.44v2.81a.75.75 0 001.5 0v-4.5a.75.75 0 00-.75-.75h-4.5a.75.75 0 000 1.5h2.553l-9.056 8.194a.75.75 0 00-.053 1.06z"
+        clipRule="evenodd"
+      />
     </svg>
   );
 }
@@ -39,7 +52,9 @@ function ExternalLinkIcon() {
 function SuggestionsTooltip({ onDismiss }: { onDismiss: () => void }) {
   return (
     <div className="flex items-start justify-between gap-3 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3">
-      <p className="text-sm text-blue-800">You can also add these suggested companies (optional).</p>
+      <p className="text-sm text-blue-800">
+        You can also add these suggested companies (optional).
+      </p>
       <button
         onClick={onDismiss}
         className="shrink-0 text-blue-400 hover:text-blue-600 transition-colors leading-none mt-0.5"
@@ -51,12 +66,19 @@ function SuggestionsTooltip({ onDismiss }: { onDismiss: () => void }) {
   );
 }
 
-function UrlTooltip({ companyName, onDismiss }: { companyName: string; onDismiss: () => void }) {
+function UrlTooltip({
+  companyName,
+  onDismiss,
+}: {
+  companyName: string;
+  onDismiss: () => void;
+}) {
   return (
     <div className="relative mb-1">
       <div className="flex items-start justify-between gap-3 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3">
         <p className="text-sm text-blue-800">
-          First, check this <strong>{companyName}</strong> URL — if you find a better jobs page, paste it back here.
+          First, check this <strong>{companyName}</strong> URL — if you find a
+          better jobs listing page, paste it back here.
         </p>
         <button
           onClick={onDismiss}
@@ -104,7 +126,12 @@ interface Props {
   hasPreferences?: boolean;
 }
 
-export default function CompanyList({ initialCompanies, suggestionsLastGeneratedAt, initialSuggestions = [], hasPreferences = false }: Props) {
+export default function CompanyList({
+  initialCompanies,
+  suggestionsLastGeneratedAt,
+  initialSuggestions = [],
+  hasPreferences = false,
+}: Props) {
   const router = useRouter();
   const [companies, setCompanies] = useState<Company[]>(initialCompanies);
 
@@ -113,13 +140,13 @@ export default function CompanyList({ initialCompanies, suggestionsLastGenerated
   // Two-step tooltip: 'url' → show check-URL hint above table
   //                   'suggestions' → show suggestions hint above panel
   //                   'done' → no tooltips
-  const [tooltipStep, setTooltipStep] = useState<"url" | "suggestions" | "done">(() =>
-    initialCompanies.some((c) => !c.urlVerified) ? "url" : "done"
-  );
+  const [tooltipStep, setTooltipStep] = useState<
+    "url" | "suggestions" | "done"
+  >(() => (initialCompanies.some((c) => !c.urlVerified) ? "url" : "done"));
 
   // Track as state so eligibility updates immediately when suggestions are generated
   const [lastGeneratedAt, setLastGeneratedAt] = useState<Date | null>(
-    suggestionsLastGeneratedAt ? new Date(suggestionsLastGeneratedAt) : null
+    suggestionsLastGeneratedAt ? new Date(suggestionsLastGeneratedAt) : null,
   );
 
   // Compute suggestion eligibility: allowed if (a) no prior generation, (b) 7+ days have passed, or (c) new companies added since last generation
@@ -129,26 +156,35 @@ export default function CompanyList({ initialCompanies, suggestionsLastGenerated
     ? companies.some((c) => new Date(c.createdAt) > lastGeneratedAt)
     : true;
   const suggestEligible = cooldownPassed || hasNewCompanies;
-  const nextEligibleAt = lastGeneratedAt && !cooldownPassed
-    ? new Date(lastGeneratedAt.getTime() + 7 * 24 * 60 * 60 * 1000)
-    : null;
+  const nextEligibleAt =
+    lastGeneratedAt && !cooldownPassed
+      ? new Date(lastGeneratedAt.getTime() + 7 * 24 * 60 * 60 * 1000)
+      : null;
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<Company | null>(null);
   const [deleting, setDeleting] = useState<number | null>(null);
 
   function handleCreated(company: Company) {
-    setCompanies((prev) => [...prev, company].sort((a, b) => a.name.localeCompare(b.name)));
+    setCompanies((prev) =>
+      [...prev, company].sort((a, b) => a.name.localeCompare(b.name)),
+    );
     setShowForm(false);
     router.refresh();
   }
 
   function handleUpdated(company: Company) {
     // If the user saved edits on an unverified company, auto-mark it verified
-    const wasUnverified = companies.find((c) => c.id === company.id)?.urlVerified === false;
+    const wasUnverified =
+      companies.find((c) => c.id === company.id)?.urlVerified === false;
     setCompanies((prev) =>
       prev.map((c) =>
-        c.id === company.id ? { ...company, urlVerified: wasUnverified ? true : company.urlVerified } : c
-      )
+        c.id === company.id
+          ? {
+              ...company,
+              urlVerified: wasUnverified ? true : company.urlVerified,
+            }
+          : c,
+      ),
     );
     if (wasUnverified) {
       fetch(`/api/companies/${company.id}`, {
@@ -191,8 +227,13 @@ export default function CompanyList({ initialCompanies, suggestionsLastGenerated
         <>
           {showForm ? (
             <div className="rounded-lg bg-white ring-1 ring-black/5 p-6 shadow-sm">
-              <h2 className="mb-4 text-base font-semibold text-gray-900">Add company</h2>
-              <CompanyForm onSuccess={handleCreated} onCancel={() => setShowForm(false)} />
+              <h2 className="mb-4 text-base font-semibold text-gray-900">
+                Add company
+              </h2>
+              <CompanyForm
+                onSuccess={handleCreated}
+                onCancel={() => setShowForm(false)}
+              />
             </div>
           ) : (
             <button
@@ -228,31 +269,49 @@ export default function CompanyList({ initialCompanies, suggestionsLastGenerated
               />
             )}
             {companies.map((company) => (
-              <div key={company.id} className="rounded-lg bg-white ring-1 ring-black/5 p-4 shadow-sm">
+              <div
+                key={company.id}
+                className="rounded-lg bg-white ring-1 ring-black/5 p-4 shadow-sm"
+              >
                 {editing?.id === company.id ? (
                   <CompanyForm
                     initial={editing}
                     onSuccess={handleUpdated}
                     onCancel={() => setEditing(null)}
-                    saveLabel={!company.urlVerified ? "Looks good ✓" : undefined}
+                    saveLabel={
+                      !company.urlVerified ? "Looks good ✓" : undefined
+                    }
                   />
                 ) : (
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-medium text-gray-900">{company.name}</span>
-                      <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${
-                        !company.isActive ? "bg-gray-100 text-gray-500" :
-                        !company.urlVerified ? "bg-amber-100 text-amber-700" :
-                        "bg-green-100 text-green-700"
-                      }`}>
-                        {!company.isActive ? "Paused" : !company.urlVerified ? "Please review" : "Active"}
+                      <span className="font-medium text-gray-900">
+                        {company.name}
+                      </span>
+                      <span
+                        className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${
+                          !company.isActive
+                            ? "bg-gray-100 text-gray-500"
+                            : !company.urlVerified
+                              ? "bg-amber-100 text-amber-700"
+                              : "bg-green-100 text-green-700"
+                        }`}
+                      >
+                        {!company.isActive
+                          ? "Paused"
+                          : !company.urlVerified
+                            ? "Please review"
+                            : "Active"}
                       </span>
                     </div>
                     <div className="flex items-center gap-2 text-xs text-gray-400">
                       <span className="rounded bg-gray-100 px-1.5 py-0.5 font-medium text-gray-400">
                         {ATS_LABELS[company.atsType]}
                       </span>
-                      <span className="font-mono truncate text-gray-300" title={company.slug}>
+                      <span
+                        className="font-mono truncate text-gray-300"
+                        title={company.slug}
+                      >
                         {company.slug}
                       </span>
                     </div>
@@ -269,7 +328,10 @@ export default function CompanyList({ initialCompanies, suggestionsLastGenerated
                           ⚠ Check this URL
                         </button>
                       ) : (
-                        <button onClick={() => setEditing(company)} className="text-sm text-indigo-600 hover:underline">
+                        <button
+                          onClick={() => setEditing(company)}
+                          className="text-sm text-indigo-600 hover:underline"
+                        >
                           Edit
                         </button>
                       )}
@@ -303,10 +365,18 @@ export default function CompanyList({ initialCompanies, suggestionsLastGenerated
             <table className="min-w-full divide-y divide-gray-200 text-sm">
               <thead className="bg-gray-50">
                 <tr>
-                  <th className="px-4 py-3 text-left font-medium text-gray-500">Company</th>
-                  <th className="px-4 py-3 text-left font-medium text-gray-500">ATS</th>
-                  <th className="px-4 py-3 text-left font-medium text-gray-500">Slug</th>
-                  <th className="px-4 py-3 text-left font-medium text-gray-500">Status</th>
+                  <th className="px-4 py-3 text-left font-medium text-gray-500">
+                    Company
+                  </th>
+                  <th className="px-4 py-3 text-left font-medium text-gray-500">
+                    ATS
+                  </th>
+                  <th className="px-4 py-3 text-left font-medium text-gray-500">
+                    Slug
+                  </th>
+                  <th className="px-4 py-3 text-left font-medium text-gray-500">
+                    Status
+                  </th>
                   <th className="px-4 py-3" />
                 </tr>
               </thead>
@@ -323,76 +393,97 @@ export default function CompanyList({ initialCompanies, suggestionsLastGenerated
                   </tr>
                 )}
                 {companies.map((company) => (
-                <React.Fragment key={company.id}>
-                  <tr>
-                    {editing?.id === company.id ? (
-                      <td colSpan={5} className="px-4 py-4">
-                        <CompanyForm
-                          initial={editing}
-                          onSuccess={handleUpdated}
-                          onCancel={() => setEditing(null)}
-                          saveLabel={!editing.urlVerified ? "Looks good ✓" : undefined}
-                        />
-                      </td>
-                    ) : (
-                      <>
-                        <td className="px-4 py-3 font-medium text-gray-900">{company.name}</td>
-                        <td className="px-4 py-3 text-gray-400">{ATS_LABELS[company.atsType]}</td>
-                        <td className="max-w-xs px-4 py-3">
-                          <span className="block truncate font-mono text-gray-300 text-xs" title={company.slug}>
-                            {company.slug}
-                          </span>
+                  <React.Fragment key={company.id}>
+                    <tr>
+                      {editing?.id === company.id ? (
+                        <td colSpan={5} className="px-4 py-4">
+                          <CompanyForm
+                            initial={editing}
+                            onSuccess={handleUpdated}
+                            onCancel={() => setEditing(null)}
+                            saveLabel={
+                              !editing.urlVerified ? "Looks good ✓" : undefined
+                            }
+                          />
                         </td>
-                        <td className="px-4 py-3">
-                          <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${
-                            !company.isActive ? "bg-gray-100 text-gray-500" :
-                            !company.urlVerified ? "bg-amber-100 text-amber-700" :
-                            "bg-green-100 text-green-700"
-                          }`}>
-                            {!company.isActive ? "Paused" : !company.urlVerified ? "Please review" : "Active"}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3 text-right">
-                          {!company.urlVerified ? (
+                      ) : (
+                        <>
+                          <td className="px-4 py-3 font-medium text-gray-900">
+                            {company.name}
+                          </td>
+                          <td className="px-4 py-3 text-gray-400">
+                            {ATS_LABELS[company.atsType]}
+                          </td>
+                          <td className="max-w-xs px-4 py-3">
+                            <span
+                              className="block truncate font-mono text-gray-300 text-xs"
+                              title={company.slug}
+                            >
+                              {company.slug}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3">
+                            <span
+                              className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${
+                                !company.isActive
+                                  ? "bg-gray-100 text-gray-500"
+                                  : !company.urlVerified
+                                    ? "bg-amber-100 text-amber-700"
+                                    : "bg-green-100 text-green-700"
+                              }`}
+                            >
+                              {!company.isActive
+                                ? "Paused"
+                                : !company.urlVerified
+                                  ? "Please review"
+                                  : "Active"}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 text-right">
+                            {!company.urlVerified ? (
+                              <button
+                                onClick={() => {
+                                  const url = getCompanyBoardUrl(company);
+                                  if (url)
+                                    window.open(url, "_blank", "noopener");
+                                  setEditing(company);
+                                }}
+                                className="mr-3 font-medium text-amber-600 hover:text-amber-700 hover:underline"
+                              >
+                                ⚠ Check this URL
+                              </button>
+                            ) : (
+                              <button
+                                onClick={() => setEditing(company)}
+                                className="mr-3 text-indigo-600 hover:underline"
+                              >
+                                Edit
+                              </button>
+                            )}
+                            {getCompanyBoardUrl(company) && (
+                              <a
+                                href={getCompanyBoardUrl(company)!}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="mr-3 inline-flex items-center text-gray-400 hover:text-gray-600 transition-colors"
+                                title="Open job board"
+                              >
+                                <ExternalLinkIcon />
+                              </a>
+                            )}
                             <button
-                              onClick={() => {
-                                const url = getCompanyBoardUrl(company);
-                                if (url) window.open(url, "_blank", "noopener");
-                                setEditing(company);
-                              }}
-                              className="mr-3 font-medium text-amber-600 hover:text-amber-700 hover:underline"
+                              onClick={() => handleDelete(company.id)}
+                              disabled={deleting === company.id}
+                              className="text-red-500 hover:underline disabled:opacity-50"
                             >
-                              ⚠ Check this URL
+                              {deleting === company.id ? "Deleting…" : "Delete"}
                             </button>
-                          ) : (
-                            <button onClick={() => setEditing(company)} className="mr-3 text-indigo-600 hover:underline">
-                              Edit
-                            </button>
-                          )}
-                          {getCompanyBoardUrl(company) && (
-                            <a
-                              href={getCompanyBoardUrl(company)!}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="mr-3 inline-flex items-center text-gray-400 hover:text-gray-600 transition-colors"
-                              title="Open job board"
-                            >
-                              <ExternalLinkIcon />
-                            </a>
-                          )}
-                          <button
-                            onClick={() => handleDelete(company.id)}
-                            disabled={deleting === company.id}
-                            className="text-red-500 hover:underline disabled:opacity-50"
-                          >
-                            {deleting === company.id ? "Deleting…" : "Delete"}
-                          </button>
-                        </td>
-                      </>
-                    )}
-                  </tr>
-                </React.Fragment>
-              ))}
+                          </td>
+                        </>
+                      )}
+                    </tr>
+                  </React.Fragment>
+                ))}
               </tbody>
             </table>
           </div>
@@ -414,7 +505,9 @@ export default function CompanyList({ initialCompanies, suggestionsLastGenerated
             ) : (
               <div className="inline-flex items-center gap-1.5 rounded-lg bg-gray-100 px-4 py-2 text-sm font-semibold text-gray-400 cursor-not-allowed select-none">
                 Next step: upload your resume
-                <span className="text-xs font-normal">(verify a URL first)</span>
+                <span className="text-xs font-normal">
+                  (verify a URL first)
+                </span>
               </div>
             )}
           </div>

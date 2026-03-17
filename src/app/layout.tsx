@@ -32,7 +32,7 @@ export default function RootLayout({
       >
         <Providers>
           <Nav />
-          <main className="mx-auto max-w-6xl px-4 pt-12 pb-8">{children}</main>
+          <main className="mx-auto max-w-6xl px-4 pt-12 pb-20">{children}</main>
           <FeedbackButton />
         </Providers>
       </body>

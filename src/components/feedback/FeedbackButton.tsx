@@ -58,7 +58,7 @@ export default function FeedbackButton() {
       {/* Trigger button */}
       <button
         onClick={handleOpen}
-        className="fixed bottom-6 right-6 z-50 flex items-center gap-1.5 rounded-full bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-lg hover:bg-indigo-700 transition-colors"
+        className="fixed bottom-6 left-6 z-50 flex items-center gap-1.5 rounded-full border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-600 shadow-md hover:bg-gray-50 hover:text-gray-800 transition-colors"
       >
         <svg className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
           <path d="M2 5a2 2 0 012-2h12a2 2 0 012 2v7a2 2 0 01-2 2H6l-4 4V5z" />
@@ -68,7 +68,7 @@ export default function FeedbackButton() {
 
       {/* Backdrop + modal */}
       {open && (
-        <div className="fixed inset-0 z-50 flex items-end justify-end p-4 sm:items-center sm:justify-center">
+        <div className="fixed inset-0 z-50 flex items-end justify-start p-4 sm:items-center sm:justify-center">
           <div
             className="absolute inset-0 bg-black/30"
             onClick={() => setOpen(false)}
