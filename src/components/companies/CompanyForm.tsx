@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import type { Company } from "@/types";
 
 // Derive a canonical URL from stored atsType + slug so the edit form pre-populates
@@ -132,8 +132,16 @@ export default function CompanyForm({
     initial ? derivedUrl(initial) : (prefill?.careersUrl ?? ""),
   );
   const didAutoDetect = useRef(false);
-  const [isActive, setIsActive] = useState(initial?.isActive ?? true);
   const [showTip, setShowTip] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = useCallback(() => {
+    if (!careersUrl) return;
+    navigator.clipboard.writeText(careersUrl).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    });
+  }, [careersUrl]);
 
   // Populated after detect; pre-set when editing an existing company
   const [detected, setDetected] = useState<{
@@ -222,7 +230,7 @@ export default function CompanyForm({
           name,
           atsType: detected.atsType,
           slug: detected.slug,
-          isActive,
+          isActive: true,
           sourceUrl: careersUrl,
         }),
       });
@@ -270,44 +278,86 @@ export default function CompanyForm({
           <label className="block text-sm font-medium text-gray-700">
             Careers page URL
           </label>
-          <div className="mt-1 flex items-baseline gap-1.5">
-            <p className="text-sm font-medium text-gray-700">
-              Paste the URL (ideally) with your preferred filters already
-              applied —{" "}
-              <span className="text-indigo-600">
-                location, team, or seniority.
-              </span>
-            </p>
+          <p className="mt-1 text-sm font-normal text-gray-500">
+            Paste the URL (ideally) with your preferred filters already applied —{" "}
+            <span className="text-indigo-600">location, team, or seniority.</span>{" "}
             <button
               type="button"
               onClick={() => setShowTip(true)}
-              className="shrink-0 text-xs text-indigo-500 hover:text-indigo-700 hover:underline whitespace-nowrap"
+              className="text-xs text-indigo-500 hover:text-indigo-700 hover:underline whitespace-nowrap"
             >
               Why this matters →
             </button>
+          </p>
+          <div className="relative mt-1.5">
+            <input
+              type="text"
+              required
+              value={careersUrl}
+              onChange={(e) => {
+                setCareersUrl(e.target.value);
+                setDetected(null);
+                setDetectError(null);
+              }}
+              onBlur={(e) => {
+                if (e.target.value.trim() && !detected) detectAts(e.target.value);
+              }}
+              onPaste={(e) => {
+                const pasted = e.clipboardData.getData("text");
+                if (pasted.trim()) {
+                  setTimeout(() => detectAts(pasted), 0);
+                }
+              }}
+              placeholder="https://stripe.com/jobs?location=united-states&teams=product"
+              className={`block w-full rounded-md border border-gray-300 px-3 py-2 text-sm font-mono shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 ${careersUrl ? "pr-24" : ""}`}
+            />
+            {careersUrl && (
+              <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-0.5">
+                {/* Clear */}
+                <button
+                  type="button"
+                  onClick={() => { setCareersUrl(""); setDetected(null); setDetectError(null); setTested(null); }}
+                  title="Clear"
+                  className="rounded p-1 text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
+                >
+                  <svg className="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor">
+                    <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+                  </svg>
+                </button>
+                {/* Copy */}
+                <button
+                  type="button"
+                  onClick={handleCopy}
+                  title={copied ? "Copied!" : "Copy URL"}
+                  className="rounded p-1 text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
+                >
+                  {copied ? (
+                    <svg className="h-3.5 w-3.5 text-green-500" viewBox="0 0 20 20" fill="currentColor">
+                      <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                    </svg>
+                  ) : (
+                    <svg className="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor">
+                      <path d="M8 3a1 1 0 011-1h2a1 1 0 110 2H9a1 1 0 01-1-1z" />
+                      <path d="M6 3a2 2 0 00-2 2v11a2 2 0 002 2h8a2 2 0 002-2V5a2 2 0 00-2-2 3 3 0 01-3 3H9a3 3 0 01-3-3z" />
+                    </svg>
+                  )}
+                </button>
+                {/* Visit */}
+                <a
+                  href={careersUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Open URL"
+                  className="rounded p-1 text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
+                >
+                  <svg className="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor">
+                    <path fillRule="evenodd" d="M4.25 5.5a.75.75 0 00-.75.75v8.5c0 .414.336.75.75.75h8.5a.75.75 0 00.75-.75v-4a.75.75 0 011.5 0v4A2.25 2.25 0 0112.75 17h-8.5A2.25 2.25 0 012 14.75v-8.5A2.25 2.25 0 014.25 4h5a.75.75 0 010 1.5h-5z" clipRule="evenodd" />
+                    <path fillRule="evenodd" d="M6.194 12.753a.75.75 0 001.06.053L16.5 4.44v2.81a.75.75 0 001.5 0v-4.5a.75.75 0 00-.75-.75h-4.5a.75.75 0 000 1.5h2.553l-9.056 8.194a.75.75 0 00-.053 1.06z" clipRule="evenodd" />
+                  </svg>
+                </a>
+              </div>
+            )}
           </div>
-          <input
-            type="text"
-            required
-            value={careersUrl}
-            onChange={(e) => {
-              setCareersUrl(e.target.value);
-              setDetected(null);
-              setDetectError(null);
-            }}
-            onBlur={(e) => {
-              if (e.target.value.trim() && !detected) detectAts(e.target.value);
-            }}
-            onPaste={(e) => {
-              const pasted = e.clipboardData.getData("text");
-              if (pasted.trim()) {
-                // run after state update so the input value is set
-                setTimeout(() => detectAts(pasted), 0);
-              }
-            }}
-            placeholder="https://stripe.com/jobs?location=united-states&teams=product"
-            className="mt-1.5 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm font-mono shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-          />
 
           {(detecting || testing) && (
             <p className="mt-1.5 text-xs text-gray-400">Checking…</p>
@@ -338,20 +388,6 @@ export default function CompanyForm({
           {detectError && (
             <p className="mt-1.5 text-xs text-red-600">{detectError}</p>
           )}
-        </div>
-
-        {/* Active toggle */}
-        <div className="flex items-center gap-2">
-          <input
-            type="checkbox"
-            id="isActive"
-            checked={isActive}
-            onChange={(e) => setIsActive(e.target.checked)}
-            className="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
-          />
-          <label htmlFor="isActive" className="text-sm text-gray-700">
-            Active (include in daily scrape)
-          </label>
         </div>
 
         {error && <p className="text-sm text-red-600">{error}</p>}
