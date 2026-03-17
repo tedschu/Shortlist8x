@@ -5,7 +5,12 @@ import CompanyList from "@/components/companies/CompanyList";
 import SetupPageBadge from "@/components/setup/SetupPageBadge";
 import { computeSetupScore } from "@/lib/setupScore";
 
-export default async function CompaniesPage() {
+export default async function CompaniesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ onboarded?: string }>;
+}) {
+  const { onboarded } = await searchParams;
   const session = await getServerSession(authOptions);
   const userId = session!.user!.id;
 
@@ -38,10 +43,11 @@ export default async function CompaniesPage() {
         </div>
         <SetupPageBadge
           score={score}
-          earned={score.companies >= 30}
-          hint="Add at least 5 companies"
-          doneText="5+ companies tracked ✓"
-          congratsText="Well done — 5+ companies added! Keep adding, or go to the next step."
+          earned={score.companies >= 6}
+          initialCelebrating={onboarded === "true" && score.companies >= 6}
+          hint="Add at least 1 company (5+ recommended)"
+          doneText="Companies added ✓"
+          congratsText="Well done — companies added! Keep adding for full score, or go to the next step."
           nextHref="/resumes"
           nextLabel="Upload your resume →"
         />

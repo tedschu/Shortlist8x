@@ -37,6 +37,7 @@ model Company {
   slug              String
   sourceUrl         String?  // normalized original URL the user typed (used for cache lookups)
   isActive              Boolean  @default(true)
+  urlVerified           Boolean  @default(true)
   lastScrapeWarning     String?
   steelFailCount        Int      @default(0)
   consecutiveZeroRuns   Int      @default(0)

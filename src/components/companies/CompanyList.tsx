@@ -1,10 +1,79 @@
 "use client";
 
-import { useState } from "react";
+import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import CompanyForm from "./CompanyForm";
 import CompanySuggestionsPanel from "./CompanySuggestionsPanel";
 import type { Company } from "@/types";
+
+function getCompanyBoardUrl(company: Company): string | null {
+  if (company.atsType === "manual") return company.sourceUrl ?? null;
+  const urls: Record<string, string> = {
+    greenhouse: `https://boards.greenhouse.io/${company.slug}`,
+    lever: `https://jobs.lever.co/${company.slug}`,
+    ashby: `https://jobs.ashbyhq.com/${company.slug}`,
+    workday: company.slug,
+    workable: `https://apply.workable.com/${company.slug}`,
+    recruitee: `https://${company.slug}.recruitee.com`,
+    homerun: company.slug,
+    rippling: `https://ats.rippling.com/${company.slug}`,
+    teamtailor: `https://${company.slug}.teamtailor.com`,
+    smartrecruiters: `https://careers.smartrecruiters.com/${company.slug}`,
+    bamboohr: `https://${company.slug}.bamboohr.com/careers`,
+    breezy: `https://${company.slug}.breezy.hr`,
+    icims: `https://${company.slug}.icims.com/jobs/search`,
+  };
+  return urls[company.atsType] ?? company.sourceUrl ?? null;
+}
+
+function ExternalLinkIcon() {
+  return (
+    <svg className="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+      <path fillRule="evenodd" d="M4.25 5.5a.75.75 0 00-.75.75v8.5c0 .414.336.75.75.75h8.5a.75.75 0 00.75-.75v-4a.75.75 0 011.5 0v4A2.25 2.25 0 0112.75 17h-8.5A2.25 2.25 0 012 14.75v-8.5A2.25 2.25 0 014.25 4h5a.75.75 0 010 1.5h-5z" clipRule="evenodd" />
+      <path fillRule="evenodd" d="M6.194 12.753a.75.75 0 001.06.053L16.5 4.44v2.81a.75.75 0 001.5 0v-4.5a.75.75 0 00-.75-.75h-4.5a.75.75 0 000 1.5h2.553l-9.056 8.194a.75.75 0 00-.053 1.06z" clipRule="evenodd" />
+    </svg>
+  );
+}
+
+function OnboardingModal({ onDismiss }: { onDismiss: () => void }) {
+  return (
+    <div className="rounded-xl border border-amber-200 bg-amber-50 p-5 shadow-sm">
+      <div className="flex items-start justify-between gap-4">
+        <h2 className="text-sm font-bold text-gray-900">A few quick steps before you run your first digest</h2>
+        <button onClick={onDismiss} className="shrink-0 text-gray-400 hover:text-gray-600 transition-colors text-lg leading-none">✕</button>
+      </div>
+      <ul className="mt-3 space-y-2.5">
+        <li className="flex gap-3">
+          <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-amber-100 text-xs font-bold text-amber-700">1</span>
+          <div>
+            <p className="text-sm font-medium text-gray-800">Verify the job board URLs</p>
+            <p className="mt-0.5 text-xs text-gray-500">We found these automatically — click <span className="font-medium text-amber-600">Check this URL</span> next to each company to confirm the link is correct.</p>
+          </div>
+        </li>
+        <li className="flex gap-3">
+          <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-xs font-bold text-indigo-700">2</span>
+          <div>
+            <p className="text-sm font-medium text-gray-800">Add filters to narrow results</p>
+            <p className="mt-0.5 text-xs text-gray-500">Many job boards let you filter by location, team, or role. If you add those filters to the URL, we&apos;ll only scrape the jobs that match.</p>
+          </div>
+        </li>
+        <li className="flex gap-3">
+          <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-700">3</span>
+          <div>
+            <p className="text-sm font-medium text-gray-800">Check out suggested companies</p>
+            <p className="mt-0.5 text-xs text-gray-500">We&apos;ve added a few companies you might also want to track based on the ones you entered.</p>
+          </div>
+        </li>
+      </ul>
+      <button
+        onClick={onDismiss}
+        className="mt-4 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 transition-colors"
+      >
+        Got it, let me review →
+      </button>
+    </div>
+  );
+}
 
 const ATS_LABELS: Record<string, string> = {
   greenhouse: "Greenhouse",
@@ -60,6 +129,10 @@ export default function CompanyList({ initialCompanies, suggestionsLastGenerated
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<Company | null>(null);
   const [deleting, setDeleting] = useState<number | null>(null);
+  const [showOnboardingModal, setShowOnboardingModal] = useState(
+    () => initialCompanies.some((c) => !c.urlVerified)
+  );
+
   function handleCreated(company: Company) {
     setCompanies((prev) => [...prev, company].sort((a, b) => a.name.localeCompare(b.name)));
     setShowForm(false);
@@ -67,7 +140,20 @@ export default function CompanyList({ initialCompanies, suggestionsLastGenerated
   }
 
   function handleUpdated(company: Company) {
-    setCompanies((prev) => prev.map((c) => (c.id === company.id ? company : c)));
+    // If the user saved edits on an unverified company, auto-mark it verified
+    const wasUnverified = companies.find((c) => c.id === company.id)?.urlVerified === false;
+    setCompanies((prev) =>
+      prev.map((c) =>
+        c.id === company.id ? { ...company, urlVerified: wasUnverified ? true : company.urlVerified } : c
+      )
+    );
+    if (wasUnverified) {
+      fetch(`/api/companies/${company.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ urlVerified: true }),
+      });
+    }
     setEditing(null);
     router.refresh();
   }
@@ -86,6 +172,7 @@ export default function CompanyList({ initialCompanies, suggestionsLastGenerated
 
   return (
     <div className="space-y-6">
+      {showOnboardingModal && <OnboardingModal onDismiss={() => setShowOnboardingModal(false)} />}
       {companies.length === 0 && !showForm ? (
         <div className="rounded-lg border border-dashed border-gray-300 bg-white p-10 text-center">
           <p className="text-sm text-gray-500">No companies yet.</p>
@@ -130,6 +217,7 @@ export default function CompanyList({ initialCompanies, suggestionsLastGenerated
                     initial={editing}
                     onSuccess={handleUpdated}
                     onCancel={() => setEditing(null)}
+                    saveLabel={!company.urlVerified ? "Looks good ✓" : undefined}
                   />
                 ) : (
                   <div className="space-y-2">
@@ -141,18 +229,42 @@ export default function CompanyList({ initialCompanies, suggestionsLastGenerated
                         {company.isActive ? "Active" : "Paused"}
                       </span>
                     </div>
-                    <div className="flex items-center gap-2 text-xs text-gray-500">
-                      <span className="rounded bg-gray-100 px-1.5 py-0.5 font-medium text-gray-600">
+                    <div className="flex items-center gap-2 text-xs text-gray-400">
+                      <span className="rounded bg-gray-100 px-1.5 py-0.5 font-medium text-gray-400">
                         {ATS_LABELS[company.atsType]}
                       </span>
-                      <span className="font-mono truncate text-gray-400" title={company.slug}>
+                      <span className="font-mono truncate text-gray-300" title={company.slug}>
                         {company.slug}
                       </span>
                     </div>
                     <div className="flex gap-3 pt-1">
-                      <button onClick={() => setEditing(company)} className="text-sm text-indigo-600 hover:underline">
-                        Edit
-                      </button>
+                      {!company.urlVerified ? (
+                        <button
+                          onClick={() => {
+                            const url = getCompanyBoardUrl(company);
+                            if (url) window.open(url, "_blank", "noopener");
+                            setEditing(company);
+                          }}
+                          className="text-sm font-medium text-amber-600 hover:text-amber-700 hover:underline"
+                        >
+                          ⚠ Check this URL
+                        </button>
+                      ) : (
+                        <button onClick={() => setEditing(company)} className="text-sm text-indigo-600 hover:underline">
+                          Edit
+                        </button>
+                      )}
+                      {getCompanyBoardUrl(company) && (
+                        <a
+                          href={getCompanyBoardUrl(company)!}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-gray-400 hover:text-gray-600 transition-colors"
+                          title="Open job board"
+                        >
+                          <ExternalLinkIcon />
+                        </a>
+                      )}
                       <button
                         onClick={() => handleDelete(company.id)}
                         disabled={deleting === company.id}
@@ -181,21 +293,23 @@ export default function CompanyList({ initialCompanies, suggestionsLastGenerated
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {companies.map((company) => (
-                  <tr key={company.id}>
+                <React.Fragment key={company.id}>
+                  <tr>
                     {editing?.id === company.id ? (
                       <td colSpan={5} className="px-4 py-4">
                         <CompanyForm
                           initial={editing}
                           onSuccess={handleUpdated}
                           onCancel={() => setEditing(null)}
+                          saveLabel={!editing.urlVerified ? "Looks good ✓" : undefined}
                         />
                       </td>
                     ) : (
                       <>
                         <td className="px-4 py-3 font-medium text-gray-900">{company.name}</td>
-                        <td className="px-4 py-3 text-gray-600">{ATS_LABELS[company.atsType]}</td>
+                        <td className="px-4 py-3 text-gray-400">{ATS_LABELS[company.atsType]}</td>
                         <td className="max-w-xs px-4 py-3">
-                          <span className="block truncate font-mono text-gray-500 text-xs" title={company.slug}>
+                          <span className="block truncate font-mono text-gray-300 text-xs" title={company.slug}>
                             {company.slug}
                           </span>
                         </td>
@@ -207,9 +321,33 @@ export default function CompanyList({ initialCompanies, suggestionsLastGenerated
                           </span>
                         </td>
                         <td className="px-4 py-3 text-right">
-                          <button onClick={() => setEditing(company)} className="mr-3 text-indigo-600 hover:underline">
-                            Edit
-                          </button>
+                          {!company.urlVerified ? (
+                            <button
+                              onClick={() => {
+                                const url = getCompanyBoardUrl(company);
+                                if (url) window.open(url, "_blank", "noopener");
+                                setEditing(company);
+                              }}
+                              className="mr-3 font-medium text-amber-600 hover:text-amber-700 hover:underline"
+                            >
+                              ⚠ Check this URL
+                            </button>
+                          ) : (
+                            <button onClick={() => setEditing(company)} className="mr-3 text-indigo-600 hover:underline">
+                              Edit
+                            </button>
+                          )}
+                          {getCompanyBoardUrl(company) && (
+                            <a
+                              href={getCompanyBoardUrl(company)!}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="mr-3 inline-flex items-center text-gray-400 hover:text-gray-600 transition-colors"
+                              title="Open job board"
+                            >
+                              <ExternalLinkIcon />
+                            </a>
+                          )}
                           <button
                             onClick={() => handleDelete(company.id)}
                             disabled={deleting === company.id}
@@ -221,7 +359,8 @@ export default function CompanyList({ initialCompanies, suggestionsLastGenerated
                       </>
                     )}
                   </tr>
-                ))}
+                </React.Fragment>
+              ))}
               </tbody>
             </table>
           </div>

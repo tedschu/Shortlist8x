@@ -1,0 +1,296 @@
+"use client";
+
+import { useState, useRef, useEffect, KeyboardEvent } from "react";
+import { useRouter } from "next/navigation";
+
+const LOADING_STEPS = [
+  { label: "Saving your target roles…" },
+  { label: "Finding job boards for your companies…" },
+  { label: "Checking their URLs…" },
+  { label: "Suggesting related companies…" },
+];
+
+function LoadingModal({ step }: { step: number }) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
+      <div className="w-full max-w-sm rounded-2xl bg-white p-8 shadow-2xl">
+        <div className="mb-6 flex justify-center">
+          <svg className="h-8 w-8 animate-spin text-indigo-500" viewBox="0 0 24 24" fill="none">
+            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4l3-3-3-3v4a8 8 0 00-8 8h4z" />
+          </svg>
+        </div>
+        <h3 className="mb-5 text-center text-base font-bold text-gray-900">
+          Building your shortlist…
+        </h3>
+        <div className="space-y-3">
+          {LOADING_STEPS.map((s, i) => {
+            const done = i < step;
+            const active = i === step;
+            return (
+              <div key={i} className="flex items-center gap-3">
+                <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-all duration-500 ${
+                  done
+                    ? "border-indigo-500 bg-indigo-500"
+                    : active
+                      ? "border-indigo-400 bg-white"
+                      : "border-gray-200 bg-white"
+                }`}>
+                  {done && (
+                    <svg className="h-2.5 w-2.5 text-white" viewBox="0 0 8 8" fill="none">
+                      <path d="M1.5 4L3.5 6L6.5 2" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  )}
+                  {active && <span className="h-2 w-2 rounded-full bg-indigo-400 animate-pulse" />}
+                </span>
+                <span className={`text-sm transition-colors duration-300 ${
+                  done ? "text-gray-400 line-through" : active ? "font-medium text-gray-900" : "text-gray-300"
+                }`}>
+                  {s.label}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Pill({ label, onRemove }: { label: string; onRemove: () => void }) {
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full bg-indigo-100 px-3 py-1 text-sm font-medium text-indigo-700">
+      {label}
+      <button
+        type="button"
+        onClick={onRemove}
+        className="ml-0.5 text-indigo-400 hover:text-indigo-600 transition-colors leading-none"
+        aria-label={`Remove ${label}`}
+      >
+        ×
+      </button>
+    </span>
+  );
+}
+
+function PillInput({
+  pills,
+  onAdd,
+  onRemove,
+  placeholder,
+  disabled,
+}: {
+  pills: string[];
+  onAdd: (value: string) => void;
+  onRemove: (index: number) => void;
+  placeholder: string;
+  disabled?: boolean;
+}) {
+  const [inputValue, setInputValue] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  function commitInput(raw: string) {
+    const values = raw
+      .split(",")
+      .map((v) => v.trim())
+      .filter(Boolean);
+    values.forEach((v) => onAdd(v));
+    setInputValue("");
+  }
+
+  function handleKeyDown(e: KeyboardEvent<HTMLInputElement>) {
+    if (e.key === "Enter" || e.key === ",") {
+      e.preventDefault();
+      if (inputValue.trim()) commitInput(inputValue);
+    } else if (e.key === "Backspace" && inputValue === "" && pills.length > 0) {
+      onRemove(pills.length - 1);
+    }
+  }
+
+  return (
+    <div
+      className="flex min-h-[42px] flex-wrap items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-2 focus-within:border-indigo-400 focus-within:ring-1 focus-within:ring-indigo-400 cursor-text"
+      onClick={() => inputRef.current?.focus()}
+    >
+      {pills.map((p, i) => (
+        <Pill key={i} label={p} onRemove={() => onRemove(i)} />
+      ))}
+      <input
+        ref={inputRef}
+        type="text"
+        value={inputValue}
+        onChange={(e) => setInputValue(e.target.value)}
+        onKeyDown={handleKeyDown}
+        onBlur={() => { if (inputValue.trim()) commitInput(inputValue); }}
+        placeholder={pills.length === 0 ? placeholder : "Add more…"}
+        disabled={disabled}
+        className="min-w-[120px] flex-1 border-none bg-transparent p-0 text-sm text-gray-700 placeholder-gray-400 focus:outline-none focus:ring-0 disabled:opacity-50"
+      />
+    </div>
+  );
+}
+
+/** Reverse-geocode lat/lng to a city string using OpenStreetMap Nominatim (free, no key). */
+async function reverseGeocode(lat: number, lng: number): Promise<string | null> {
+  try {
+    const res = await fetch(
+      `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json`,
+      { headers: { "User-Agent": "Shortlist8x/1.0" } }
+    );
+    if (!res.ok) return null;
+    const data = await res.json();
+    const city =
+      data.address?.city ||
+      data.address?.town ||
+      data.address?.village ||
+      data.address?.county;
+    const country = data.address?.country;
+    if (city && country) return `${city}, ${country}`;
+    if (city) return city;
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export default function OnboardingPanel() {
+  const router = useRouter();
+  const [roles, setRoles] = useState<string[]>([]);
+  const [companies, setCompanies] = useState<string[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [loadingStep, setLoadingStep] = useState(0);
+
+  useEffect(() => {
+    if (!loading) { setLoadingStep(0); return; }
+    const interval = setInterval(() => {
+      setLoadingStep((prev) => Math.min(prev + 1, LOADING_STEPS.length - 1));
+    }, 2500);
+    return () => clearInterval(interval);
+  }, [loading]);
+
+  const hasRoles = roles.length > 0;
+  const hasCompanies = companies.length > 0;
+
+  function addRole(value: string) {
+    if (!roles.includes(value)) setRoles((prev) => [...prev, value]);
+  }
+  function removeRole(index: number) {
+    setRoles((prev) => prev.filter((_, i) => i !== index));
+  }
+  function addCompany(value: string) {
+    if (!companies.includes(value)) setCompanies((prev) => [...prev, value]);
+  }
+  function removeCompany(index: number) {
+    setCompanies((prev) => prev.filter((_, i) => i !== index));
+  }
+
+  async function handleSubmit() {
+    if (!hasRoles || !hasCompanies || loading) return;
+    setLoading(true);
+
+    // Try to get browser location for better suggestions
+    let locationHint: string | undefined;
+    try {
+      const pos = await new Promise<GeolocationPosition>((resolve, reject) =>
+        navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 5000 })
+      );
+      locationHint =
+        (await reverseGeocode(pos.coords.latitude, pos.coords.longitude)) ?? undefined;
+    } catch {
+      // Location unavailable — proceed without it
+    }
+
+    try {
+      const res = await fetch("/api/onboarding/complete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ roles, companies, locationHint }),
+      });
+
+      if (!res.ok) {
+        console.error("[onboarding] API error:", await res.text());
+        return;
+      }
+
+      router.push("/companies?onboarded=true");
+    } catch (err) {
+      console.error("[onboarding] Submit error:", err);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <>
+    {loading && <LoadingModal step={loadingStep} />}
+    <div className="spinning-border">
+      <div className="bg-white p-6">
+      {/* Header */}
+      <span className="inline-flex items-center rounded-full bg-indigo-100 px-3 py-1 text-xs font-semibold uppercase tracking-widest text-indigo-600">
+        Now let&apos;s make it yours
+      </span>
+
+      {/* Step 1: Roles */}
+      <div className="mt-4">
+        <h3 className="text-base font-bold text-gray-900">What roles are you targeting?</h3>
+        <p className="mt-0.5 text-sm text-gray-500">
+          Type your target job titles, separated by commas.
+        </p>
+        <div className="mt-3">
+          <PillInput
+            pills={roles}
+            onAdd={addRole}
+            onRemove={removeRole}
+            placeholder="e.g. Frontend Engineer, Software Engineer, Product Manager"
+            disabled={loading}
+          />
+        </div>
+      </div>
+
+      {/* Step 2: Companies — unlocks after ≥1 role */}
+      {hasRoles && (
+        <>
+          <div className="my-5 h-px bg-gray-100" />
+          <div>
+            <h3 className="text-base font-bold text-gray-900">
+              Add at least one company on your radar
+            </h3>
+            <p className="mt-0.5 text-sm text-gray-500">
+              Separate with commas — you&apos;ll build the full list next.
+            </p>
+            <div className="mt-3">
+              <PillInput
+                pills={companies}
+                onAdd={addCompany}
+                onRemove={removeCompany}
+                placeholder="e.g. Stripe, Figma, Vercel"
+                disabled={loading}
+              />
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* Step 3: Submit — unlocks after ≥1 company */}
+      {hasRoles && hasCompanies && (
+        <>
+          <div className="my-5 h-px bg-gray-100" />
+          <div className="flex items-center justify-between gap-4">
+            <p className="text-sm text-gray-500">
+              We&apos;ll save these and take you to finish building your shortlist.
+            </p>
+            <button
+              onClick={handleSubmit}
+              disabled={loading}
+              className="shrink-0 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-60 transition-colors"
+            >
+              Finish your shortlist →
+            </button>
+          </div>
+        </>
+      )}
+      </div>
+    </div>
+    </>
+  );
+}

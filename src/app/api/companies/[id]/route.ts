@@ -36,7 +36,7 @@ export async function PUT(request: Request, { params }: Params) {
   if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const { id } = await params;
   const body = await request.json();
-  const { name, atsType, slug, isActive } = body;
+  const { name, atsType, slug, isActive, urlVerified } = body;
 
   if (atsType && !ATS_TYPES.includes(atsType)) {
     return NextResponse.json(
@@ -53,6 +53,7 @@ export async function PUT(request: Request, { params }: Params) {
         ...(atsType !== undefined && { atsType }),
         ...(slug !== undefined && { slug: normalizeSlug(slug) }),
         ...(isActive !== undefined && { isActive }),
+        ...(urlVerified !== undefined && { urlVerified }),
       },
     });
     if (company.count === 0) return NextResponse.json({ error: "Not found" }, { status: 404 });

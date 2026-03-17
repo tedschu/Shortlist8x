@@ -64,7 +64,7 @@ export default async function DashboardPage() {
   return (
     <div className="space-y-8">
       <QuickStartPanel
-        defaultOpen={!(companyCount > 0 && hasPreferences && resumeCount > 0)}
+        defaultOpen={companyCount > 0 && !(hasPreferences && resumeCount > 0)}
         firstName={session?.user?.name?.split(" ")[0]}
         companyCount={companyCount}
         hasPreferences={hasPreferences}

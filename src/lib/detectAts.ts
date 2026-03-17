@@ -179,18 +179,14 @@ export const BLOCKED_HOSTS = new Set([
  * We check board existence only — 0 current jobs is still a valid board.
  * Returns true for ATS types we cannot verify via a fast public API.
  */
-async function verifyAtsSlug(atsType: string, slug: string): Promise<boolean> {
+export async function verifyAtsSlug(atsType: string, slug: string): Promise<boolean> {
   const signal = AbortSignal.timeout(8_000);
   try {
     if (atsType === "greenhouse") {
-      let res = await fetch(`https://boards.greenhouse.io/${slug}/jobs`, {
+      // boards.greenhouse.io/{slug}/jobs returns HTML — use the JSON boards API directly
+      const res = await fetch(`https://boards-api.greenhouse.io/v1/boards/${slug}/jobs?per_page=1`, {
         headers: { "User-Agent": "JobTracker/1.0" }, signal,
       });
-      if (res.status === 404) {
-        res = await fetch(`https://boards-api.greenhouse.io/v1/boards/${slug}/jobs`, {
-          headers: { "User-Agent": "JobTracker/1.0" }, signal: AbortSignal.timeout(8_000),
-        });
-      }
       if (!res.ok) return false;
       const data = await res.json();
       return Array.isArray(data.jobs);
@@ -204,15 +200,13 @@ async function verifyAtsSlug(atsType: string, slug: string): Promise<boolean> {
       return Array.isArray(data);
     }
     if (atsType === "ashby") {
-      const res = await fetch("https://api.ashbyhq.com/posting-api/job-board", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "User-Agent": "JobTracker/1.0" },
-        body: JSON.stringify({ organizationHostedJobsPageName: slug }),
-        signal,
+      // Public API: GET /posting-api/job-board/{slug} — no auth required
+      const res = await fetch(`https://api.ashbyhq.com/posting-api/job-board/${slug}`, {
+        headers: { "User-Agent": "JobTracker/1.0" }, signal,
       });
       if (!res.ok) return false;
       const data = await res.json();
-      return Array.isArray(data.results);
+      return Array.isArray(data.jobs);
     }
     if (atsType === "workable") {
       const res = await fetch(`https://apply.workable.com/api/v1/widget/accounts/${slug}`, {

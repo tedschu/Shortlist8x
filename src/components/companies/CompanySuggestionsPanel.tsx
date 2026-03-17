@@ -138,8 +138,10 @@ export default function CompanySuggestionsPanel({
             <div className="flex items-center gap-2">
               <span className="text-sm font-medium text-gray-700">Companies you might want to track</span>
               {suggestions.length > 0 && (
-                <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-medium text-indigo-700">
-                  {suggestions.length}
+                <span className="spinning-border-pill">
+                  <span className="bg-indigo-100 px-2 py-0.5 text-xs font-medium text-indigo-700">
+                    {suggestions.length}
+                  </span>
                 </span>
               )}
             </div>

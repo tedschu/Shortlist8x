@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import type { SetupScore } from "@/lib/setupScore";
-import { SCORE_COLORS, SCORE_MAX } from "@/lib/setupScore";
+import { SCORE_COLORS, SCORE_MAX, SCORE_EARNED_AT } from "@/lib/setupScore";
 
 // SVG donut using the "circumference = 100" trick.
 // r ≈ 15.9155 → circumference = 2π × 15.9155 ≈ 100
@@ -28,7 +28,7 @@ export const STEP_LABELS: Record<SegmentKey, string> = {
 };
 
 export const STEP_DESCRIPTIONS: Record<SegmentKey, string> = {
-  companies: "The whole thing runs on this — pick 5–10 companies you'd genuinely want to work at.",
+  companies: "Add 1 company to unlock the pipeline. Add 5 for full score — pick ones you'd genuinely want to work at.",
   resume: "So the AI can match roles against your actual background.",
   preferences: "Target roles, seniority level, keywords — this sharpens every match.",
   schedule: "Get a ranked email digest of new postings each morning.",
@@ -51,7 +51,9 @@ export const SEGMENTS: { key: SegmentKey; label: string; href: string; hint: (sc
     hint: (s) =>
       s.companies >= 30
         ? "5+ companies tracked ✓"
-        : "Track at least 5 companies to earn this score.",
+        : s.companies > 0
+          ? "Add more companies to earn full score (5 needed)."
+          : "Add at least 1 company to unlock the pipeline, 5 for full score.",
   },
   {
     key: "resume",
@@ -104,7 +106,7 @@ export function DonutSvg({ score, size }: { score: SetupScore; size: number }) {
     return { key, filled, offset, color: SCORE_COLORS[key], pts, max };
   });
 
-  return (
+  const svg = (
     <svg width={size} height={size} viewBox="0 0 44 44">
       {/* Track (grey background ring) */}
       <circle
@@ -141,6 +143,8 @@ export function DonutSvg({ score, size }: { score: SetupScore; size: number }) {
       </text>
     </svg>
   );
+
+  return svg;
 }
 
 function ScoreModal({ score, onClose }: { score: SetupScore; onClose: () => void }) {
@@ -183,7 +187,7 @@ function ScoreModal({ score, onClose }: { score: SetupScore; onClose: () => void
         {/* Rows */}
         <div className="mt-4 divide-y divide-gray-100">
           {SEGMENTS.map(({ key, href }) => {
-            const earned = score[key] >= SCORE_MAX[key];
+            const earned = score[key] >= SCORE_EARNED_AT[key];
             const required = REQUIRED_TO_RUN.has(key);
             const isCurrent = key === currentKey;
             return (
@@ -259,20 +263,24 @@ export function SetupScoreDonut({ score, size = 52 }: { score: SetupScore; size?
 /** Small badge for setup page headers */
 export function SetupScoreBadge({ score, celebrate = false }: { score: SetupScore; celebrate?: boolean }) {
   const [open, setOpen] = useState(false);
+  const incomplete = score.total < 100;
+  const button = (
+    <button
+      type="button"
+      onClick={() => setOpen(true)}
+      className={`flex items-center gap-1.5 rounded-full border bg-white pl-1 pr-2.5 py-0.5 shadow-sm hover:shadow transition-shadow focus:outline-none ${celebrate || incomplete ? "border-transparent" : "border-gray-200"}`}
+      title="View setup score"
+    >
+      <DonutSvg score={score} size={28} />
+      <span className="text-xs font-semibold text-gray-700 tabular-nums">
+        {score.total}%
+      </span>
+    </button>
+  );
   return (
     <>
       {open && <ScoreModal score={score} onClose={() => setOpen(false)} />}
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className={`flex items-center gap-1.5 rounded-full border bg-white pl-1 pr-2.5 py-0.5 shadow-sm hover:shadow transition-shadow focus:outline-none ${celebrate ? "border-transparent" : "border-gray-200"}`}
-        title="View setup score"
-      >
-        <DonutSvg score={score} size={28} />
-        <span className="text-xs font-semibold text-gray-700 tabular-nums">
-          {score.total}%
-        </span>
-      </button>
+      {incomplete ? <span className="spinning-border-pill">{button}</span> : button}
     </>
   );
 }

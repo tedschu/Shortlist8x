@@ -13,6 +13,7 @@ interface Props {
   congratsText: string;
   nextHref?: string;
   nextLabel?: string;
+  initialCelebrating?: boolean;
 }
 
 export default function SetupPageBadge({
@@ -23,14 +24,24 @@ export default function SetupPageBadge({
   congratsText,
   nextHref,
   nextLabel = "Next step →",
+  initialCelebrating = false,
 }: Props) {
-  const [celebrating, setCelebrating] = useState(false);
+  const [celebrating, setCelebrating] = useState(initialCelebrating);
   const prevEarned = useRef(earned);
 
+  // Kick off 20s timer on first mount if celebrating (e.g. just onboarded)
+  useEffect(() => {
+    if (!initialCelebrating) return;
+    const t = setTimeout(() => setCelebrating(false), 20000);
+    return () => clearTimeout(t);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Also fire when earned transitions false → true within the same session
   useEffect(() => {
     if (!prevEarned.current && earned) {
       setCelebrating(true);
-      const t = setTimeout(() => setCelebrating(false), 7000);
+      const t = setTimeout(() => setCelebrating(false), 20000);
       prevEarned.current = earned;
       return () => clearTimeout(t);
     }

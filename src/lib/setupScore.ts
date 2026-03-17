@@ -20,7 +20,8 @@ export interface SetupScoreInput {
 export function computeSetupScore(input: SetupScoreInput): SetupScore {
   const resume = input.resumeCount >= 1 ? 20 : 0;
 
-  const companies = input.companyCount >= 5 ? 30 : 0; // at least 5 companies
+  // Partial credit: 1 company = 6pts (unlocks pipeline), full credit at 5 companies = 30pts
+  const companies = Math.round((Math.min(input.companyCount, 5) / 5) * 30);
 
   const preferences =
     (input.targetRoles.length > 0 ? 10 : 0) +
@@ -53,6 +54,16 @@ export const SCORE_COLORS = {
 export const SCORE_MAX = {
   resume: 20,
   companies: 30,
+  preferences: 30,
+  schedule: 10,
+  ratings: 10,
+} as const;
+
+// Minimum score to consider a step "earned" (checkmark + unlocks run).
+// Companies only requires 1 company (6pts); all others require full score.
+export const SCORE_EARNED_AT = {
+  resume: 20,
+  companies: 6,
   preferences: 30,
   schedule: 10,
   ratings: 10,

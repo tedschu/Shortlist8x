@@ -117,6 +117,7 @@ interface Props {
   prefill?: { name: string; careersUrl: string };
   onSuccess: (company: Company) => void;
   onCancel?: () => void;
+  saveLabel?: string;
 }
 
 export default function CompanyForm({
@@ -124,6 +125,7 @@ export default function CompanyForm({
   prefill,
   onSuccess,
   onCancel,
+  saveLabel,
 }: Props) {
   const [name, setName] = useState(initial?.name ?? prefill?.name ?? "");
   const [careersUrl, setCareersUrl] = useState(
@@ -240,7 +242,7 @@ export default function CompanyForm({
     : detecting
       ? "Detecting…"
       : initial
-        ? "Save changes"
+        ? (saveLabel ?? "Save changes")
         : "Add company";
   const submitDisabled = saving || detecting || !detected;
 

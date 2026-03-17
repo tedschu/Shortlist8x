@@ -17,3 +17,55 @@ body {
   color: var(--foreground);
   font-family: var(--font-geist-sans), system-ui, sans-serif;
 }
+
+@property --border-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes spin-border {
+  to { --border-angle: 360deg; }
+}
+
+.spinning-border {
+  position: relative;
+  border-radius: 0.75rem;
+  padding: 1.2px;
+  background: conic-gradient(
+    from var(--border-angle),
+    #818cf8,
+    #34d399,
+    #a78bfa,
+    #fbbf24,
+    #fb7185,
+    #818cf8
+  );
+  animation: spin-border 4s linear infinite;
+  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.08);
+}
+
+.spinning-border > * {
+  border-radius: calc(0.75rem - 2px);
+}
+
+.spinning-border-pill {
+  position: relative;
+  border-radius: 9999px;
+  padding: 1.2px;
+  background: conic-gradient(
+    from var(--border-angle),
+    #818cf8,
+    #34d399,
+    #a78bfa,
+    #fbbf24,
+    #fb7185,
+    #818cf8
+  );
+  animation: spin-border 4s linear infinite;
+  display: inline-flex;
+}
+
+.spinning-border-pill > * {
+  border-radius: 9999px;
+}
