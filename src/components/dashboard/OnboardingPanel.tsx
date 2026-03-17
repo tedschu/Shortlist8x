@@ -139,15 +139,21 @@ async function reverseGeocode(lat: number, lng: number): Promise<string | null> 
     );
     if (!res.ok) return null;
     const data = await res.json();
-    const city =
-      data.address?.city ||
-      data.address?.town ||
-      data.address?.village ||
-      data.address?.county;
-    const country = data.address?.country;
-    if (city && country) return `${city}, ${country}`;
-    if (city) return city;
-    return null;
+    const addr = data.address ?? {};
+    const city = addr.city || addr.town || addr.village || addr.county;
+    if (!city) return null;
+
+    const countryCode = (addr.country_code ?? "").toLowerCase();
+    if (countryCode === "us") {
+      // Use state abbreviation from ISO3166-2-lvl4 ("US-NY" → "NY") if available,
+      // otherwise fall back to the full state name.
+      const iso = addr["ISO3166-2-lvl4"] ?? "";
+      const stateAbbr = iso.startsWith("US-") ? iso.slice(3) : (addr.state ?? "");
+      return stateAbbr ? `${city}, ${stateAbbr}, USA` : `${city}, USA`;
+    }
+
+    // For all other countries include the country name for clarity.
+    return addr.country ? `${city}, ${addr.country}` : city;
   } catch {
     return null;
   }

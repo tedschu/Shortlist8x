@@ -75,7 +75,7 @@ async function generateOnboardingSuggestions(
   locationHint?: string
 ): Promise<Array<{ name: string; reason: string; careersUrl?: string }>> {
   const locationContext = locationHint
-    ? `The user appears to be in ${locationHint}. Prefer companies with offices there or that are remote-friendly.`
+    ? `The user is located in ${locationHint} (treat this as their exact location — do not reinterpret it). Prefer companies with offices there or that are remote-friendly.`
     : "No location preference — suggest companies regardless of location.";
 
   const prompt = `You are helping a new job seeker set up their job search.
