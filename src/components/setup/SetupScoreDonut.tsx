@@ -135,9 +135,9 @@ export function DonutSvg({ score, size }: { score: SetupScore; size: number }) {
         x={CX} y={CY + 0.5}
         textAnchor="middle"
         dominantBaseline="middle"
-        fontSize={size < 50 ? "7" : "11"}
+        fontSize={score.total === 100 ? (size < 50 ? "6" : "9") : (size < 50 ? "7" : "11")}
         fontWeight="700"
-        fill="#1f2937"
+        fill={score.total === 100 ? "#16a34a" : "#1f2937"}
       >
         {score.total}%
       </text>
