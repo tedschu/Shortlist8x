@@ -135,7 +135,7 @@ export function DonutSvg({ score, size }: { score: SetupScore; size: number }) {
         x={CX} y={CY + 0.5}
         textAnchor="middle"
         dominantBaseline="middle"
-        fontSize={size < 50 ? "7" : "9"}
+        fontSize={size < 50 ? "7" : "11"}
         fontWeight="700"
         fill="#1f2937"
       >
@@ -268,13 +268,10 @@ export function SetupScoreBadge({ score, celebrate = false }: { score: SetupScor
     <button
       type="button"
       onClick={() => setOpen(true)}
-      className={`flex items-center gap-1.5 rounded-full border bg-white pl-1 pr-2.5 py-0.5 shadow-sm hover:shadow transition-shadow focus:outline-none ${celebrate || incomplete ? "border-transparent" : "border-gray-200"}`}
+      className={`flex items-center rounded-full border bg-white p-1 shadow-sm hover:shadow transition-shadow focus:outline-none ${celebrate || incomplete ? "border-transparent" : "border-gray-200"}`}
       title="View setup score"
     >
-      <DonutSvg score={score} size={28} />
-      <span className="text-xs font-semibold text-gray-700 tabular-nums">
-        {score.total}%
-      </span>
+      <DonutSvg score={score} size={52} />
     </button>
   );
   return (

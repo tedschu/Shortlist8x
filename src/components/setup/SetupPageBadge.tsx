@@ -70,7 +70,7 @@ export default function SetupPageBadge({
       </div>
 
       {/* Hint / congrats text */}
-      <p className="text-xs sm:text-right max-w-[220px] leading-snug">
+      <p className="text-sm sm:text-right max-w-[260px] leading-snug">
         {celebrating ? (
           <span className="text-green-700 font-medium">
             {congratsText}
