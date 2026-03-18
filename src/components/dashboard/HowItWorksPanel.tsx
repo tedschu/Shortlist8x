@@ -61,7 +61,7 @@ const CARDS = [
 
 const MOCK_JOBS = [
   {
-    company: "Gong",
+    company: "Mercury",
     title: "GTM Engineer",
     score: "10/10",
     scoreTier: "green",

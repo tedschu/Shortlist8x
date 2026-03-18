@@ -5,7 +5,7 @@ import { useState } from "react";
 const PREVIEW_JOBS = [
   {
     title: "GTM Engineer",
-    company: "Gong",
+    company: "Mercury",
     location: "Austin · Chicago · NYC",
     score: 10,
     assessment:
