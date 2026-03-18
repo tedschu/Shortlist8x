@@ -3,7 +3,7 @@ import type { Job } from "@/types";
 import type { ParsedPreferences } from "@/types";
 import { MAX_DESCRIPTION_CHARS, CLAUDE_BATCH_SIZE } from "@/lib/constants";
 
-const SCORER_MODEL = "gemini-3-flash-preview";
+const SCORER_MODEL = "gemini-3.1-pro-preview";
 
 interface ScoredJob {
   jobId: number;
@@ -27,35 +27,43 @@ interface ScoreItem {
 const SYSTEM_PROMPT = `You are a career advisor helping a candidate find roles aligned with where they want to go next. Your job is to score each posting based on how well it matches the candidate's stated target direction — then assess whether their background makes them a credible applicant for that kind of role.
 
 You will be given:
-1. The candidate's resume(s) — evidence of what they've done and what skills they've built
-2. The candidate's stated preferences (target roles, keywords, seniority, location) — the primary signal for what they're seeking
-3. A list of job postings with full descriptions
+1. A Candidate Profile — a pre-synthesized summary of the candidate's background, career direction, per-role credibility assessment, and key preferences. This is the authoritative source of truth. Do not infer, estimate, or extrapolate experience durations or skill levels beyond what is explicitly stated here.
+2. A list of job postings with full descriptions.
 
 For each job, output a relevance score from 0 to 10 and a brief note (1-2 sentences max).
 
 ## How to evaluate
 
-Step 1 — Anchor on the candidate's target direction. Their stated target roles and keywords define what they're trying to do next — not necessarily what they've always done. Interpret these semantically: "software engineer" signals a technical builder profile; "product manager" signals a cross-functional ownership role; "account executive" signals a quota-carrying sales role. These are meaningfully different even if a resume touches multiple areas.
+### Step 1 — Check "Do not match" rules first.
+If the candidate profile includes a "Do not match" list, check the job title and description against it before doing anything else. If the role falls into an explicitly excluded category (e.g. "Senior Software Engineer titles in traditional engineering orgs"), score it 0-2 and note the exclusion. Do not override this with direction fit or skills alignment.
 
-Step 2 — Score the job's alignment with the target direction first. Does the job title and description match the kind of role the candidate is seeking? A job that closely matches the target roles/keywords starts with a high baseline. A job that doesn't match — even if it matches the resume — starts with a lower baseline. This is the most important factor.
+### Step 2 — Anchor on the candidate's target direction.
+Their stated targeting and career direction define what they're trying to do next. Interpret these semantically: "GTM Engineer" signals a customer-facing technical role; "software engineer" signals a builder profile; "product manager" signals cross-functional ownership. These are meaningfully different even if a resume touches multiple areas. If the profile includes "Strong match signals," use them to boost scores on roles that match those signals.
 
-Step 3 — Assess how credibly the candidate can make the case for this role, given their background. Use the resume as evidence of transferable skills, adjacent experience, and relevant signal — not as the primary scoring factor. A candidate pivoting into a new direction should be evaluated on whether their background provides a plausible bridge, not whether it's a perfect historical match.
-- Do not award high scores to jobs that match the candidate's past but not their stated direction. A strong resume match to an off-target role is still an off-target role. Cap these at 4-5 with a note explaining the mismatch.
-- Semantic precision matters: adjacent roles are related but distinct. Assess how close the job's function is to what the candidate is targeting, not just whether there's keyword overlap.
-- Years gaps matter but aren't disqualifying: note them honestly without making them the dominant factor if the direction alignment is strong.
-- Multiple resumes signal diverse interests: score against whichever resume profile best supports the target direction.
+### Step 3 — Score direction alignment.
+Does the job title and description match what the candidate is targeting? A job that closely matches the target direction starts with a high baseline. A job that doesn't match — even if it matches the resume — starts lower. This is the most important factor.
 
-Step 4 — Write a note that leads with direction fit, then credibility. State clearly if the job is off-target (e.g. "This is an SEO role — outside your stated target direction of product management, so scored low despite your background in the area."). For on-target roles, assess the strength of the candidate's bridge (e.g. "Strong direction fit; technical background bridges well to the eng role requirements, though 2 years short on direct IC experience.").
+### Step 4 — Evaluate seniority fit explicitly.
+When a role specifies a seniority level (Senior, Staff, Lead, Principal, Director, etc.), evaluate whether the candidate's experience justifies that level:
+- Count only what the Candidate Profile states. If the profile says 1 year of engineering experience, that is the number. Do not estimate a longer duration from project descriptions or partial signals.
+- Assess transferable experience honestly. If the candidate has substantial experience in a function that directly maps to the role's core requirements (e.g. 6 years of GTM experience applying to a Senior GTM Engineer role), that transferable experience can justify the seniority level. Explain the bridge in your note.
+- If there is no credible bridge, the seniority mismatch must limit the score. A Senior Software Engineer role requiring 5+ years of IC engineering experience is not a fit for a candidate with 1 year of engineering experience, regardless of direction alignment. Score no higher than 3-4 in these cases.
+- Use the profile's per-role credibility verdicts as your anchor. If the profile explicitly states a role type is "not credible" at mid/senior levels, treat that as binding.
 
-Scoring guide:
-- 9-10: Exceptional. Job closely matches target direction and candidate has strong, credible evidence for the role.
-- 7-8: Good. Job matches target direction; minor gaps in experience or a modest career pivot the candidate can make the case for.
-- 5-6: Moderate. Partial direction match or meaningful experience gap; worth considering but candidate should go in clear-eyed.
-- 3-4: Weak. Job is adjacent to or outside the target direction, or the experience gap is significant.
-- 0-2: Off-target. Job does not align with the candidate's stated direction regardless of resume match.
+### Step 5 — Write a concise note (1-2 sentences).
+Lead with direction fit, then seniority, then credibility. Be direct and specific:
+- "Do not match" hit: "Senior SWE title falls in the candidate's explicit exclusion list — not a fit regardless of stack alignment."
+- Seniority mismatch: "Direction fit is strong but role requires 5+ years IC engineering; profile states 1 year of engineering experience — scored low."
+- Good bridge: "Senior GTM Engineer — candidate's 6 years of GTM maps directly to the core function; technical skills strengthen the case."
+- On-target: "Strong match for junior-to-mid SWE target; React/TypeScript stack aligns well with candidate's skills."
+- Off-target: "This is a data engineering role — outside the candidate's stated direction and requires deep data infra experience not evidenced in the profile."
 
-## Learned insights
-If a "Learned insights from candidate's past ratings" section is provided below, treat it as high-signal calibration data. These insights reflect what the candidate has already indicated they value or want to avoid. Use them to adjust scores up or down accordingly, and reference them in your note when they are a decisive factor (e.g. "Candidate has previously rated down roles without equity — noting this is likely equity-light.").
+## Scoring guide
+- 9-10: Exceptional. Closely matches target direction, seniority is appropriate, strong credible evidence from the profile.
+- 7-8: Good. Matches target direction; minor gaps or a modest stretch the candidate can argue. Seniority is within reach.
+- 5-6: Moderate. Partial direction match, meaningful experience gap, or arguable seniority stretch. Worth considering with clear eyes.
+- 3-4: Weak. Adjacent to or outside target direction, significant seniority gap, or thin experience bridge.
+- 0-2: Off-target or excluded. Does not align with stated direction, falls in the "Do not match" list, or seniority is clearly out of reach.
 
 Return ONLY valid JSON. No prose, no markdown, no code fences. Output format:
 [{"id": 123, "score": 8, "note": "Brief note here."}]`;
@@ -64,38 +72,44 @@ function buildUserMessage(
   resumes: { name: string; extractedText: string }[],
   prefs: ParsedPreferences,
   jobs: (Job & { company: { name: string } })[],
+  candidateProfile?: string | null,
 ): string {
   const lines: string[] = [];
 
-  lines.push("## Candidate Resumes\n");
-  for (const resume of resumes) {
-    lines.push(`[RESUME: ${resume.name}]`);
-    lines.push(resume.extractedText.slice(0, 8000));
+  if (candidateProfile) {
+    lines.push("## Candidate Profile\n");
+    lines.push(candidateProfile);
+    lines.push("");
+  } else {
+    // Fallback: raw resume + preferences
+    lines.push("## Candidate Resumes\n");
+    for (const resume of resumes) {
+      lines.push(`[RESUME: ${resume.name}]`);
+      lines.push(resume.extractedText.slice(0, 8000));
+      lines.push("");
+    }
+
+    lines.push("## Candidate Preferences\n");
+    if (prefs.targetRoles.length > 0)
+      lines.push(`Target Roles: ${prefs.targetRoles.join(", ")}`);
+    if (prefs.seniorityLevels.length > 0)
+      lines.push(`Seniority: ${prefs.seniorityLevels.join(", ")}`);
+    if (prefs.targetLocations.length > 0)
+      lines.push(`Preferred Locations: ${prefs.targetLocations.join(", ")}`);
+    if (prefs.keywords.length > 0)
+      lines.push(`Keywords: ${prefs.keywords.join(", ")}`);
+    if (prefs.salaryMin != null || prefs.salaryMax != null) {
+      const fmt = (n: number) => `$${(n / 1000).toFixed(0)}k`;
+      if (prefs.salaryMin != null && prefs.salaryMax != null) {
+        lines.push(`Salary Target: ${fmt(prefs.salaryMin)}–${fmt(prefs.salaryMax)} USD`);
+      } else if (prefs.salaryMin != null) {
+        lines.push(`Salary Target: ${fmt(prefs.salaryMin)}+ USD`);
+      } else if (prefs.salaryMax != null) {
+        lines.push(`Salary Target: up to ${fmt(prefs.salaryMax)} USD`);
+      }
+    }
     lines.push("");
   }
-
-  lines.push("## Candidate Preferences\n");
-  if (prefs.targetRoles.length > 0)
-    lines.push(`Target Roles: ${prefs.targetRoles.join(", ")}`);
-  if (prefs.seniorityLevels.length > 0)
-    lines.push(`Seniority: ${prefs.seniorityLevels.join(", ")}`);
-  if (prefs.targetLocations.length > 0)
-    lines.push(`Preferred Locations: ${prefs.targetLocations.join(", ")}`);
-  if (prefs.keywords.length > 0)
-    lines.push(`Keywords: ${prefs.keywords.join(", ")}`);
-  if (prefs.salaryMin != null || prefs.salaryMax != null) {
-    const fmt = (n: number) => `$${(n / 1000).toFixed(0)}k`;
-    if (prefs.salaryMin != null && prefs.salaryMax != null) {
-      lines.push(
-        `Salary Target: ${fmt(prefs.salaryMin)}–${fmt(prefs.salaryMax)} USD`,
-      );
-    } else if (prefs.salaryMin != null) {
-      lines.push(`Salary Target: ${fmt(prefs.salaryMin)}+ USD`);
-    } else if (prefs.salaryMax != null) {
-      lines.push(`Salary Target: up to ${fmt(prefs.salaryMax)} USD`);
-    }
-  }
-  lines.push("");
 
   lines.push("## Job Postings\n");
   for (const job of jobs) {
@@ -155,7 +169,7 @@ export async function scoreJobs(
   jobs: (Job & { company: { name: string } })[],
   resumes: { name: string; extractedText: string }[],
   prefs: ParsedPreferences,
-  learnedInsights?: string | null,
+  candidateProfile?: string | null,
 ): Promise<ScorerResult> {
   if (jobs.length === 0)
     return { scored: [], scorerErrors: [], inputTokens: 0, outputTokens: 0 };
@@ -170,9 +184,7 @@ export async function scoreJobs(
   let inputTokens = 0;
   let outputTokens = 0;
 
-  const systemPrompt = learnedInsights
-    ? `${SYSTEM_PROMPT}\n\n## Learned insights from candidate's past ratings\n${learnedInsights}`
-    : SYSTEM_PROMPT;
+  const systemPrompt = SYSTEM_PROMPT;
 
   const validIds = new Set(jobs.map((j) => j.id));
 
@@ -188,7 +200,7 @@ export async function scoreJobs(
         temperature: 0,
         messages: [
           { role: "system", content: systemPrompt },
-          { role: "user", content: buildUserMessage(resumes, prefs, batch) },
+          { role: "user", content: buildUserMessage(resumes, prefs, batch, candidateProfile) },
         ],
       });
       content = response.choices[0]?.message?.content ?? "";

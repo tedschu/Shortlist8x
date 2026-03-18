@@ -4,7 +4,7 @@ import OpenAI from "openai";
 import type { ParsedPreferences } from "@/types";
 
 const PRESCREEN_THRESHOLD = 50;
-const PRESCREEN_MODEL = "gemini-3-flash-preview";
+const PRESCREEN_MODEL = "gemini-2.5-flash";
 const RESUME_EXCERPT_CHARS = 3000;
 
 interface JobStub {

@@ -23,6 +23,8 @@ export interface ParsedPreferences {
   targetLocations: string[];
   excludedCategories: string[];
   learnedInsights?: string | null;
+  candidateProfile?: string | null;
+  candidateProfileUpdatedAt?: Date | string | null;
   salaryMin?: number | null;
   salaryMax?: number | null;
 }

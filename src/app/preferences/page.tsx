@@ -2,7 +2,7 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import PreferencesForm from "@/components/preferences/PreferencesForm";
-import LearnedInsightsPanel from "@/components/preferences/LearnedInsightsPanel";
+import CandidateProfilePanel from "@/components/preferences/CandidateProfilePanel";
 import type { ParsedPreferences } from "@/types";
 import SetupPageBadge from "@/components/setup/SetupPageBadge";
 import { computeSetupScore } from "@/lib/setupScore";
@@ -27,6 +27,8 @@ export default async function PreferencesPage() {
         targetLocations: JSON.parse(raw.targetLocations),
         excludedCategories: JSON.parse(raw.excludedCategories),
         learnedInsights: raw.learnedInsights,
+        candidateProfile: raw.candidateProfile,
+        candidateProfileUpdatedAt: raw.candidateProfileUpdatedAt,
         salaryMin: raw.salaryMin,
         salaryMax: raw.salaryMax,
       }
@@ -72,9 +74,9 @@ export default async function PreferencesPage() {
         />
       </div>
       <PreferencesForm initial={prefs} />
-      <LearnedInsightsPanel
-        initialInsights={prefs.learnedInsights}
-        initialInsightsRefreshedAt={raw?.insightsRefreshedAt?.toISOString() ?? null}
+      <CandidateProfilePanel
+        initialProfile={prefs.candidateProfile}
+        initialUpdatedAt={raw?.candidateProfileUpdatedAt?.toISOString() ?? null}
       />
     </div>
   );

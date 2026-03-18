@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { extractTextFromPdf } from "@/lib/pdf";
+import { generateCandidateProfile } from "@/lib/pipeline/generateCandidateProfile";
 
 export async function GET() {
   const session = await getServerSession(authOptions);
@@ -65,6 +66,11 @@ export async function POST(request: Request) {
       userId: session.user.id,
     },
   });
+
+  // Regenerate candidate profile in the background
+  generateCandidateProfile(session.user.id).catch((e) =>
+    console.error("[profile] regen after resume upload failed:", e)
+  );
 
   return NextResponse.json(
     { id: resume.id, name: resume.name, fileName: resume.fileName, createdAt: resume.createdAt },

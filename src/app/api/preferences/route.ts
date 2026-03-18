@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import type { ParsedPreferences } from "@/types";
+import { generateCandidateProfile } from "@/lib/pipeline/generateCandidateProfile";
 
 function serialize(prefs: ParsedPreferences) {
   return {
@@ -56,6 +57,10 @@ export async function PUT(request: Request) {
     update: data,
     create: { userId, ...data },
   });
+
+  generateCandidateProfile(userId).catch((e) =>
+    console.error("[profile] regen after preferences save failed:", e)
+  );
 
   return NextResponse.json({
     id: prefs.id,

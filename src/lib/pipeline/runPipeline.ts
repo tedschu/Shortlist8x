@@ -53,6 +53,7 @@ export async function runPipeline(userId: string, userEmail: string): Promise<Pi
           targetLocations: JSON.parse(rawPrefs.targetLocations),
           excludedCategories: JSON.parse(rawPrefs.excludedCategories),
           learnedInsights: rawPrefs.learnedInsights,
+          candidateProfile: rawPrefs.candidateProfile,
           salaryMin: rawPrefs.salaryMin,
           salaryMax: rawPrefs.salaryMax,
         }
@@ -64,6 +65,7 @@ export async function runPipeline(userId: string, userEmail: string): Promise<Pi
           targetLocations: [],
           excludedCategories: [],
           learnedInsights: null,
+          candidateProfile: null,
           salaryMin: null,
           salaryMax: null,
         };
@@ -252,7 +254,7 @@ export async function runPipeline(userId: string, userEmail: string): Promise<Pi
     const COST_PER_INPUT_TOKEN = 1.00 / 1_000_000;
     const COST_PER_OUTPUT_TOKEN = 4.00 / 1_000_000;
 
-    const { scored, scorerErrors, inputTokens, outputTokens } = await scoreJobs(jobsToScoreFinal, resumes, prefs, prefs.learnedInsights);
+    const { scored, scorerErrors, inputTokens, outputTokens } = await scoreJobs(jobsToScoreFinal, resumes, prefs, prefs.candidateProfile);
     const apiCostUsd = inputTokens * COST_PER_INPUT_TOKEN + outputTokens * COST_PER_OUTPUT_TOKEN;
 
     for (const { jobId, relevanceScore, claudeNote } of scored) {

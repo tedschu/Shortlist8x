@@ -83,8 +83,10 @@ model Preferences {
   seniorityLevels    String   @default("[]")
   targetLocations    String   @default("[]")
   excludedCategories String   @default("[]")
-  learnedInsights     String?
-  insightsRefreshedAt DateTime?
+  learnedInsights          String?
+  insightsRefreshedAt      DateTime?
+  candidateProfile         String?
+  candidateProfileUpdatedAt DateTime?
   lastRatingAt        DateTime?
   salaryMin                 Int?
   salaryMax                 Int?
