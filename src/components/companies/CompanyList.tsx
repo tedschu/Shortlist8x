@@ -27,6 +27,55 @@ function getCompanyBoardUrl(company: Company): string | null {
   return urls[company.atsType] ?? company.sourceUrl ?? null;
 }
 
+function NoListingsModal({ companyName, onClose, onEdit }: { companyName: string; onClose: () => void; onEdit: () => void }) {
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <h3 className="text-base font-semibold text-gray-900">No listings found — {companyName}</h3>
+        <p className="mt-2 text-sm text-gray-600 leading-relaxed">
+          We weren&apos;t able to find any job listings at this URL during the last digest. A few things to check:
+        </p>
+        <ul className="mt-3 space-y-1.5 text-sm text-gray-600 list-disc list-inside">
+          <li>Make sure the URL links directly to a <strong>jobs listing page</strong>, not a general careers or culture page</li>
+          <li>Confirm there are currently <strong>open roles</strong> listed there</li>
+          <li>If the URL looks wrong, update it to the correct jobs page</li>
+        </ul>
+        <p className="mt-3 text-sm text-gray-500">
+          If you&apos;ve checked all of this and the problem persists, this site may use a format we don&apos;t currently support.{" "}
+          <a
+            href="mailto:feedback@shortlist8x.com"
+            className="text-indigo-600 hover:underline"
+            onClick={onClose}
+          >
+            Send us a note
+          </a>{" "}
+          and we&apos;ll look into it.
+        </p>
+        <div className="mt-5 flex gap-2">
+          <button
+            onClick={() => { onClose(); onEdit(); }}
+            className="flex-1 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+          >
+            Update URL →
+          </button>
+          <button
+            onClick={onClose}
+            className="rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-600 hover:bg-gray-50"
+          >
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function SuggestionsTooltip({ onDismiss }: { onDismiss: () => void }) {
   return (
     <div className="flex items-start justify-between gap-3 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3">
@@ -141,6 +190,7 @@ export default function CompanyList({
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<Company | null>(null);
   const [deleting, setDeleting] = useState<number | null>(null);
+  const [noListingsCompany, setNoListingsCompany] = useState<Company | null>(null);
 
   function handleCreated(company: Company) {
     setCompanies((prev) =>
@@ -191,6 +241,13 @@ export default function CompanyList({
 
   return (
     <div className="space-y-6">
+      {noListingsCompany && (
+        <NoListingsModal
+          companyName={noListingsCompany.name}
+          onClose={() => setNoListingsCompany(null)}
+          onEdit={() => { setEditing(noListingsCompany); setNoListingsCompany(null); }}
+        />
+      )}
       {companies.length === 0 && !showForm ? (
         <div className="rounded-lg border border-dashed border-gray-300 bg-white p-10 text-center">
           <p className="text-sm text-gray-500">No companies yet.</p>
@@ -266,21 +323,31 @@ export default function CompanyList({
                       <span className="font-medium text-gray-900">
                         {company.name}
                       </span>
-                      <span
-                        className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${
-                          !company.isActive
-                            ? "bg-gray-100 text-gray-500"
+                      <div className="flex items-center gap-1.5">
+                        <span
+                          className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${
+                            !company.isActive
+                              ? "bg-gray-100 text-gray-500"
+                              : !company.urlVerified
+                                ? "bg-amber-100 text-amber-700"
+                                : "bg-green-100 text-green-700"
+                          }`}
+                        >
+                          {!company.isActive
+                            ? "Paused"
                             : !company.urlVerified
-                              ? "bg-amber-100 text-amber-700"
-                              : "bg-green-100 text-green-700"
-                        }`}
-                      >
-                        {!company.isActive
-                          ? "Paused"
-                          : !company.urlVerified
-                            ? "Please review"
-                            : "Active"}
-                      </span>
+                              ? "Please review"
+                              : "Active"}
+                        </span>
+                        {company.isActive && company.urlVerified && company.lastScrapeCount === 0 && (
+                          <button
+                            onClick={() => setNoListingsCompany(company)}
+                            className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700 hover:bg-amber-200 transition-colors"
+                          >
+                            ⚠ No listings
+                          </button>
+                        )}
+                      </div>
                     </div>
                     <div className="flex items-center gap-2 text-xs text-gray-400">
                       <span className="rounded bg-gray-100 px-1.5 py-0.5 font-medium text-gray-400">
@@ -390,21 +457,31 @@ export default function CompanyList({
                             </span>
                           </td>
                           <td className="px-4 py-3">
-                            <span
-                              className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${
-                                !company.isActive
-                                  ? "bg-gray-100 text-gray-500"
+                            <div className="flex items-center gap-1.5">
+                              <span
+                                className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${
+                                  !company.isActive
+                                    ? "bg-gray-100 text-gray-500"
+                                    : !company.urlVerified
+                                      ? "bg-amber-100 text-amber-700"
+                                      : "bg-green-100 text-green-700"
+                                }`}
+                              >
+                                {!company.isActive
+                                  ? "Paused"
                                   : !company.urlVerified
-                                    ? "bg-amber-100 text-amber-700"
-                                    : "bg-green-100 text-green-700"
-                              }`}
-                            >
-                              {!company.isActive
-                                ? "Paused"
-                                : !company.urlVerified
-                                  ? "Please review"
-                                  : "Active"}
-                            </span>
+                                    ? "Please review"
+                                    : "Active"}
+                              </span>
+                              {company.isActive && company.urlVerified && company.lastScrapeCount === 0 && (
+                                <button
+                                  onClick={() => setNoListingsCompany(company)}
+                                  className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700 hover:bg-amber-200 transition-colors"
+                                >
+                                  ⚠ No listings
+                                </button>
+                              )}
+                            </div>
                           </td>
                           <td className="px-4 py-3 text-right">
                             {!company.urlVerified ? (

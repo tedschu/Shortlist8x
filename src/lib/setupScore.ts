@@ -30,7 +30,7 @@ export function computeSetupScore(input: SetupScoreInput): SetupScore {
 
   const schedule = input.scheduleEnabled ? 10 : 0;
 
-  const ratings = input.ratedJobCount >= 5 ? 10 : 0; // at least 5 rated jobs
+  const ratings = input.ratedJobCount >= 1 ? 10 : 0; // at least 1 rated job
 
   return {
     resume,

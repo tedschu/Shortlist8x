@@ -88,8 +88,8 @@ export const SEGMENTS: { key: SegmentKey; label: string; href: string; hint: (sc
     href: "/digests",
     hint: (s) =>
       s.ratings >= 10
-        ? "5+ jobs rated ✓ — insights will auto-refresh weekly."
-        : "Rate at least 5 jobs after each digest (Poor / OK / Great) to earn this score.",
+        ? "Jobs rated ✓ — insights will auto-refresh as you rate more."
+        : "Rate at least 1 job after a digest (Poor / OK / Great) to earn this score.",
   },
 ];
 

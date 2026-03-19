@@ -100,6 +100,7 @@ export async function runPipeline(userId: string, userEmail: string): Promise<Pi
           where: { id: company.id },
           data: {
             lastScrapeWarning: errMsg,
+            lastScrapeCount: 0,
             consecutiveZeroRuns: { increment: 1 },
           },
         });
@@ -109,7 +110,10 @@ export async function runPipeline(userId: string, userEmail: string): Promise<Pi
       // Track consecutive zero-result runs (for health monitoring)
       await prisma.company.update({
         where: { id: company.id },
-        data: { consecutiveZeroRuns: jobs.length > 0 ? 0 : { increment: 1 } },
+        data: {
+          consecutiveZeroRuns: jobs.length > 0 ? 0 : { increment: 1 },
+          lastScrapeCount: jobs.length,
+        },
       });
 
       totalScraped += jobs.length;
