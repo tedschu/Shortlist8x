@@ -2,6 +2,7 @@ import { Resend } from "resend";
 import type { Job, Company, CompanyStat } from "@/types";
 import { MIN_RELEVANCE_SCORE } from "@/lib/constants";
 import type { CompanySuggestion } from "./generateCompanySuggestions";
+import { buildUnsubscribeUrl } from "@/lib/unsubscribeToken";
 
 type ScoredJob = Job & { company: Company };
 
@@ -22,7 +23,7 @@ function linkedInConnectionsUrl(companyName: string): string {
   return `https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(companyName)}&network=%5B%22F%22%2C%22S%22%5D`;
 }
 
-function buildHtml(jobs: ScoredJob[], stats: EmailStats, digestId: number, companySuggestions: CompanySuggestion[] = []): string {
+function buildHtml(jobs: ScoredJob[], stats: EmailStats, digestId: number, companySuggestions: CompanySuggestion[] = [], userId?: string): string {
   const qualifying = jobs
     .filter((j) => (j.relevanceScore ?? 0) >= MIN_RELEVANCE_SCORE)
     .sort((a, b) => (b.relevanceScore ?? 0) - (a.relevanceScore ?? 0));
@@ -154,6 +155,7 @@ function buildHtml(jobs: ScoredJob[], stats: EmailStats, digestId: number, compa
       <!-- Footer -->
       <div style="padding: 16px 20px; background: #f9fafb; border-top: 1px solid #e5e7eb; font-size: 12px; color: #9ca3af; text-align: center;">
         Sent by Shortlist8x &bull; Minimum score threshold: ${MIN_RELEVANCE_SCORE}/10
+        ${userId ? `&bull; <a href="${buildUnsubscribeUrl(userId)}" style="color: #9ca3af; text-decoration: underline;">Unsubscribe</a>` : ""}
       </div>
     </div>
   </div>
@@ -167,6 +169,7 @@ export async function sendDigestEmail(
   toEmail: string,
   digestId: number,
   companySuggestions: CompanySuggestion[] = [],
+  userId?: string,
 ): Promise<void> {
   const resend = new Resend(process.env.RESEND_API_KEY);
   const from = process.env.RESEND_FROM_EMAIL ?? "onboarding@resend.dev";
@@ -187,6 +190,6 @@ export async function sendDigestEmail(
     from,
     to,
     subject,
-    html: buildHtml(jobs, stats, digestId, companySuggestions),
+    html: buildHtml(jobs, stats, digestId, companySuggestions, userId),
   });
 }

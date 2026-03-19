@@ -312,7 +312,8 @@ export async function runPipeline(userId: string, userEmail: string): Promise<Pi
         { scraped: totalScraped, filtered: totalFiltered, scored: scored.length, companyStats },
         userEmail,
         digest.id,
-        companySuggestions
+        companySuggestions,
+        userId,
       );
       emailSentAt = new Date();
     } catch (emailErr) {
