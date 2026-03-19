@@ -97,6 +97,7 @@ export default function PreferencesForm({ initial }: Props) {
   const [prefs, setPrefs] = useState<ParsedPreferences>(initial);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [profileStatus, setProfileStatus] = useState<"idle" | "generating" | "ready" | "error">("idle");
   const [error, setError] = useState<string | null>(null);
   const [prefilling, setPrefilling] = useState(false);
   const [prefillNote, setPrefillNote] = useState<string | null>(null);
@@ -173,6 +174,15 @@ export default function PreferencesForm({ initial }: Props) {
       router.refresh();
     } finally {
       setSaving(false);
+    }
+
+    // Generate candidate profile in background — don't block navigation
+    setProfileStatus("generating");
+    try {
+      const profileRes = await fetch("/api/preferences/profile", { method: "POST" });
+      setProfileStatus(profileRes.ok ? "ready" : "error");
+    } catch {
+      setProfileStatus("error");
     }
   }
 
@@ -339,12 +349,20 @@ export default function PreferencesForm({ initial }: Props) {
                 : "bg-indigo-600 text-white hover:bg-indigo-700"
             }`}
           >
-            {saving ? "Saving…" : "Save preferences"}
+            {saving ? "Saving…" : saved ? "Saved ✓" : "Save & generate profile"}
           </button>
-          {saved && <span className="text-sm text-green-600">Saved!</span>}
+          {profileStatus === "generating" && (
+            <span className="text-sm text-gray-400">Generating profile…</span>
+          )}
+          {profileStatus === "ready" && (
+            <span className="text-sm text-green-600">Profile generated ✓</span>
+          )}
+          {profileStatus === "error" && (
+            <span className="text-sm text-amber-600">Profile generation failed — try again from the panel below.</span>
+          )}
         </div>
 
-        {saved ? (
+        {profileStatus === "ready" ? (
           <Link
             href="/"
             className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 transition-colors"

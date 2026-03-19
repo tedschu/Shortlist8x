@@ -27,7 +27,6 @@ function getCompanyBoardUrl(company: Company): string | null {
   return urls[company.atsType] ?? company.sourceUrl ?? null;
 }
 
-
 function SuggestionsTooltip({ onDismiss }: { onDismiss: () => void }) {
   return (
     <div className="flex items-start justify-between gap-3 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3">
@@ -56,8 +55,8 @@ function UrlTooltip({
     <div className="relative mb-1">
       <div className="flex items-start justify-between gap-3 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3">
         <p className="text-sm text-blue-800">
-          First, check this <strong>{companyName}</strong> URL — if you find a
-          better jobs listing page, paste it back here.
+          Check these URLs, making sure <span className="underline">there are job listings on the page</span> — if
+          you find a better page, paste it back here.
         </p>
         <button
           onClick={onDismiss}
