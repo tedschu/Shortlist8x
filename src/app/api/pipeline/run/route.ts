@@ -4,6 +4,8 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { runPipeline } from "@/lib/pipeline/runPipeline";
 
+export const maxDuration = 300; // 5 minutes — pipeline can take 60–120s
+
 // Prevent concurrent pipeline runs
 let isRunning = false;
 

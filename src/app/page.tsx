@@ -106,6 +106,7 @@ export default async function DashboardPage() {
         initialSchedule={scheduleConfig}
         companyCount={companyCount}
         hasPreferences={hasPreferences}
+        setupScore={setupScore}
         lastDigest={lastDigest ? {
           id: lastDigest.id,
           ranAt: lastDigest.ranAt.toISOString(),

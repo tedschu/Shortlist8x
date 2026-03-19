@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { ScoreModal } from "@/components/setup/SetupScoreDonut";
+import type { SetupScore } from "@/lib/setupScore";
 
 type RunStatus = "idle" | "running" | "success" | "error";
 type PanelView = "run" | "schedule";
@@ -92,14 +94,17 @@ export default function PipelinePanel({
   initialSchedule,
   companyCount,
   hasPreferences,
+  setupScore,
   lastDigest,
 }: {
   initialSchedule: ScheduleConfig;
   companyCount: number;
   hasPreferences: boolean;
+  setupScore: SetupScore;
   lastDigest?: LastDigestInfo;
 }) {
   const [view, setView] = useState<PanelView>(initialSchedule.enabled ? "schedule" : "run");
+  const [scoreModalOpen, setScoreModalOpen] = useState(false);
 
   // Run Now state
   const [runStatus, setRunStatus] = useState<RunStatus>("idle");
@@ -179,6 +184,7 @@ export default function PipelinePanel({
   return (
     <>
       <Modal type={modal} onClose={() => setModal(null)} />
+      {scoreModalOpen && <ScoreModal score={setupScore} onClose={() => setScoreModalOpen(false)} />}
       {(() => {
         const isNew = !lastDigest;
         return (
@@ -216,17 +222,28 @@ export default function PipelinePanel({
         {/* ── Run Now ── */}
         {view === "run" && (
           <div>
-            {lastDigest ? (
-              <p className="text-sm text-gray-500 mb-4">
-                Scrape all active companies, AI-rank new jobs, and send the digest email.
-              </p>
-            ) : (
+            {(!companyCount || !hasPreferences) ? (
               <p className="text-sm text-gray-400 mb-4">
                 Complete{" "}
                 <a href="/companies" className="text-indigo-600 hover:underline">add target companies</a>
                 {" "}and{" "}
                 <a href="/preferences" className="text-indigo-600 hover:underline">set your preferences</a>
                 {" "}above to enable.
+              </p>
+            ) : setupScore.total < 90 ? (
+              <p className="text-sm text-gray-500 mb-4">
+                Improve the relevance of your results by completing the{" "}
+                <button
+                  type="button"
+                  onClick={() => setScoreModalOpen(true)}
+                  className="text-indigo-600 hover:underline font-medium"
+                >
+                  setup score
+                </button>{" "}steps.
+              </p>
+            ) : (
+              <p className="text-sm text-gray-500 mb-4">
+                Scrape all active companies, AI-rank new jobs, and send the digest email.
               </p>
             )}
 

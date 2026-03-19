@@ -147,7 +147,7 @@ export function DonutSvg({ score, size }: { score: SetupScore; size: number }) {
   return svg;
 }
 
-function ScoreModal({ score, onClose }: { score: SetupScore; onClose: () => void }) {
+export function ScoreModal({ score, onClose }: { score: SetupScore; onClose: () => void }) {
   const completedCount = SEGMENTS.filter(({ key }) => score[key] >= SCORE_MAX[key]).length;
   const currentKey = SEGMENTS.find(({ key }) => score[key] < SCORE_MAX[key])?.key;
 
