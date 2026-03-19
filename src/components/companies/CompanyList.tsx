@@ -426,7 +426,6 @@ export default function CompanyList({
                   <tr>
                     <td colSpan={5} className="px-4 pt-3 pb-1">
                       <UrlTooltip
-                        companyName={companies[0].name}
                         onDismiss={() => setTooltipStep("suggestions")}
                       />
                     </td>
