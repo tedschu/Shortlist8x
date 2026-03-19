@@ -41,20 +41,29 @@ function NoListingsModal({ companyName, onClose, onEdit }: { companyName: string
         <p className="mt-2 text-sm text-gray-600 leading-relaxed">
           We weren&apos;t able to find any job listings at this URL during the last digest. A few things to check:
         </p>
-        <ul className="mt-3 space-y-1.5 text-sm text-gray-600 list-disc list-inside">
-          <li>Make sure the URL links directly to a <strong>jobs listing page</strong>, not a general careers or culture page</li>
-          <li>Confirm there are currently <strong>open roles</strong> listed there</li>
-          <li>If the URL looks wrong, update it to the correct jobs page</li>
+        <ul className="mt-3 rounded-lg bg-amber-50 border border-amber-100 p-3 space-y-2 text-sm text-gray-700">
+          {[
+            <>Make sure the URL links directly to a <strong>jobs listing page</strong>, not a general careers or culture page</>,
+            <>Confirm there are currently <strong>open roles</strong> listed there</>,
+            <>If the URL looks wrong, update it to the correct jobs page</>,
+          ].map((item, i) => (
+            <li key={i} className="flex gap-2">
+              <span className="mt-0.5 shrink-0 text-amber-500">•</span>
+              <span>{item}</span>
+            </li>
+          ))}
         </ul>
         <p className="mt-3 text-sm text-gray-500">
           If you&apos;ve checked all of this and the problem persists, this site may use a format we don&apos;t currently support.{" "}
-          <a
-            href="mailto:feedback@shortlist8x.com"
+          <button
             className="text-indigo-600 hover:underline"
-            onClick={onClose}
+            onClick={() => {
+              onClose();
+              window.dispatchEvent(new Event("shortlist:open-feedback"));
+            }}
           >
-            Send us a note
-          </a>{" "}
+            Send us feedback
+          </button>{" "}
           and we&apos;ll look into it.
         </p>
         <div className="mt-5 flex gap-2">
