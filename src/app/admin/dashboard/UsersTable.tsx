@@ -2,6 +2,18 @@
 
 import { useState, useMemo } from "react";
 
+export interface UserCompany {
+  id: number;
+  name: string;
+  atsType: string;
+  slug: string;
+  sourceUrl: string | null;
+  isActive: boolean;
+  urlVerified: boolean;
+  lastScrapeWarning: string | null;
+  lastScrapeCount: number | null;
+}
+
 export interface UserRow {
   id: string;
   name: string | null;
@@ -11,6 +23,124 @@ export interface UserRow {
   loginCount: number;
   digestCount: number;
   companyCount: number;
+  companies: UserCompany[];
+  targetRoles: string[];
+  targetLocations: string[];
+}
+
+const ATS_LABELS: Record<string, string> = {
+  greenhouse: "Greenhouse", lever: "Lever", ashby: "Ashby",
+  workday: "Workday", workable: "Workable", recruitee: "Recruitee",
+  icims: "iCIMS", homerun: "Homerun", rippling: "Rippling",
+  phenom: "Phenom", teamtailor: "Teamtailor",
+  smartrecruiters: "SmartRecruiters", bamboohr: "BambooHR",
+  breezy: "Breezy HR", manual: "Manual",
+};
+
+function getDisplayUrl(company: UserCompany): string {
+  if (company.atsType === "manual") return company.sourceUrl ?? company.slug;
+  return company.slug;
+}
+
+function UserCompaniesModal({ userName, companies, targetRoles, targetLocations, onClose }: {
+  userName: string;
+  companies: UserCompany[];
+  targetRoles: string[];
+  targetLocations: string[];
+  onClose: () => void;
+}) {
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-2xl max-h-[80vh] flex flex-col rounded-xl bg-white shadow-xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
+          <h3 className="text-base font-semibold text-gray-900">
+            Companies — {userName}
+            <span className="ml-2 text-sm font-normal text-gray-400">({companies.length})</span>
+          </h3>
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 text-lg leading-none">✕</button>
+        </div>
+        {(targetRoles.length > 0 || targetLocations.length > 0) && (
+          <div className="px-5 py-3 border-b border-gray-100 flex flex-wrap gap-4 text-sm">
+            {targetRoles.length > 0 && (
+              <div>
+                <span className="text-xs font-medium text-gray-400 uppercase tracking-wide">Target roles</span>
+                <div className="mt-1 flex flex-wrap gap-1">
+                  {targetRoles.map((r) => (
+                    <span key={r} className="rounded-full bg-indigo-50 px-2 py-0.5 text-xs text-indigo-700">{r}</span>
+                  ))}
+                </div>
+              </div>
+            )}
+            {targetLocations.length > 0 && (
+              <div>
+                <span className="text-xs font-medium text-gray-400 uppercase tracking-wide">Locations</span>
+                <div className="mt-1 flex flex-wrap gap-1">
+                  {targetLocations.map((l) => (
+                    <span key={l} className="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600">{l}</span>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+        {companies.length === 0 ? (
+          <p className="px-5 py-6 text-sm text-gray-400">No companies added.</p>
+        ) : (
+          <div className="overflow-y-auto">
+            <table className="min-w-full divide-y divide-gray-100 text-sm">
+              <thead className="bg-gray-50 sticky top-0">
+                <tr>
+                  <th className="px-4 py-2.5 text-left font-medium text-gray-500">Company</th>
+                  <th className="px-4 py-2.5 text-left font-medium text-gray-500 whitespace-nowrap">ATS</th>
+                  <th className="px-4 py-2.5 text-left font-medium text-gray-500">URL / Slug</th>
+                  <th className="px-4 py-2.5 text-left font-medium text-gray-500 whitespace-nowrap">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-50">
+                {companies.map((c) => {
+                  const url = getDisplayUrl(c);
+                  const status =
+                    !c.isActive ? { label: "Paused", cls: "bg-gray-100 text-gray-500" } :
+                    !c.urlVerified ? { label: "Review", cls: "bg-amber-100 text-amber-700" } :
+                    c.lastScrapeCount === 0 ? { label: "No listings", cls: "bg-amber-100 text-amber-700" } :
+                    { label: "Active", cls: "bg-green-100 text-green-700" };
+                  return (
+                    <tr key={c.id} className="hover:bg-gray-50">
+                      <td className="px-4 py-2.5 font-medium text-gray-900 whitespace-nowrap">{c.name}</td>
+                      <td className="px-4 py-2.5 whitespace-nowrap">
+                        <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600">
+                          {ATS_LABELS[c.atsType] ?? c.atsType}
+                        </span>
+                      </td>
+                      <td className="px-4 py-2.5 max-w-xs">
+                        <span className="block truncate font-mono text-xs text-gray-500" title={url}>{url}</span>
+                        {c.lastScrapeWarning && (
+                          <span className="block truncate text-xs text-amber-600 mt-0.5" title={c.lastScrapeWarning}>
+                            ⚠ {c.lastScrapeWarning}
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-4 py-2.5 whitespace-nowrap">
+                        <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${status.cls}`}>
+                          {status.label}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  );
 }
 
 type SortKey = "name" | "createdAt" | "lastLoginAt" | "loginCount" | "digestCount" | "companyCount";
@@ -53,6 +183,7 @@ export default function UsersTable({ initialRows }: { initialRows: UserRow[] }) 
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const [page, setPage] = useState(0);
   const [revealed, setRevealed] = useState<Set<string>>(new Set());
+  const [companiesModal, setCompaniesModal] = useState<UserRow | null>(null);
 
   function handleSort(col: SortKey) {
     if (col === sortKey) {
@@ -96,6 +227,16 @@ export default function UsersTable({ initialRows }: { initialRows: UserRow[] }) 
   const to = Math.min((page + 1) * PAGE_SIZE, sorted.length);
 
   return (
+    <>
+    {companiesModal && (
+      <UserCompaniesModal
+        userName={companiesModal.name ?? companiesModal.email}
+        companies={companiesModal.companies}
+        targetRoles={companiesModal.targetRoles}
+        targetLocations={companiesModal.targetLocations}
+        onClose={() => setCompaniesModal(null)}
+      />
+    )}
     <div className="overflow-hidden rounded-lg bg-white shadow-sm ring-1 ring-black/5">
       <div className="overflow-x-auto">
         <table className="min-w-full divide-y divide-gray-200 text-sm">
@@ -155,7 +296,18 @@ export default function UsersTable({ initialRows }: { initialRows: UserRow[] }) 
                 </td>
                 <td className="px-4 py-3 text-right text-gray-600">{u.loginCount}</td>
                 <td className="px-4 py-3 text-right text-gray-600">{u.digestCount}</td>
-                <td className="px-4 py-3 text-right text-gray-600">{u.companyCount}</td>
+                <td className="px-4 py-3 text-right">
+                  {u.companyCount > 0 ? (
+                    <button
+                      onClick={() => setCompaniesModal(u)}
+                      className="font-medium text-indigo-600 hover:text-indigo-800 hover:underline"
+                    >
+                      {u.companyCount}
+                    </button>
+                  ) : (
+                    <span className="text-gray-400">0</span>
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>
@@ -183,5 +335,6 @@ export default function UsersTable({ initialRows }: { initialRows: UserRow[] }) 
         </div>
       )}
     </div>
+    </>
   );
 }

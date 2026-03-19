@@ -88,7 +88,24 @@ export default async function AdminDashboardPage({ searchParams }: Props) {
       createdAt: true,
       lastLoginAt: true,
       loginCount: true,
-      _count: { select: { digests: true, companies: true } },
+      _count: { select: { digests: true } },
+      companies: {
+        select: {
+          id: true,
+          name: true,
+          atsType: true,
+          slug: true,
+          sourceUrl: true,
+          isActive: true,
+          urlVerified: true,
+          lastScrapeWarning: true,
+          lastScrapeCount: true,
+        },
+        orderBy: { name: "asc" },
+      },
+      preferences: {
+        select: { targetRoles: true, targetLocations: true },
+      },
     },
   });
   const users: UserRow[] = usersRaw.map((u) => ({
@@ -99,7 +116,10 @@ export default async function AdminDashboardPage({ searchParams }: Props) {
     lastLoginAt: u.lastLoginAt ? u.lastLoginAt.toISOString() : null,
     loginCount: u.loginCount,
     digestCount: u._count.digests,
-    companyCount: u._count.companies,
+    companyCount: u.companies.length,
+    companies: u.companies,
+    targetRoles: u.preferences ? JSON.parse(u.preferences.targetRoles) : [],
+    targetLocations: u.preferences ? JSON.parse(u.preferences.targetLocations) : [],
   }));
 
   // ── Company slug counts (for manual ratio display) ───────────────────────
