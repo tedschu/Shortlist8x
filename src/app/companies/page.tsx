@@ -54,6 +54,7 @@ export default async function CompaniesPage({
       </div>
       <CompanyList
         initialCompanies={companies}
+        resumeCount={resumeCount}
         suggestionsLastGeneratedAt={prefs?.suggestionsLastGeneratedAt?.toISOString() ?? null}
         initialSuggestions={savedSuggestions.map((s) => ({
           id: s.id,

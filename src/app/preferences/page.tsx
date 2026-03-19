@@ -11,11 +11,12 @@ export default async function PreferencesPage() {
   const session = await getServerSession(authOptions);
   const userId = session!.user!.id;
 
-  const [raw, companyCount, resumeCount, ratedJobCount] = await Promise.all([
+  const [raw, companyCount, resumeCount, ratedJobCount, digestCount] = await Promise.all([
     prisma.preferences.findUnique({ where: { userId } }),
     prisma.company.count({ where: { isActive: true, userId } }),
     prisma.resume.count({ where: { userId } }),
     prisma.digestJob.count({ where: { digest: { userId }, rating: { not: null } } }),
+    prisma.digest.count({ where: { userId } }),
   ]);
 
   const prefs: ParsedPreferences = raw
@@ -73,7 +74,7 @@ export default async function PreferencesPage() {
           nextLabel="Go to dashboard →"
         />
       </div>
-      <PreferencesForm initial={prefs} />
+      <PreferencesForm initial={prefs} hasRunDigest={digestCount > 0} />
       <CandidateProfilePanel
         initialProfile={prefs.candidateProfile}
         initialUpdatedAt={raw?.candidateProfileUpdatedAt?.toISOString() ?? null}

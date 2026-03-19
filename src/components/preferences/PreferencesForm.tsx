@@ -8,6 +8,7 @@ import type { ParsedPreferences } from "@/types";
 
 interface Props {
   initial: ParsedPreferences;
+  hasRunDigest?: boolean;
 }
 
 const SENIORITY_OPTIONS = [
@@ -92,7 +93,7 @@ function TagInput({
   );
 }
 
-export default function PreferencesForm({ initial }: Props) {
+export default function PreferencesForm({ initial, hasRunDigest = false }: Props) {
   const router = useRouter();
   const [prefs, setPrefs] = useState<ParsedPreferences>(initial);
   const [saving, setSaving] = useState(false);
@@ -362,18 +363,20 @@ export default function PreferencesForm({ initial }: Props) {
           )}
         </div>
 
-        {profileStatus === "ready" ? (
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 transition-colors"
-          >
-            Next step: run a digest →
-          </Link>
-        ) : (
-          <div className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-50 border border-indigo-200 px-4 py-2 text-sm font-semibold text-indigo-400 cursor-not-allowed select-none">
-            Next step: run a digest
-            <span className="text-xs font-normal text-indigo-300">(save first)</span>
-          </div>
+        {!hasRunDigest && (
+          profileStatus === "ready" ? (
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 transition-colors"
+            >
+              Next step: run a digest →
+            </Link>
+          ) : (
+            <div className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-50 border border-indigo-200 px-4 py-2 text-sm font-semibold text-indigo-400 cursor-not-allowed select-none">
+              Next step: run a digest
+              <span className="text-xs font-normal text-indigo-300">(save first)</span>
+            </div>
+          )
         )}
       </div>
     </form>

@@ -158,6 +158,7 @@ interface Props {
   suggestionsLastGeneratedAt?: string | null;
   initialSuggestions?: StoredSuggestion[];
   hasPreferences?: boolean;
+  resumeCount?: number;
 }
 
 export default function CompanyList({
@@ -165,6 +166,7 @@ export default function CompanyList({
   suggestionsLastGeneratedAt,
   initialSuggestions = [],
   hasPreferences = false,
+  resumeCount = 0,
 }: Props) {
   const router = useRouter();
   const [companies, setCompanies] = useState<Company[]>(initialCompanies);
@@ -548,6 +550,7 @@ export default function CompanyList({
 
       {/* Next step */}
       {(() => {
+        if (resumeCount > 0) return null;
         const ready = companies.some((c) => c.isActive && c.urlVerified);
         return (
           <div className="flex justify-end">
