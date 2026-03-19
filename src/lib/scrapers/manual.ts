@@ -19,6 +19,7 @@ const MAX_PAGES = 5; // max listing pages to follow for pagination
 export interface ScrapeManualResult {
   jobs: RawJob[];
   warning?: string;
+  paginated?: boolean;
 }
 
 export async function scrapeManual(slug: string, _prefs?: ParsedPreferences): Promise<ScrapeManualResult> {
@@ -59,6 +60,7 @@ export async function scrapeManual(slug: string, _prefs?: ParsedPreferences): Pr
   const allLinks: { url: string; title: string }[] = [];
   let currentHtml = html;
   let currentUrl = finalUrl;
+  let paginated = false;
 
   for (let page = 0; page < MAX_PAGES; page++) {
     const links = extractJobLinks(currentHtml, currentUrl);
@@ -70,6 +72,9 @@ export async function scrapeManual(slug: string, _prefs?: ParsedPreferences): Pr
 
     const nextUrl = extractNextPageUrl(currentHtml, currentUrl);
     if (!nextUrl) break;
+
+    // Detected pagination on the first page
+    if (page === 0) paginated = true;
 
     try {
       const res = await fetch(nextUrl, {
@@ -86,8 +91,8 @@ export async function scrapeManual(slug: string, _prefs?: ParsedPreferences): Pr
   }
 
   if (allLinks.length > 0) {
-    console.log(`[manual] ${allLinks.length} job link stub(s) for ${careersUrl}`);
-    return { jobs: linksToStubs(allLinks) };
+    console.log(`[manual] ${allLinks.length} job link stub(s) for ${careersUrl}${paginated ? " (paginated)" : ""}`);
+    return { jobs: linksToStubs(allLinks), paginated };
   }
 
   return {

@@ -85,6 +85,45 @@ function NoListingsModal({ companyName, onClose, onEdit }: { companyName: string
   );
 }
 
+function PaginationWarningModal({ companyName, onClose }: { companyName: string; onClose: () => void }) {
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <h3 className="text-base font-semibold text-gray-900">Partial results — {companyName}</h3>
+        <p className="mt-2 text-sm text-gray-600 leading-relaxed">
+          We found listings on this page but detected pagination — there may be more jobs that we didn&apos;t retrieve. A few ways to improve coverage:
+        </p>
+        <ul className="mt-3 rounded-lg bg-amber-50 border border-amber-100 p-3 space-y-2 text-sm text-gray-700">
+          {[
+            <>Try a <strong>department or team-specific URL</strong> to get a smaller, more targeted list</>,
+            <>Look for a <strong>per-page or results-per-page setting</strong> on the jobs page and increase it, then save that URL</>,
+            <>Use a <strong>more specific URL</strong> (e.g. filter by location or role type) to narrow the listing</>,
+          ].map((item, i) => (
+            <li key={i} className="flex gap-2">
+              <span className="mt-0.5 shrink-0 text-amber-500">•</span>
+              <span>{item}</span>
+            </li>
+          ))}
+        </ul>
+        <div className="mt-5 flex justify-end">
+          <button
+            onClick={onClose}
+            className="rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-600 hover:bg-gray-50"
+          >
+            Got it
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function SuggestionsTooltip({ onDismiss }: { onDismiss: () => void }) {
   return (
     <div className="flex items-start justify-between gap-3 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3">
@@ -200,6 +239,8 @@ export default function CompanyList({
   const [editing, setEditing] = useState<Company | null>(null);
   const [deleting, setDeleting] = useState<number | null>(null);
   const [noListingsCompany, setNoListingsCompany] = useState<Company | null>(null);
+  const [paginationWarningCompany, setPaginationWarningCompany] = useState<Company | null>(null);
+  const [dismissedPagination, setDismissedPagination] = useState<Set<number>>(new Set());
 
   function handleCreated(company: Company) {
     setCompanies((prev) =>
@@ -255,6 +296,12 @@ export default function CompanyList({
           companyName={noListingsCompany.name}
           onClose={() => setNoListingsCompany(null)}
           onEdit={() => { setEditing(noListingsCompany); setNoListingsCompany(null); }}
+        />
+      )}
+      {paginationWarningCompany && (
+        <PaginationWarningModal
+          companyName={paginationWarningCompany.name}
+          onClose={() => setPaginationWarningCompany(null)}
         />
       )}
       {companies.length === 0 && !showForm ? (
@@ -354,6 +401,12 @@ export default function CompanyList({
                           >
                             ⚠ No listings
                           </button>
+                        )}
+                        {company.isActive && company.urlVerified && (company.lastScrapeCount ?? 0) > 0 && company.lastScrapePaginated && !dismissedPagination.has(company.id) && (
+                          <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">
+                            <button onClick={() => setPaginationWarningCompany(company)} className="hover:underline">⚠ Partial</button>
+                            <button onClick={() => setDismissedPagination((prev) => new Set(prev).add(company.id))} className="ml-0.5 text-amber-500 hover:text-amber-700" aria-label="Dismiss">×</button>
+                          </span>
                         )}
                       </div>
                     </div>
@@ -487,6 +540,12 @@ export default function CompanyList({
                                 >
                                   ⚠ No listings
                                 </button>
+                              )}
+                              {company.isActive && company.urlVerified && (company.lastScrapeCount ?? 0) > 0 && company.lastScrapePaginated && !dismissedPagination.has(company.id) && (
+                                <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">
+                                  <button onClick={() => setPaginationWarningCompany(company)} className="hover:underline">⚠ Partial</button>
+                                  <button onClick={() => setDismissedPagination((prev) => new Set(prev).add(company.id))} className="ml-0.5 text-amber-500 hover:text-amber-700" aria-label="Dismiss">×</button>
+                                </span>
                               )}
                             </div>
                           </td>

@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 
+const PAGE_SIZE = 10;
+
 export interface WarningRow {
   slug: string;
   name: string;
@@ -36,6 +38,7 @@ function shortUrl(slug: string): string {
 export default function ScrapeWarningsWidget({ initialRows }: { initialRows: WarningRow[] }) {
   const [rows] = useState(initialRows);
   const [redetect, setRedetect] = useState<Record<string, RedetectState>>({});
+  const [page, setPage] = useState(0);
   const [editingSlug, setEditingSlug] = useState<string | null>(null);
   const [editValue, setEditValue] = useState("");
   // Tracks the current effective slug per row — updated after a successful save+detect
@@ -101,6 +104,11 @@ export default function ScrapeWarningsWidget({ initialRows }: { initialRows: War
     }
   }
 
+  const totalPages = Math.ceil(rows.length / PAGE_SIZE);
+  const visible = rows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+  const from = rows.length === 0 ? 0 : page * PAGE_SIZE + 1;
+  const to = Math.min((page + 1) * PAGE_SIZE, rows.length);
+
   if (rows.length === 0) {
     return (
       <div className="rounded-lg border border-dashed border-gray-300 bg-white p-8 text-center text-sm text-gray-500">
@@ -124,7 +132,7 @@ export default function ScrapeWarningsWidget({ initialRows }: { initialRows: War
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100">
-            {rows.map((row) => {
+            {visible.map((row) => {
               const rd = redetect[row.slug];
               return (
                 <tr key={`${row.slug}-${row.atsType}`} className="hover:bg-gray-50">
@@ -210,6 +218,27 @@ export default function ScrapeWarningsWidget({ initialRows }: { initialRows: War
           </tbody>
         </table>
       </div>
+      {rows.length > PAGE_SIZE && (
+        <div className="flex items-center justify-between border-t border-gray-100 px-4 py-3 text-xs text-gray-500">
+          <span>Showing {from}–{to} of {rows.length}</span>
+          <div className="flex gap-1.5">
+            <button
+              onClick={() => setPage((p) => p - 1)}
+              disabled={page === 0}
+              className="rounded border border-gray-300 px-2.5 py-1 font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-40"
+            >
+              Previous
+            </button>
+            <button
+              onClick={() => setPage((p) => p + 1)}
+              disabled={page >= totalPages - 1}
+              className="rounded border border-gray-300 px-2.5 py-1 font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-40"
+            >
+              Next
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

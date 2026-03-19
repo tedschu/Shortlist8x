@@ -40,6 +40,7 @@ model Company {
   urlVerified           Boolean  @default(true)
   lastScrapeWarning     String?
   lastScrapeCount       Int?
+  lastScrapePaginated   Boolean  @default(false)
   steelFailCount        Int      @default(0)
   consecutiveZeroRuns   Int      @default(0)
   healthAgentCheckedAt  DateTime?

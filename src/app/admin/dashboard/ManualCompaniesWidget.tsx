@@ -132,7 +132,7 @@ export default function ManualCompaniesWidget({ initialRows }: { initialRows: Ma
   const [editingSlug, setEditingSlug] = useState<string | null>(null);
   const [editValue, setEditValue] = useState("");
 
-  const [sortKey, setSortKey] = useState<SortKey>("userCount");
+  const [sortKey, setSortKey] = useState<SortKey>("firstAdded");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const [page, setPage] = useState(0);
 

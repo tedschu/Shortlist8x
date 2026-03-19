@@ -87,7 +87,13 @@ export async function runPipeline(userId: string, userEmail: string): Promise<Pi
           const result = await scrapeManual(company.slug, prefs);
           jobs = result.jobs;
           scrapeWarning = result.warning;
-          await prisma.company.update({ where: { id: company.id }, data: { lastScrapeWarning: scrapeWarning ?? null } });
+          await prisma.company.update({
+            where: { id: company.id },
+            data: {
+              lastScrapeWarning: scrapeWarning ?? null,
+              lastScrapePaginated: result.paginated ?? false,
+            },
+          });
         } else {
           jobs = await scrapeCompany(company.atsType, company.slug, prefs);
         }
