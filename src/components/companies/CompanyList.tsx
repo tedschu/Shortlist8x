@@ -103,10 +103,8 @@ function SuggestionsTooltip({ onDismiss }: { onDismiss: () => void }) {
 }
 
 function UrlTooltip({
-  companyName,
   onDismiss,
 }: {
-  companyName: string;
   onDismiss: () => void;
 }) {
   return (
@@ -308,7 +306,6 @@ export default function CompanyList({
             {/* Tooltip 1: injected above first company card */}
             {tooltipStep === "url" && companies.length > 0 && (
               <UrlTooltip
-                companyName={companies[0].name}
                 onDismiss={() => setTooltipStep("suggestions")}
               />
             )}
@@ -493,33 +490,51 @@ export default function CompanyList({
                             </div>
                           </td>
                           <td className="px-4 py-3 text-right">
-                            {!company.urlVerified ? (
+                            <div className="inline-flex items-center gap-3">
+                              {(() => {
+                                const url = getCompanyBoardUrl(company);
+                                return url ? (
+                                  <a
+                                    href={url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-gray-400 hover:text-indigo-600 transition-colors"
+                                    title="Open job board"
+                                  >
+                                    <svg className="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5">
+                                      <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 6h3.5m0 0v3.5m0-3.5l-7 7" />
+                                      <path strokeLinecap="round" strokeLinejoin="round" d="M4 4h5M4 4v12h12v-5" />
+                                    </svg>
+                                  </a>
+                                ) : null;
+                              })()}
+                              {!company.urlVerified ? (
+                                <button
+                                  onClick={() => {
+                                    const url = getCompanyBoardUrl(company);
+                                    if (url) window.open(url, "_blank", "noopener");
+                                    setEditing(company);
+                                  }}
+                                  className="font-medium text-amber-600 hover:text-amber-700 hover:underline"
+                                >
+                                  ⚠ Check this URL
+                                </button>
+                              ) : (
+                                <button
+                                  onClick={() => setEditing(company)}
+                                  className="text-indigo-600 hover:underline"
+                                >
+                                  Edit
+                                </button>
+                              )}
                               <button
-                                onClick={() => {
-                                  const url = getCompanyBoardUrl(company);
-                                  if (url)
-                                    window.open(url, "_blank", "noopener");
-                                  setEditing(company);
-                                }}
-                                className="mr-3 font-medium text-amber-600 hover:text-amber-700 hover:underline"
+                                onClick={() => handleDelete(company.id)}
+                                disabled={deleting === company.id}
+                                className="text-red-500 hover:underline disabled:opacity-50"
                               >
-                                ⚠ Check this URL
+                                {deleting === company.id ? "Deleting…" : "Delete"}
                               </button>
-                            ) : (
-                              <button
-                                onClick={() => setEditing(company)}
-                                className="mr-3 text-indigo-600 hover:underline"
-                              >
-                                Edit
-                              </button>
-                            )}
-                            <button
-                              onClick={() => handleDelete(company.id)}
-                              disabled={deleting === company.id}
-                              className="text-red-500 hover:underline disabled:opacity-50"
-                            >
-                              {deleting === company.id ? "Deleting…" : "Delete"}
-                            </button>
+                            </div>
                           </td>
                         </>
                       )}

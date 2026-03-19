@@ -252,6 +252,21 @@ export default async function DigestDetailPage({ params }: Params) {
           </div>
         </details>
       )}
+      {(() => {
+        const noListings = companyStats.filter((cs) => cs.scraped === 0);
+        if (noListings.length === 0) return null;
+        const shown = noListings.slice(0, 2).map((cs) => cs.companyName).join(", ");
+        const extra = noListings.length > 2 ? ` and ${noListings.length - 2} more` : "";
+        return (
+          <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+            We weren&apos;t able to retrieve listings from <strong>{shown}{extra}</strong> this run.{" "}
+            <Link href="/companies" className="font-medium underline underline-offset-2">
+              Check your companies list
+            </Link>{" "}
+            to verify the URL or view those boards directly.
+          </div>
+        );
+      })()}
     </div>
   );
 }

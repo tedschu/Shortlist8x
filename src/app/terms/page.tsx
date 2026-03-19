@@ -87,7 +87,7 @@ export default function TermsPage() {
       </Section>
 
       <Section title="14. Governing Law and Disputes">
-        <p>These Terms are governed by the laws of the State of Illinois, without regard to conflict of law principles. Any disputes arising from these Terms or your use of the Service shall be resolved in the state or federal courts located in DuPage County, Illinois, and you consent to personal jurisdiction in those courts.</p>
+        <p>These Terms are governed by the laws of the State of Illinois, without regard to conflict of law principles. Any disputes arising from these Terms or your use of the Service shall be resolved in the state or federal courts located in Kane County, Illinois, and you consent to personal jurisdiction in those courts.</p>
       </Section>
 
       <Section title="15. Changes to These Terms">

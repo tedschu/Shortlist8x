@@ -152,6 +152,21 @@ function buildHtml(jobs: ScoredJob[], stats: EmailStats, digestId: number, compa
           : `<table style="width: 100%; border-collapse: collapse;">${jobRows}</table>`
       }
 
+      <!-- No-listings notice -->
+      ${(() => {
+        const noListings = stats.companyStats.filter((cs) => cs.scraped === 0);
+        if (noListings.length === 0) return "";
+        const shown = noListings.slice(0, 2).map((cs) => cs.companyName).join(", ");
+        const extra = noListings.length > 2 ? ` and ${noListings.length - 2} more` : "";
+        return `
+      <div style="padding: 12px 20px; border-top: 1px solid #e5e7eb; background: #fffbeb;">
+        <p style="margin: 0; font-size: 12px; color: #92400e;">
+          We weren't able to retrieve listings from <strong>${shown}${extra}</strong> this run.
+          <a href="${process.env.NEXTAUTH_URL}/companies" style="color: #92400e; text-decoration: underline;">Check your companies list</a> to verify the URL or view those boards directly.
+        </p>
+      </div>`;
+      })()}
+
       <!-- Footer -->
       <div style="padding: 16px 20px; background: #f9fafb; border-top: 1px solid #e5e7eb; font-size: 12px; color: #9ca3af; text-align: center;">
         Sent by Shortlist8x &bull; Minimum score threshold: ${MIN_RELEVANCE_SCORE}/10
