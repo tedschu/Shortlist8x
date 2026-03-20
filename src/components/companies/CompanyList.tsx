@@ -421,7 +421,7 @@ export default function CompanyList({
                         {company.slug}
                       </span>
                     </div>
-                    <div className="flex gap-3 pt-1">
+                    <div className="flex items-center gap-3 pt-1">
                       {!company.urlVerified ? (
                         <button
                           onClick={() => {
@@ -448,6 +448,23 @@ export default function CompanyList({
                       >
                         {deleting === company.id ? "Deleting…" : "Delete"}
                       </button>
+                      {(() => {
+                        const url = getCompanyBoardUrl(company);
+                        return url ? (
+                          <a
+                            href={url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-gray-400 hover:text-indigo-600 transition-colors"
+                            title="Open job board"
+                          >
+                            <svg className="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5">
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 6h3.5m0 0v3.5m0-3.5l-7 7" />
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M4 4h5M4 4v12h12v-5" />
+                            </svg>
+                          </a>
+                        ) : null;
+                      })()}
                     </div>
                   </div>
                 )}
