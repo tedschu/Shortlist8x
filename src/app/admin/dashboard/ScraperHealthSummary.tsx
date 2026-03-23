@@ -77,26 +77,28 @@ export default function ScraperHealthSummary({
 
         <span className="text-gray-300">|</span>
 
-        <span className="text-gray-500">
-          <span className="font-medium text-gray-700">{total}</span> active companies
+        <span className="flex flex-col">
+          <span className="font-medium text-gray-700">{total} <span className="font-normal text-gray-500">manual companies tracked</span></span>
         </span>
 
         {healthy > 0 && (
-          <span className="text-gray-500">
-            <span className="font-medium text-green-700">{healthy}</span> healthy
+          <span className="flex flex-col">
+            <span className="font-medium text-green-700">{healthy} healthy</span>
+            <span className="text-xs text-gray-400">returned jobs last run</span>
           </span>
         )}
 
         {zeroRunFlagged > 0 && (
-          <span className="text-gray-500">
-            <span className="font-medium text-red-600">{zeroRunFlagged}</span> zero-run{zeroRunFlagged !== 1 ? "s" : ""}
-            <span className="ml-1 text-xs text-gray-400">(agent eligible)</span>
+          <span className="flex flex-col">
+            <span className="font-medium text-red-600">{zeroRunFlagged} zero-run{zeroRunFlagged !== 1 ? "s" : ""}</span>
+            <span className="text-xs text-gray-400">no results 3+ consecutive runs</span>
           </span>
         )}
 
         {warned > 0 && (
-          <span className="text-gray-500">
-            <span className="font-medium text-amber-600">{warned}</span> warning{warned !== 1 ? "s" : ""}
+          <span className="flex flex-col">
+            <span className="font-medium text-amber-600">{warned} warning{warned !== 1 ? "s" : ""}</span>
+            <span className="text-xs text-gray-400">scrape issue detected last run</span>
           </span>
         )}
 

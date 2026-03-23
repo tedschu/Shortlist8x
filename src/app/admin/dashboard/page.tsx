@@ -161,6 +161,7 @@ export default async function AdminDashboardPage({ searchParams }: Props) {
         COUNT(*) FILTER (WHERE "isActive" = true AND "consecutiveZeroRuns" >= 3) AS "zeroRunFlagged",
         COUNT(*) FILTER (WHERE "isActive" = true AND "lastScrapeWarning" IS NOT NULL) AS warned
       FROM "Company"
+      WHERE "atsType" = 'manual'
     `),
     prisma.digest.findFirst({ orderBy: { ranAt: "desc" }, select: { ranAt: true } }),
   ]);
