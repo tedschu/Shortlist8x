@@ -103,24 +103,26 @@ export default function ScraperHealthSummary({
         )}
 
         <span className="text-gray-300">|</span>
-        <span className="text-xs text-gray-400">Last run: {lastRun}</span>
 
-        {/* Run agent button */}
-        <button
-          onClick={runAgent}
-          disabled={status === "running"}
-          className="ml-auto rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-        >
-          {status === "running" ? (
-            <span className="flex items-center gap-1.5">
-              <svg className="h-3 w-3 animate-spin" viewBox="0 0 24 24" fill="none">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
-              </svg>
-              Running…
-            </span>
-          ) : "Run agent"}
-        </button>
+        {/* Run agent button + last run subtext */}
+        <div className="ml-auto flex flex-col items-end gap-0.5">
+          <button
+            onClick={runAgent}
+            disabled={status === "running"}
+            className="rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          >
+            {status === "running" ? (
+              <span className="flex items-center gap-1.5">
+                <svg className="h-3 w-3 animate-spin" viewBox="0 0 24 24" fill="none">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
+                </svg>
+                Running…
+              </span>
+            ) : "Run agent"}
+          </button>
+          <span className="text-xs text-gray-400">Last run: {lastRun}</span>
+        </div>
       </div>
 
       {/* Agent results */}
