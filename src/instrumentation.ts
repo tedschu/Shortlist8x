@@ -87,16 +87,33 @@ export async function register() {
         }
 
         // ── Daily scraper health agent (8 AM UTC) ─────────────────────────
+        // Phases 1+2+3 on newly-flagged companies only (healthAgentCheckedAt IS NULL)
         if (currentHour === 8) {
           try {
             const { runScraperHealthAgent } = await import("@/lib/agents/scraperHealthAgent");
             const { sendHealthAlertEmail } = await import("@/lib/email/sendHealthAlertEmail");
-            const report = await runScraperHealthAgent();
+            const report = await runScraperHealthAgent("daily");
             if (report.companies.length > 0) {
               await sendHealthAlertEmail(report);
             }
           } catch (err) {
             console.error("[scheduler] Health agent error:", err);
+          }
+        }
+
+        // ── Monthly scraper health sweep (1st of month, 6 AM UTC) ─────────
+        // Phases 1+2 on all flagged companies — catches URLs that may have
+        // working ATS boards since their last Gemini check.
+        if (now.getDate() === 1 && currentHour === 6) {
+          try {
+            const { runScraperHealthAgent } = await import("@/lib/agents/scraperHealthAgent");
+            const { sendHealthAlertEmail } = await import("@/lib/email/sendHealthAlertEmail");
+            const report = await runScraperHealthAgent("monthly");
+            if (report.companies.length > 0) {
+              await sendHealthAlertEmail(report);
+            }
+          } catch (err) {
+            console.error("[scheduler] Monthly health sweep error:", err);
           }
         }
 

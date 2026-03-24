@@ -6,10 +6,8 @@ import { Prisma } from "@prisma/client";
 import Link from "next/link";
 import Charts, { type DayPoint } from "./Charts";
 import ManualCompaniesWidget, { type ManualRow } from "./ManualCompaniesWidget";
-import ScrapeWarningsWidget, { type WarningRow } from "./ScrapeWarningsWidget";
 import PipelineErrorsWidget, { type ErrorRow } from "./PipelineErrorsWidget";
 import UsersTable, { type UserRow } from "./UsersTable";
-import ScraperHealthSummary from "./ScraperHealthSummary";
 
 const DATE_RANGES = [
   { label: "Last 7 days", value: "7" },
@@ -136,62 +134,47 @@ export default async function AdminDashboardPage({ searchParams }: Props) {
 
   // ── Manual companies widget ───────────────────────────────────────────────
   const manualCompaniesRaw = await prisma.$queryRaw<
-    Array<{ slug: string; userCount: bigint; firstAdded: Date; lastScrapeWarning: string | null }>
+    Array<{
+      slug: string;
+      name: string;
+      userCount: bigint;
+      firstAdded: Date;
+      lastScrapeWarning: string | null;
+      consecutiveZeroRuns: number;
+      lastScrapeCount: number | null;
+      lastScrapedAt: Date | null;
+      healthAgentCheckedAt: Date | null;
+    }>
   >(Prisma.sql`
-    SELECT slug, COUNT(DISTINCT "userId") AS "userCount", MIN("createdAt") AS "firstAdded",
-           MAX("lastScrapeWarning") AS "lastScrapeWarning"
-    FROM "Company"
-    WHERE "atsType" = 'manual'
-    GROUP BY slug
-    ORDER BY "userCount" DESC, "firstAdded" ASC
-    LIMIT 50
+    SELECT c.slug, MAX(c.name) AS name,
+           COUNT(DISTINCT c."userId") AS "userCount",
+           MIN(c."createdAt") AS "firstAdded",
+           MAX(c."lastScrapeWarning") AS "lastScrapeWarning",
+           MAX(c."consecutiveZeroRuns") AS "consecutiveZeroRuns",
+           MAX(c."lastScrapeCount") AS "lastScrapeCount",
+           MAX(j."scrapedAt") AS "lastScrapedAt",
+           MAX(c."healthAgentCheckedAt") AS "healthAgentCheckedAt"
+    FROM "Company" c
+    LEFT JOIN "Job" j ON j."companyId" = c.id
+    WHERE c."atsType" = 'manual'
+    GROUP BY c.slug
+    ORDER BY COUNT(DISTINCT c."userId") DESC, MIN(c."createdAt") ASC
   `);
   const manualCompanies: ManualRow[] = manualCompaniesRaw.map((r) => ({
     slug: r.slug,
+    name: r.name,
     userCount: Number(r.userCount),
     firstAdded: r.firstAdded,
     lastScrapeWarning: r.lastScrapeWarning,
+    consecutiveZeroRuns: Number(r.consecutiveZeroRuns),
+    lastScrapeCount: r.lastScrapeCount !== null ? Number(r.lastScrapeCount) : null,
+    lastScrapedAt: r.lastScrapedAt ?? null,
+    healthAgentCheckedAt: r.healthAgentCheckedAt ?? null,
   }));
 
-  // ── Scraper health summary ────────────────────────────────────────────────
-  const [healthStats, lastDigestRaw] = await Promise.all([
-    prisma.$queryRaw<Array<{ total: bigint; zeroRunFlagged: bigint; warned: bigint }>>(Prisma.sql`
-      SELECT
-        COUNT(*) FILTER (WHERE "isActive" = true) AS total,
-        COUNT(*) FILTER (WHERE "isActive" = true AND "consecutiveZeroRuns" >= 3) AS "zeroRunFlagged",
-        COUNT(*) FILTER (WHERE "isActive" = true AND "lastScrapeWarning" IS NOT NULL) AS warned
-      FROM "Company"
-      WHERE "atsType" = 'manual'
-    `),
-    prisma.digest.findFirst({ orderBy: { ranAt: "desc" }, select: { ranAt: true } }),
-  ]);
-  const health = {
-    total: Number(healthStats[0].total),
-    zeroRunFlagged: Number(healthStats[0].zeroRunFlagged),
-    warned: Number(healthStats[0].warned),
-    lastRunAt: lastDigestRaw?.ranAt ?? null,
-  };
 
-  // ── Scrape warnings widget ────────────────────────────────────────────────
-  const scrapeWarningsRaw = await prisma.$queryRaw<
-    Array<{ slug: string; name: string; atsType: string; userCount: bigint; lastScrapeWarning: string }>
-  >(Prisma.sql`
-    SELECT slug, MAX(name) AS name, "atsType",
-           COUNT(DISTINCT "userId") AS "userCount",
-           MAX("lastScrapeWarning") AS "lastScrapeWarning"
-    FROM "Company"
-    WHERE "lastScrapeWarning" IS NOT NULL
-    GROUP BY slug, "atsType"
-    ORDER BY "userCount" DESC, slug ASC
-    LIMIT 50
-  `);
-  const scrapeWarnings: WarningRow[] = scrapeWarningsRaw.map((r) => ({
-    slug: r.slug,
-    name: r.name,
-    atsType: r.atsType,
-    userCount: Number(r.userCount),
-    lastScrapeWarning: r.lastScrapeWarning,
-  }));
+  // ── Last digest run (for agent timestamp) ────────────────────────────────
+  const lastDigestRaw = await prisma.digest.findFirst({ orderBy: { ranAt: "desc" }, select: { ranAt: true } });
 
   // ── Error table ──────────────────────────────────────────────────────────
   const errorsRaw = await prisma.digest.findMany({
@@ -271,33 +254,20 @@ export default async function AdminDashboardPage({ searchParams }: Props) {
         <h2 className="text-base font-semibold text-gray-900 mb-3">
           Manual companies
           {totalSlugCount > 0 && (
-            <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">
-              {manualSlugCount} of {totalSlugCount} tracked
-            </span>
+            <>
+              <span className="ml-2 rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-500">
+                {manualSlugCount} of {totalSlugCount} tracked
+              </span>
+              <span className="ml-1.5 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">
+                {Math.round((manualSlugCount / totalSlugCount) * 100)}% manual
+              </span>
+            </>
           )}
         </h2>
-        <ManualCompaniesWidget initialRows={manualCompanies} />
-      </div>
-
-      {/* Scrape warnings */}
-      <div>
-        <h2 className="text-base font-semibold text-gray-900 mb-3">
-          Scrape warnings
-          {scrapeWarnings.length > 0 && (
-            <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">
-              {scrapeWarnings.length}
-            </span>
-          )}
-        </h2>
-        <ScraperHealthSummary
-          total={health.total}
-          zeroRunFlagged={health.zeroRunFlagged}
-          warned={health.warned}
-          lastRunAt={health.lastRunAt?.toISOString() ?? null}
+        <ManualCompaniesWidget
+          initialRows={manualCompanies}
+          lastAgentRunAt={lastDigestRaw?.ranAt?.toISOString() ?? null}
         />
-        <div className="mt-3">
-          <ScrapeWarningsWidget initialRows={scrapeWarnings} />
-        </div>
       </div>
 
       {/* Error table */}
