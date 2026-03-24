@@ -104,7 +104,7 @@ function StatusCell({ row }: { row: ManualRow }) {
         <span className="inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">
           Scrape issue
         </span>
-        <p className="mt-0.5 text-xs text-gray-400 max-w-xs truncate" title={row.lastScrapeWarning ?? ""}>
+        <p className="mt-0.5 text-xs text-gray-400 truncate" title={row.lastScrapeWarning ?? ""}>
           {row.lastScrapeWarning}
         </p>
       </div>
@@ -170,8 +170,8 @@ export default function ManualCompaniesWidget({
   const [editingSlug, setEditingSlug] = useState<string | null>(null);
   const [editValue, setEditValue] = useState("");
   const [activeFilter, setActiveFilter] = useState<FilterKey>("all");
-  const [sortKey, setSortKey] = useState<SortKey>("health");
-  const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
+  const [sortKey, setSortKey] = useState<SortKey>("firstAdded");
+  const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const [page, setPage] = useState(0);
   const [showAgentInfo, setShowAgentInfo] = useState(false);
 
@@ -558,7 +558,7 @@ export default function ManualCompaniesWidget({
                       </div>
                     </td>
                     {/* Status */}
-                    <td className="px-4 py-3 max-w-xs">
+                    <td className="px-4 py-3 w-44 max-w-[11rem]">
                       <StatusCell row={row} />
                       <LiveCheckResult h={h} />
                     </td>
