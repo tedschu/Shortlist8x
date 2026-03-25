@@ -56,7 +56,7 @@ export async function scrapeWorkday(slug: string): Promise<RawJob[]> {
     return [];
   }
 
-  const { tenant, wdHost, sitePath, appliedFacets } = parsed;
+  const { tenant, wdHost, sitePath } = parsed;
   const apiUrl = `https://${wdHost}/wday/cxs/${tenant}/${sitePath}/jobs`;
   const jobs: RawJob[] = [];
   let offset = 0;
@@ -70,7 +70,10 @@ export async function scrapeWorkday(slug: string): Promise<RawJob[]> {
           "Content-Type": "application/json",
           "Accept": "application/json",
         },
-        body: JSON.stringify({ appliedFacets, limit: LIMIT, offset, searchText: "" }),
+        // Pass empty appliedFacets — URL query params (e.g. ?locations=xxx) are
+        // frontend-only filters that don't map to the API's internal facet keys.
+        // We always want all jobs for the company, not a filtered subset.
+        body: JSON.stringify({ appliedFacets: {}, limit: LIMIT, offset, searchText: "" }),
         signal: AbortSignal.timeout(15_000),
       });
       if (!res.ok) {

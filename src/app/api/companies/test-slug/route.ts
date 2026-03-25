@@ -74,11 +74,11 @@ async function testRecruitee(slug: string): Promise<number> {
 async function testWorkday(slug: string): Promise<number> {
   const parsed = parseWorkdayUrl(slug);
   if (!parsed) throw new Error("Invalid Workday URL");
-  const { tenant, wdHost, sitePath, appliedFacets } = parsed;
+  const { tenant, wdHost, sitePath } = parsed;
   const res = await fetch(`https://${wdHost}/wday/cxs/${tenant}/${sitePath}/jobs`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "Accept": "application/json" },
-    body: JSON.stringify({ appliedFacets, limit: 1, offset: 0, searchText: "" }),
+    body: JSON.stringify({ appliedFacets: {}, limit: 1, offset: 0, searchText: "" }),
     signal: AbortSignal.timeout(10_000),
   });
   if (!res.ok) throwForStatus(res.status);
