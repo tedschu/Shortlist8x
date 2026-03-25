@@ -21,7 +21,10 @@ export function parseWorkdayUrl(slug: string): {
     const url = new URL(slug.startsWith("http") ? slug : `https://${slug}`);
     if (!url.hostname.endsWith("myworkdayjobs.com")) return null;
     const tenant = url.hostname.split(".")[0];
-    const sitePath = url.pathname.split("/").filter(Boolean)[0];
+    const pathSegments = url.pathname.split("/").filter(Boolean);
+    // Skip locale prefix if present (e.g. "en-US", "en-GB")
+    const localeRe = /^[a-z]{2}[-_][A-Z]{2}$/;
+    const sitePath = localeRe.test(pathSegments[0]) ? pathSegments[1] : pathSegments[0];
     if (!tenant || !sitePath) return null;
     // Translate repeated query params (e.g. ?jobFamilyGroup=a&jobFamilyGroup=b)
     // into the appliedFacets format the Workday API expects.

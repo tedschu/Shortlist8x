@@ -339,6 +339,22 @@ export async function detectAtsFromUrl(rawUrl: string): Promise<DetectResult | D
       const finalUrl = response.url || rawUrl;
       return { atsType: "phenom", slug: finalUrl };
     }
+
+    // Workday custom domain: site embeds links to *.myworkdayjobs.com but is
+    // hosted on a company-owned domain (e.g. jobs.comcast.com).
+    // Match: https://tenant.wd5.myworkdayjobs.com/en-US/SitePath/login
+    // Construct slug as https://tenant.wd5.myworkdayjobs.com/SitePath
+    const wdEmbedMatch = html.match(
+      /https?:\/\/(([a-zA-Z0-9-]+\.wd\d*\.myworkdayjobs\.com))\/(?:[a-z]{2}[-_][A-Z]{2}\/)?([A-Za-z][A-Za-z0-9_-]+)/
+    );
+    if (wdEmbedMatch) {
+      const wdHost = wdEmbedMatch[1];
+      const sitePath = wdEmbedMatch[3];
+      const SKIP_PATHS = new Set(["login", "introduceYourself", "createAccount", "myAccount", "signIn", "apply", "home"]);
+      if (!SKIP_PATHS.has(sitePath)) {
+        return { atsType: "workday", slug: `https://${wdHost}/${sitePath}` };
+      }
+    }
   } catch {
     // ignore — fall through to manual
   }
