@@ -241,18 +241,6 @@ export default function SampleDigestBanner() {
                 &ldquo;{job.assessment}&rdquo;
               </p>
 
-              {/* Connection chip */}
-              {job.connections !== null && (
-                <div className="inline-flex items-center gap-1.5 rounded-full bg-indigo-500/20 px-2.5 py-1">
-                  <svg className="h-3 w-3 text-indigo-400" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
-                  </svg>
-                  <span className="text-xs text-indigo-300">
-                    {job.connections} connection{job.connections !== 1 ? "s" : ""} at {job.company}
-                  </span>
-                </div>
-              )}
-
               {/* Buttons */}
               <div className="flex items-center gap-2 pt-0.5">
                 <span className="inline-flex items-center rounded-full border border-white/20 px-2.5 py-0.5 text-xs text-white/60">
