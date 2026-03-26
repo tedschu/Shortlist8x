@@ -91,6 +91,7 @@ export async function scrapeWorkday(slug: string): Promise<RawJob[]> {
 
     const postings = data.jobPostings ?? [];
     for (const p of postings) {
+      if (!p.title || !p.externalPath) continue; // skip malformed postings
       // Use the JR/requisition number from bulletFields as the stable external ID
       const externalId = p.bulletFields?.[0] ?? p.externalPath.split("/").pop() ?? p.externalPath;
       jobs.push({

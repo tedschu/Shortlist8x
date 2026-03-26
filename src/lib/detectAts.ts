@@ -274,6 +274,33 @@ export async function verifyAtsSlug(atsType: string, slug: string): Promise<bool
 }
 
 /**
+ * Derive slug candidates from a URL's hostname/path for ATS verification guessing.
+ * e.g. https://www.vastspace.com/careers → ["vastspace", "vast-space", "vast"]
+ */
+function deriveSlugCandidates(url: string): string[] {
+  try {
+    const { hostname, pathname } = new URL(url);
+    // Strip common prefixes/suffixes from hostname
+    const domain = hostname.replace(/^(?:www|careers|jobs|hire)\./i, "").split(".")[0];
+    const candidates = new Set<string>();
+    candidates.add(domain.toLowerCase());
+    // Also try path segment (e.g. /careers/company-name → "company-name")
+    const pathSeg = pathname.split("/").filter(Boolean).find(
+      (s) => !["careers", "jobs", "openings", "positions", "hiring"].includes(s.toLowerCase())
+    );
+    if (pathSeg) candidates.add(pathSeg.toLowerCase());
+    // Variants: remove hyphens, remove non-alphanumeric
+    for (const c of [...candidates]) {
+      candidates.add(c.replace(/-/g, ""));
+      candidates.add(c.replace(/[^a-z0-9]/gi, ""));
+    }
+    return [...candidates].filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+
+/**
  * Full ATS detection pipeline: URL parse → redirect follow → HTML scan → manual fallback.
  * Returns DetectResult (always succeeds) or DetectError if the URL is invalid/unreachable.
  */
@@ -317,6 +344,24 @@ export async function detectAtsFromUrl(rawUrl: string): Promise<DetectResult | D
     if (fromRedirect) return fromRedirect;
   }
 
+  // Scan CSP headers for ATS script/frame references — catches custom-domain careers
+  // sites that load an ATS widget client-side (e.g. Datadog loads greenhouse.io scripts).
+  const csp = response.headers.get("content-security-policy") ?? "";
+  if (csp) {
+    const cspAts = csp.includes("greenhouse.io") ? "greenhouse"
+      : csp.includes("lever.co") ? "lever"
+      : csp.includes("ashbyhq.com") || csp.includes("ashby.com") ? "ashby"
+      : null;
+    if (cspAts) {
+      const slugCandidates = deriveSlugCandidates(response.url || rawUrl);
+      for (const candidate of slugCandidates) {
+        if (await verifyAtsSlug(cspAts, candidate)) {
+          return { atsType: cspAts, slug: candidate };
+        }
+      }
+    }
+  }
+
   // Scan HTML for known ATS links
   try {
     const html = await response.text();
@@ -357,6 +402,19 @@ export async function detectAtsFromUrl(rawUrl: string): Promise<DetectResult | D
     }
   } catch {
     // ignore — fall through to manual
+  }
+
+  // Last resort: guess ATS slug from the domain name and verify against common platforms.
+  // Catches companies like Vast Space where Greenhouse is embedded entirely client-side
+  // with no fingerprint in HTML or headers.
+  const slugCandidates = deriveSlugCandidates(response?.url || rawUrl);
+  const GUESS_TYPES = ["greenhouse", "lever", "ashby"] as const;
+  for (const atsType of GUESS_TYPES) {
+    for (const candidate of slugCandidates) {
+      if (await verifyAtsSlug(atsType, candidate)) {
+        return { atsType, slug: candidate };
+      }
+    }
   }
 
   // No known ATS found — return as manual

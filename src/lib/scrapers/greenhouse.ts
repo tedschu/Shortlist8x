@@ -23,8 +23,11 @@ export async function scrapeGreenhouse(slug: string): Promise<RawJob[]> {
   });
   let entityEncoded = false;
 
-  // Newer boards live under the public API host (content is HTML-entity-encoded)
-  if (res.status === 404) {
+  // Newer boards live under the public API host (content is HTML-entity-encoded).
+  // Also fall back if the legacy host redirected away from greenhouse.io (some companies
+  // configure Greenhouse to redirect to their own careers site, returning a 200 HTML page).
+  const redirectedAway = res.url && !res.url.includes("greenhouse.io");
+  if (res.status === 404 || redirectedAway) {
     res = await fetch(`https://boards-api.greenhouse.io/v1/boards/${slug}/jobs?content=true`, {
       headers: { "User-Agent": "JobTracker/1.0" },
     });
