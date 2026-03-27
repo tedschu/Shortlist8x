@@ -10,9 +10,48 @@ function throwForStatus(status: number) {
 }
 
 async function testGreenhouse(slug: string): Promise<number> {
-  // slug may be "boardSlug?offices[]=ID" — strip filter params before building URL
-  const boardSlug = slug.split("?")[0];
-  // Try legacy board host first (no content=true to keep it fast)
+  // slug may be "boardSlug?offices[]=ID&departments[]=ID" — handle filtered slugs
+  const qIdx = slug.indexOf("?");
+  const boardSlug = qIdx !== -1 ? slug.slice(0, qIdx) : slug;
+
+  if (qIdx !== -1) {
+    const params = new URLSearchParams(slug.slice(qIdx + 1));
+    const officeIds = params.getAll("offices[]").map(Number).filter(Boolean);
+    const departmentIds = params.getAll("departments[]").map(Number).filter(Boolean);
+    if (officeIds.length > 0 || departmentIds.length > 0) {
+      const apiBase = `https://boards-api.greenhouse.io/v1/boards/${boardSlug}`;
+      const signal = AbortSignal.timeout(10_000);
+      const jobIds = new Set<number>();
+      if (officeIds.length > 0) {
+        const r = await fetch(`${apiBase}/offices`, { headers: { "User-Agent": "JobTracker/1.0" }, signal });
+        if (r.ok) {
+          const d: { offices: Array<{ id: number; departments: Array<{ jobs?: Array<{ id: number }> }> }> } = await r.json();
+          for (const office of d.offices) {
+            if (officeIds.includes(office.id)) {
+              for (const dept of office.departments) {
+                for (const job of dept.jobs ?? []) jobIds.add(job.id);
+              }
+            }
+          }
+        }
+      }
+      if (departmentIds.length > 0) {
+        const r = await fetch(`${apiBase}/departments`, { headers: { "User-Agent": "JobTracker/1.0" }, signal });
+        if (r.ok) {
+          const d: { departments: Array<{ id: number; jobs?: Array<{ id: number }> }> } = await r.json();
+          for (const dept of d.departments) {
+            if (departmentIds.includes(dept.id)) {
+              for (const job of dept.jobs ?? []) jobIds.add(job.id);
+            }
+          }
+        }
+      }
+      if (jobIds.size > 0) return jobIds.size;
+      // Fall through to unfiltered count if filter returned nothing (invalid IDs etc.)
+    }
+  }
+
+  // Unfiltered: try legacy board host first (no content=true to keep it fast)
   let res = await fetch(`https://boards.greenhouse.io/${boardSlug}/jobs`, {
     headers: { "User-Agent": "JobTracker/1.0" },
     signal: AbortSignal.timeout(10_000),
