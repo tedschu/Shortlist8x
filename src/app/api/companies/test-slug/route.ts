@@ -10,13 +10,15 @@ function throwForStatus(status: number) {
 }
 
 async function testGreenhouse(slug: string): Promise<number> {
+  // slug may be "boardSlug?offices[]=ID" — strip filter params before building URL
+  const boardSlug = slug.split("?")[0];
   // Try legacy board host first (no content=true to keep it fast)
-  let res = await fetch(`https://boards.greenhouse.io/${slug}/jobs`, {
+  let res = await fetch(`https://boards.greenhouse.io/${boardSlug}/jobs`, {
     headers: { "User-Agent": "JobTracker/1.0" },
     signal: AbortSignal.timeout(10_000),
   });
   if (res.status === 404) {
-    res = await fetch(`https://boards-api.greenhouse.io/v1/boards/${slug}/jobs`, {
+    res = await fetch(`https://boards-api.greenhouse.io/v1/boards/${boardSlug}/jobs`, {
       headers: { "User-Agent": "JobTracker/1.0" },
       signal: AbortSignal.timeout(10_000),
     });
