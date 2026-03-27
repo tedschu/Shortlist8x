@@ -4,17 +4,17 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { ATS_TYPES } from "@/lib/constants";
 
-/** Normalize a raw user-typed URL for cache lookups: lowercase, strip www.,
- *  strip query params and trailing slash. */
+/** Normalize a raw user-typed URL: lowercase hostname, strip www., strip hash.
+ *  Query params are preserved — a filtered URL (e.g. ?offices[]=123) is a
+ *  distinct entry from the unfiltered board URL. */
 function normalizeSourceUrl(rawUrl: string): string {
   try {
     const u = new URL(rawUrl.startsWith("http") ? rawUrl : `https://${rawUrl}`);
     u.hostname = u.hostname.toLowerCase().replace(/^www\./, "");
-    u.search = "";
     u.hash = "";
     return u.toString().replace(/\/$/, "");
   } catch {
-    return rawUrl.toLowerCase().replace(/^www\./, "").split("?")[0].replace(/\/$/, "");
+    return rawUrl.toLowerCase().replace(/^www\./, "").replace(/#.*$/, "").replace(/\/$/, "");
   }
 }
 

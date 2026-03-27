@@ -25,10 +25,19 @@ export function parseAtsFromUrl(rawUrl: string): DetectResult | null {
   const host = parsed.hostname.toLowerCase();
   const segments = parsed.pathname.split("/").filter(Boolean);
 
-  // Greenhouse standard board hosts — slug is the first path segment
+  // Greenhouse standard board hosts — slug is the first path segment.
+  // If the URL includes offices[] or departments[] filter params, preserve them
+  // in the slug so the scraper can use the offices/departments API to return
+  // only the filtered subset of jobs.
   const GH_BOARD_HOSTS = new Set(["boards.greenhouse.io", "job-boards.greenhouse.io"]);
   if (GH_BOARD_HOSTS.has(host) && segments[0]) {
-    return { atsType: "greenhouse", slug: segments[0] };
+    const boardSlug = segments[0];
+    const filterParams = new URLSearchParams();
+    for (const [key, value] of parsed.searchParams) {
+      if (key === "offices[]" || key === "departments[]") filterParams.append(key, value);
+    }
+    const slug = filterParams.size > 0 ? `${boardSlug}?${filterParams.toString()}` : boardSlug;
+    return { atsType: "greenhouse", slug };
   }
   // Greenhouse custom company subdomain — slug is the subdomain itself
   if (host.endsWith(".greenhouse.io") && !GH_BOARD_HOSTS.has(host)) {
@@ -183,8 +192,10 @@ export async function verifyAtsSlug(atsType: string, slug: string): Promise<bool
   const signal = AbortSignal.timeout(8_000);
   try {
     if (atsType === "greenhouse") {
-      // boards.greenhouse.io/{slug}/jobs returns HTML — use the JSON boards API directly
-      const res = await fetch(`https://boards-api.greenhouse.io/v1/boards/${slug}/jobs?per_page=1`, {
+      // boards.greenhouse.io/{slug}/jobs returns HTML — use the JSON boards API directly.
+      // slug may be "boardSlug?offices[]=ID" — extract board slug before building URL.
+      const boardSlug = slug.split("?")[0];
+      const res = await fetch(`https://boards-api.greenhouse.io/v1/boards/${boardSlug}/jobs?per_page=1`, {
         headers: { "User-Agent": "JobTracker/1.0" }, signal,
       });
       if (!res.ok) return false;
