@@ -17,10 +17,19 @@ interface LeverPosting {
 export async function scrapelever(slug: string): Promise<RawJob[]> {
   const url = `https://api.lever.co/v0/postings/${slug}?mode=json`;
 
-  const res = await fetch(url, {
-    headers: { "User-Agent": "JobTracker/1.0" },
-    signal: AbortSignal.timeout(15_000),
-  });
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      headers: { "User-Agent": "JobTracker/1.0" },
+      signal: AbortSignal.timeout(20_000),
+    });
+  } catch {
+    // Retry once with a longer timeout before giving up
+    res = await fetch(url, {
+      headers: { "User-Agent": "JobTracker/1.0" },
+      signal: AbortSignal.timeout(30_000),
+    });
+  }
 
   if (!res.ok) {
     throw new Error(`Lever fetch failed for ${slug}: ${res.status} ${res.statusText}`);
