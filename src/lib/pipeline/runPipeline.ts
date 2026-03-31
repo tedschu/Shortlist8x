@@ -7,7 +7,9 @@ import { prefilter } from "./prefilter";
 import { prescreenByTitle } from "./titlePrescreen";
 import { scoreJobs } from "./scorer";
 import { sendDigestEmail } from "./emailDigest";
+import { sendNoMatchesEmail } from "@/lib/email/sendNoMatchesEmail";
 import { generateCompanySuggestions, type CompanySuggestion } from "./generateCompanySuggestions";
+import { MIN_RELEVANCE_SCORE } from "@/lib/constants";
 import type { ParsedPreferences, CompanyStat } from "@/types";
 
 export interface PipelineResult {
@@ -286,6 +288,17 @@ export async function runPipeline(userId: string, userEmail: string): Promise<Pi
       include: { company: true },
     });
 
+    const qualifyingCount = scoredJobs.filter(
+      (j) => (j.relevanceScore ?? 0) >= MIN_RELEVANCE_SCORE,
+    ).length;
+
+    // ── Update consecutive zero-match streak ───────────────────────────────
+    const newStreak = qualifyingCount > 0 ? 0 : (rawPrefs?.consecutiveZeroMatchRuns ?? 0) + 1;
+    await prisma.preferences.update({
+      where: { userId },
+      data: { consecutiveZeroMatchRuns: newStreak },
+    });
+
     // Generate company suggestions every 14 days if user has ≥ 3 active companies
     let companySuggestions: CompanySuggestion[] = [];
     try {
@@ -312,19 +325,35 @@ export async function runPipeline(userId: string, userEmail: string): Promise<Pi
 
     let emailSentAt: Date | null = null;
     let emailError: string | undefined;
-    try {
-      await sendDigestEmail(
-        scoredJobs,
-        { scraped: totalScraped, filtered: totalFiltered, scored: scored.length, companyStats },
-        userEmail,
-        digest.id,
-        companySuggestions,
-        userId,
-      );
-      emailSentAt = new Date();
-    } catch (emailErr) {
-      emailError = emailErr instanceof Error ? emailErr.message : String(emailErr);
-      console.error("[pipeline] Email send failed:", emailErr);
+
+    if (qualifyingCount > 0) {
+      // Normal digest — has matches
+      try {
+        await sendDigestEmail(
+          scoredJobs,
+          { scraped: totalScraped, filtered: totalFiltered, scored: scored.length, companyStats },
+          userEmail,
+          digest.id,
+          companySuggestions,
+          userId,
+        );
+        emailSentAt = new Date();
+      } catch (emailErr) {
+        emailError = emailErr instanceof Error ? emailErr.message : String(emailErr);
+        console.error("[pipeline] Email send failed:", emailErr);
+      }
+    } else if (newStreak === 3) {
+      // Third consecutive zero-match run — send the nudge once
+      try {
+        await sendNoMatchesEmail(userEmail, companies.length, userId);
+        emailSentAt = new Date();
+        console.log(`[pipeline] No-matches nudge sent to ${userEmail} (${companies.length} active companies)`);
+      } catch (emailErr) {
+        emailError = emailErr instanceof Error ? emailErr.message : String(emailErr);
+        console.error("[pipeline] No-matches email failed:", emailErr);
+      }
+    } else {
+      console.log(`[pipeline] 0 matches (streak: ${newStreak}) — skipping email for ${userEmail}`);
     }
 
     // ── Step 7: Save DigestJob records ─────────────────────────────────────

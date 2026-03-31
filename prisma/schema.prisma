@@ -94,6 +94,7 @@ model Preferences {
   salaryMax                 Int?
   suggestionsLastGeneratedAt DateTime?
   suggestedCompanyNames      String    @default("[]")
+  consecutiveZeroMatchRuns   Int       @default(0)
   scheduleEnabled    Boolean  @default(false)
   scheduleCadence    String   @default("daily_weekdays")
   scheduleHour       Int      @default(9)
