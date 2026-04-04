@@ -20,12 +20,6 @@ export default async function ResumesPage() {
     prisma.digestJob.count({ where: { digest: { userId }, rating: { not: null } } }),
   ]);
 
-  const hasPreferences = !!(
-    (prefs ? JSON.parse(prefs.targetRoles) : []).length > 0 ||
-    (prefs ? JSON.parse(prefs.keywords) : []).length > 0 ||
-    (prefs ? JSON.parse(prefs.seniorityLevels) : []).length > 0
-  );
-
   const score = computeSetupScore({
     resumeCount: resumes.length,
     companyCount,
@@ -60,7 +54,7 @@ export default async function ResumesPage() {
           ...r,
           createdAt: r.createdAt.toISOString(),
         }))}
-        hasPreferences={hasPreferences}
+        setupScoreTotal={score.total}
       />
     </div>
   );

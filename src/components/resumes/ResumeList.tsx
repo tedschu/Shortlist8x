@@ -14,10 +14,10 @@ interface ResumeEntry {
 
 interface Props {
   initialResumes: ResumeEntry[];
-  hasPreferences?: boolean;
+  setupScoreTotal?: number;
 }
 
-export default function ResumeList({ initialResumes, hasPreferences = false }: Props) {
+export default function ResumeList({ initialResumes, setupScoreTotal = 100 }: Props) {
   const router = useRouter();
   const [resumes, setResumes] = useState<ResumeEntry[]>(initialResumes);
   const [deleting, setDeleting] = useState<number | null>(null);
@@ -87,7 +87,7 @@ export default function ResumeList({ initialResumes, hasPreferences = false }: P
       )}
 
       {/* Next step */}
-      {!hasPreferences && (
+      {setupScoreTotal < 100 && (
         <div className="flex items-center justify-end gap-3">
           <Link
             href="/preferences"

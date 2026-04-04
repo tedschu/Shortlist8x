@@ -20,6 +20,25 @@ export async function PUT(req: Request) {
   try {
     const { enabled, cadence, hour } = await req.json();
     const userId = session.user.id;
+
+    // Can't enable scheduling without at least one company and some preferences
+    if (enabled) {
+      const [companyCount, prefs] = await Promise.all([
+        prisma.company.count({ where: { isActive: true, userId } }),
+        prisma.preferences.findUnique({ where: { userId }, select: { targetRoles: true, keywords: true, seniorityLevels: true } }),
+      ]);
+      const hasPreferences = !!(
+        (prefs ? JSON.parse(prefs.targetRoles) : []).length > 0 ||
+        (prefs ? JSON.parse(prefs.keywords) : []).length > 0 ||
+        (prefs ? JSON.parse(prefs.seniorityLevels) : []).length > 0
+      );
+      if (!companyCount || !hasPreferences) {
+        return NextResponse.json(
+          { error: "Add at least one company and set your preferences before enabling scheduling." },
+          { status: 422 }
+        );
+      }
+    }
     await prisma.preferences.upsert({
       where: { userId },
       update: { scheduleEnabled: !!enabled, scheduleCadence: cadence, scheduleHour: Number(hour) },

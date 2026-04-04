@@ -104,6 +104,7 @@ export default function PipelinePanel({
   lastDigest?: LastDigestInfo;
 }) {
   const isNewUser = !lastDigest;
+  const readyToSchedule = companyCount > 0 && hasPreferences;
   const [view, setView] = useState<PanelView>(
     initialSchedule.enabled || isNewUser ? "schedule" : "run"
   );
@@ -116,11 +117,11 @@ export default function PipelinePanel({
   const [modal, setModal] = useState<ModalType>(null);
   const router = useRouter();
 
-  // Schedule state — open the form immediately for new users who haven't set a schedule yet
+  // Schedule state — open the form immediately for new users who are ready (have companies + prefs)
   const [schedule, setSchedule] = useState<ScheduleConfig>(initialSchedule);
-  const [editing, setEditing] = useState(isNewUser && !initialSchedule.enabled);
+  const [editing, setEditing] = useState(isNewUser && !initialSchedule.enabled && readyToSchedule);
   const [draft, setDraft] = useState<ScheduleConfig>(
-    isNewUser && !initialSchedule.enabled
+    isNewUser && !initialSchedule.enabled && readyToSchedule
       ? { ...initialSchedule, enabled: true }
       : initialSchedule
   );
@@ -435,7 +436,7 @@ export default function PipelinePanel({
                     <span className="spinning-border-pill">
                       <button
                         onClick={handleSaveSchedule}
-                        disabled={saving}
+                        disabled={saving || !readyToSchedule}
                         className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
                       >
                         {saving ? "Saving…" : "Last step: Save schedule"}
@@ -444,7 +445,7 @@ export default function PipelinePanel({
                   ) : (
                     <button
                       onClick={handleSaveSchedule}
-                      disabled={saving}
+                      disabled={saving || (draft.enabled && !readyToSchedule)}
                       className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
                     >
                       {saving ? "Saving…" : "Save"}
