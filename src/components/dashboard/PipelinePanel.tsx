@@ -198,8 +198,10 @@ export default function PipelinePanel({
           <div>
             <h2 className={`text-base font-semibold ${isNewUser ? "text-gray-400" : "text-gray-900"}`}>Run a Digest</h2>
             {isNewUser && (
-              <p className="mt-0.5 text-xs text-gray-400 max-w-sm">
-                Set a schedule to get a daily email with AI-ranked matches — or use <button type="button" onClick={() => setView("run")} className="underline hover:text-gray-600">Run Now</button> to trigger a one-off digest anytime.
+              <p className="mt-1 text-sm text-gray-600 max-w-sm">
+                Set a schedule to get a daily email with AI-ranked matches — or use{" "}
+                <button type="button" onClick={() => setView("run")} className="text-indigo-600 underline hover:text-indigo-800">Run Now</button>{" "}
+                to trigger a one-off digest anytime.
               </p>
             )}
           </div>
@@ -429,13 +431,25 @@ export default function PipelinePanel({
                 )}
 
                 <div className="flex gap-2">
-                  <button
-                    onClick={handleSaveSchedule}
-                    disabled={saving}
-                    className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
-                  >
-                    {saving ? "Saving…" : "Save"}
-                  </button>
+                  {isNewUser && !schedule.enabled ? (
+                    <span className="spinning-border-pill">
+                      <button
+                        onClick={handleSaveSchedule}
+                        disabled={saving}
+                        className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+                      >
+                        {saving ? "Saving…" : "Last step: Save schedule"}
+                      </button>
+                    </span>
+                  ) : (
+                    <button
+                      onClick={handleSaveSchedule}
+                      disabled={saving}
+                      className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+                    >
+                      {saving ? "Saving…" : "Save"}
+                    </button>
+                  )}
                   <button
                     onClick={() => setEditing(false)}
                     className="rounded-md border border-gray-300 px-4 py-2 text-sm text-gray-600 hover:bg-gray-50"
