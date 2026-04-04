@@ -103,7 +103,10 @@ export default function PipelinePanel({
   setupScore: SetupScore;
   lastDigest?: LastDigestInfo;
 }) {
-  const [view, setView] = useState<PanelView>(initialSchedule.enabled ? "schedule" : "run");
+  const isNewUser = !lastDigest;
+  const [view, setView] = useState<PanelView>(
+    initialSchedule.enabled || isNewUser ? "schedule" : "run"
+  );
   const [scoreModalOpen, setScoreModalOpen] = useState(false);
 
   // Run Now state
@@ -113,10 +116,14 @@ export default function PipelinePanel({
   const [modal, setModal] = useState<ModalType>(null);
   const router = useRouter();
 
-  // Schedule state
+  // Schedule state — open the form immediately for new users who haven't set a schedule yet
   const [schedule, setSchedule] = useState<ScheduleConfig>(initialSchedule);
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState<ScheduleConfig>(initialSchedule);
+  const [editing, setEditing] = useState(isNewUser && !initialSchedule.enabled);
+  const [draft, setDraft] = useState<ScheduleConfig>(
+    isNewUser && !initialSchedule.enabled
+      ? { ...initialSchedule, enabled: true }
+      : initialSchedule
+  );
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
@@ -185,19 +192,23 @@ export default function PipelinePanel({
     <>
       <Modal type={modal} onClose={() => setModal(null)} />
       {scoreModalOpen && <ScoreModal score={setupScore} onClose={() => setScoreModalOpen(false)} />}
-      {(() => {
-        const isNew = !lastDigest;
-        return (
-      <div className={`rounded-lg p-6 shadow-sm ring-1 ring-black/5 ${isNew ? "bg-gray-50" : "bg-white"}`}>
+      <div className={`rounded-lg p-6 shadow-sm ring-1 ring-black/5 ${isNewUser ? "bg-gray-50" : "bg-white"}`}>
         {/* Header + tabs */}
         <div className="flex items-center justify-between gap-4 mb-5">
-          <h2 className={`text-base font-semibold ${isNew ? "text-gray-400" : "text-gray-900"}`}>Run a Digest</h2>
+          <div>
+            <h2 className={`text-base font-semibold ${isNewUser ? "text-gray-400" : "text-gray-900"}`}>Run a Digest</h2>
+            {isNewUser && (
+              <p className="mt-0.5 text-xs text-gray-400 max-w-sm">
+                Set a schedule to get a daily email with AI-ranked matches — or use <button type="button" onClick={() => setView("run")} className="underline hover:text-gray-600">Run Now</button> to trigger a one-off digest anytime.
+              </p>
+            )}
+          </div>
           <div className="flex rounded-md border border-gray-200 overflow-hidden text-sm">
             <button
               onClick={() => setView("run")}
               className={`px-4 py-1.5 font-medium transition-colors ${
                 view === "run"
-                  ? isNew ? "bg-gray-200 text-gray-500" : "bg-indigo-600 text-white"
+                  ? isNewUser ? "bg-gray-200 text-gray-500" : "bg-indigo-600 text-white"
                   : "text-gray-400 hover:bg-gray-100"
               }`}
             >
@@ -207,7 +218,7 @@ export default function PipelinePanel({
               onClick={() => setView("schedule")}
               className={`px-4 py-1.5 font-medium transition-colors border-l border-gray-200 inline-flex items-center gap-1.5 ${
                 view === "schedule"
-                  ? isNew ? "bg-gray-200 text-gray-500" : "bg-indigo-600 text-white"
+                  ? isNewUser ? "bg-gray-200 text-gray-500" : "bg-indigo-600 text-white"
                   : "text-gray-400 hover:bg-gray-100"
               }`}
             >
@@ -466,8 +477,6 @@ export default function PipelinePanel({
           </div>
         )}
       </div>
-        );
-      })()}
     </>
   );
 }
