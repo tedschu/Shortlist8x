@@ -70,8 +70,8 @@ export default function QuickStartPanel({
             You pick the companies. We watch their job boards, score every new posting against your profile, and surface the connections that can get you referred.
           </p>
         </div>
-        {/* Donut icon: always show when score panel is collapsed */}
-        {!open && (
+        {/* Donut icon: show when score panel is collapsed and user has started setup */}
+        {!open && !isNewUser && (
           <button
             onClick={() => setOpen(true)}
             title="Show setup checklist"
@@ -98,8 +98,8 @@ export default function QuickStartPanel({
         </>
       )}
 
-      {/* Setup score panel */}
-      {open && (
+      {/* Setup score panel — hidden for brand new users */}
+      {open && !isNewUser && (
         <div>
           <SectionDivider
             label="Start here"
