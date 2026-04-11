@@ -226,75 +226,111 @@ export default function OnboardingPanel() {
     }
   }
 
+  const STEPS = [
+    { label: "Add companies & roles" },
+    { label: "Upload resume" },
+    { label: "Set a schedule" },
+  ];
+
   return (
     <>
     {loading && <LoadingModal step={loadingStep} />}
     <div className="spinning-border">
       <div className="bg-white p-6">
+
       {/* Header */}
       <span className="inline-flex items-center rounded-full bg-indigo-100 px-3 py-1 text-xs font-semibold uppercase tracking-widest text-indigo-600">
         Now let&apos;s make it yours
       </span>
+      <div className="mt-3 flex items-start justify-between gap-4">
+        <div>
+          <h3 className="text-lg font-bold text-gray-900">Get your first daily digest</h3>
+          <p className="mt-1 text-sm text-gray-500">
+            3 quick steps — we&apos;ll send you AI-scored job matches every morning.
+          </p>
+        </div>
+        <span className="shrink-0 inline-flex items-center rounded-full bg-indigo-100 px-3 py-1 text-xs font-semibold text-indigo-600">
+          Step 1 of 3
+        </span>
+      </div>
 
-      {/* Step 1: Roles */}
-      <div className="mt-4">
-        <h3 className="text-base font-bold text-gray-900">What roles are you targeting?</h3>
-        <p className="mt-0.5 text-sm text-gray-500">
-          Type your target job titles, separated by commas.
+      {/* Step progress */}
+      <div className="mt-4 flex items-center gap-1.5">
+        {STEPS.map((s, i) => (
+          <div key={i} className="flex items-center gap-1.5 min-w-0">
+            <div className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${
+              i === 0 ? "bg-indigo-600 text-white" : "bg-gray-100 text-gray-400"
+            }`}>
+              {i + 1}
+            </div>
+            <span className={`text-xs truncate ${i === 0 ? "font-semibold text-gray-800" : "text-gray-400"}`}>
+              {s.label}
+            </span>
+            {i < STEPS.length - 1 && (
+              <svg className="mx-0.5 h-3 w-3 shrink-0 text-gray-300" viewBox="0 0 12 12" fill="none">
+                <path d="M4 2l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            )}
+          </div>
+        ))}
+        <div className="flex items-center gap-1.5 ml-1">
+          <svg className="h-3 w-3 shrink-0 text-gray-300" viewBox="0 0 12 12" fill="none">
+            <path d="M4 2l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          <span className="text-xs font-semibold text-indigo-500">📬 Daily digest</span>
+        </div>
+      </div>
+
+      <div className="my-5 h-px bg-gray-100" />
+
+      {/* Companies input — shown first */}
+      <div>
+        <label className="block text-sm font-semibold text-gray-900">
+          Companies on your radar
+        </label>
+        <p className="mt-0.5 text-xs text-gray-500">
+          A few to start — you&apos;ll build the full list on the next screen.
         </p>
-        <div className="mt-3">
+        <div className="mt-2">
           <PillInput
-            pills={roles}
-            onAdd={addRole}
-            onRemove={removeRole}
-            placeholder="e.g. Frontend Engineer, Software Engineer, Product Manager"
+            pills={companies}
+            onAdd={addCompany}
+            onRemove={removeCompany}
+            placeholder="e.g. Stripe, Figma, Vercel"
             disabled={loading}
           />
         </div>
       </div>
 
-      {/* Step 2: Companies — unlocks after ≥1 role */}
-      {hasRoles && (
-        <>
-          <div className="my-5 h-px bg-gray-100" />
-          <div>
-            <h3 className="text-base font-bold text-gray-900">
-              Add at least one company on your radar
-            </h3>
-            <p className="mt-0.5 text-sm text-gray-500">
-              Separate with commas — you&apos;ll build the full list next.
-            </p>
-            <div className="mt-3">
-              <PillInput
-                pills={companies}
-                onAdd={addCompany}
-                onRemove={removeCompany}
-                placeholder="e.g. Stripe, Figma, Vercel"
-                disabled={loading}
-              />
-            </div>
-          </div>
-        </>
-      )}
+      {/* Roles input */}
+      <div className="mt-4">
+        <label className="block text-sm font-semibold text-gray-900">
+          Roles you&apos;re targeting
+        </label>
+        <p className="mt-0.5 text-xs text-gray-500">
+          Job titles you want the AI to match against.
+        </p>
+        <div className="mt-2">
+          <PillInput
+            pills={roles}
+            onAdd={addRole}
+            onRemove={removeRole}
+            placeholder="e.g. Frontend Engineer, Product Manager"
+            disabled={loading}
+          />
+        </div>
+      </div>
 
-      {/* Step 3: Submit — unlocks after ≥1 company */}
-      {hasRoles && hasCompanies && (
-        <>
-          <div className="my-5 h-px bg-gray-100" />
-          <div className="flex items-center justify-between gap-4">
-            <p className="text-sm text-gray-500">
-              We&apos;ll save these and take you to finish building your shortlist.
-            </p>
-            <button
-              onClick={handleSubmit}
-              disabled={loading}
-              className="shrink-0 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-60 transition-colors"
-            >
-              Finish your shortlist →
-            </button>
-          </div>
-        </>
-      )}
+      {/* Submit — always visible, disabled until ≥1 company and ≥1 role */}
+      <div className="mt-5 flex justify-end">
+        <button
+          onClick={handleSubmit}
+          disabled={!hasCompanies || !hasRoles || loading}
+          className="shrink-0 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
+        >
+          Next: add companies →
+        </button>
+      </div>
       </div>
     </div>
     </>
