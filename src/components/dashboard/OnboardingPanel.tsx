@@ -239,42 +239,40 @@ export default function OnboardingPanel() {
       <div className="bg-white p-6">
 
       {/* Header */}
-      <span className="inline-flex items-center rounded-full bg-indigo-100 px-3 py-1 text-xs font-semibold uppercase tracking-widest text-indigo-600">
-        Now let&apos;s make it yours
-      </span>
-      <div className="mt-3 flex items-start justify-between gap-4">
-        <div>
-          <h3 className="text-lg font-bold text-gray-900">Get your first daily digest</h3>
-          <p className="mt-1 text-sm text-gray-500">
-            3 quick steps — we&apos;ll send you AI-scored job matches every morning.
-          </p>
-        </div>
+      <div className="flex items-start justify-between gap-4">
+        <span className="inline-flex items-center rounded-full bg-indigo-100 px-3 py-1 text-xs font-semibold uppercase tracking-widest text-indigo-600">
+          Now let&apos;s make it yours
+        </span>
         <span className="shrink-0 inline-flex items-center rounded-full bg-indigo-100 px-3 py-1 text-xs font-semibold text-indigo-600">
           Step 1 of 3
         </span>
       </div>
+      <div className="mt-3">
+        <h3 className="text-lg font-bold text-gray-900">Get your first daily digest</h3>
+        <p className="mt-1 text-sm text-gray-500">
+          3 quick steps — we&apos;ll send you AI-scored job matches every morning.
+        </p>
+      </div>
 
       {/* Step progress */}
-      <div className="mt-4 flex items-center gap-1.5">
+      <div className="mt-4 flex flex-col sm:flex-row sm:items-center gap-1.5">
         {STEPS.map((s, i) => (
-          <div key={i} className="flex items-center gap-1.5 min-w-0">
+          <div key={i} className="flex items-center gap-1.5">
             <div className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${
               i === 0 ? "bg-indigo-600 text-white" : "bg-gray-100 text-gray-400"
             }`}>
               {i + 1}
             </div>
-            <span className={`text-xs truncate ${i === 0 ? "font-semibold text-gray-800" : "text-gray-400"}`}>
+            <span className={`text-xs ${i === 0 ? "font-semibold text-gray-800" : "text-gray-400"}`}>
               {s.label}
             </span>
-            {i < STEPS.length - 1 && (
-              <svg className="mx-0.5 h-3 w-3 shrink-0 text-gray-300" viewBox="0 0 12 12" fill="none">
-                <path d="M4 2l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            )}
+            <svg className="hidden sm:block mx-0.5 h-3 w-3 shrink-0 text-gray-300" viewBox="0 0 12 12" fill="none">
+              <path d="M4 2l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
           </div>
         ))}
-        <div className="flex items-center gap-1.5 ml-1">
-          <svg className="h-3 w-3 shrink-0 text-gray-300" viewBox="0 0 12 12" fill="none">
+        <div className="flex items-center gap-1.5">
+          <svg className="hidden sm:block h-3 w-3 shrink-0 text-gray-300" viewBox="0 0 12 12" fill="none">
             <path d="M4 2l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
           <span className="text-xs font-semibold text-indigo-500">📬 Daily digest</span>
