@@ -268,7 +268,7 @@ export function SetupScoreBadge({ score, celebrate = false }: { score: SetupScor
     <button
       type="button"
       onClick={() => setOpen(true)}
-      className={`flex items-center rounded-full border bg-white p-1 shadow-sm hover:shadow transition-shadow focus:outline-none ${celebrate || incomplete ? "border-transparent" : "border-gray-200"}`}
+      className={`flex items-center rounded-full border p-1 transition-shadow focus:outline-none ${celebrate || incomplete ? "border-transparent" : "border-gray-200"}`}
       title="View setup score"
     >
       <DonutSvg score={score} size={52} />

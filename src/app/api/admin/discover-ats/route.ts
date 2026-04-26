@@ -2,16 +2,8 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-// Uses the native Gemini REST API (not the OpenAI compat shim) so we can
-// enable Google Search grounding, which gives significantly better results
-// than relying on stale training-data knowledge.
-const GROUNDED_MODEL = "gemini-2.5-flash";
-
-interface AiSuggestion {
-  originalIndex: number;
-  atsType: string;
-  newSlug: string;
-}
+import { findJobBoardUrl } from "@/lib/findJobBoardUrl";
+import { detectAtsFromUrl } from "@/lib/detectAts";
 
 export interface DiscoverResult {
   originalSlug: string;
@@ -113,82 +105,6 @@ async function verifyAts(atsType: string, slug: string): Promise<boolean> {
   }
 }
 
-async function askAi(
-  companies: { slug: string; name: string }[]
-): Promise<AiSuggestion[]> {
-  const companyList = companies
-    .map((c, i) => `${i}: ${c.name} (careers URL: ${c.slug})`)
-    .join("\n");
-
-  const prompt = `You are helping identify which ATS (Applicant Tracking System) each company uses for job postings. Use Google Search to look up their current careers/jobs page and identify the ATS.
-
-For each company below, search for their ATS and return an entry. Skip any company you cannot find reliable information for.
-
-Supported ATS types and what to use as newSlug:
-- greenhouse: board slug (e.g. "gongio" from boards.greenhouse.io/gongio)
-- lever: slug (e.g. "acme" from jobs.lever.co/acme)
-- ashby: org slug (e.g. "acme" from jobs.ashbyhq.com/acme)
-- workable: account slug (e.g. "acme" from apply.workable.com/acme)
-- recruitee: company slug (e.g. "acme" from acme.recruitee.com)
-- rippling: slug (e.g. "acme" from ats.rippling.com/acme)
-- homerun: subdomain slug (e.g. "ghost" from ghost.homerun.co)
-- teamtailor: company slug (e.g. "acme" from acme.teamtailor.com)
-- smartrecruiters: company slug (e.g. "acme" from careers.smartrecruiters.com/acme)
-- bamboohr: subdomain slug (e.g. "acme" from acme.bamboohr.com)
-- breezy: subdomain slug (e.g. "acme" from acme.breezy.hr)
-
-Companies to identify (use the number before each company as originalIndex):
-${companyList}
-
-Return ONLY valid JSON — no prose, no markdown, no code fences.
-Format: [{"originalIndex": 0, "atsType": "greenhouse", "newSlug": "gongio"}]
-Return [] if none are recognizable.`;
-
-  const apiKey = process.env.GEMINI_API_KEY ?? "";
-  const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${GROUNDED_MODEL}:generateContent?key=${apiKey}`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }], role: "user" }],
-        tools: [{ google_search: {} }],
-      }),
-      signal: AbortSignal.timeout(60_000),
-    }
-  );
-
-  if (!res.ok) {
-    throw new Error(`Gemini API error ${res.status}: ${await res.text()}`);
-  }
-
-  const data = await res.json();
-  // Grounded responses have multiple parts; find the text part
-  const parts: Array<{ text?: string }> = data.candidates?.[0]?.content?.parts ?? [];
-  const raw = parts.find((p) => p.text)?.text ?? "[]";
-  console.log("[discover-ats] raw AI response:", raw);
-
-  const cleaned = raw.replace(/^```(?:json)?\s*/i, "").replace(/\s*```\s*$/i, "").trim();
-
-  try {
-    const parsed = JSON.parse(cleaned);
-    if (!Array.isArray(parsed)) {
-      console.log("[discover-ats] AI response is not an array:", typeof parsed);
-      return [];
-    }
-    const valid = parsed.filter(
-      (r): r is AiSuggestion =>
-        typeof r.originalIndex === "number" &&
-        typeof r.atsType === "string" &&
-        typeof r.newSlug === "string"
-    );
-    console.log("[discover-ats] parsed suggestions:", JSON.stringify(valid));
-    return valid;
-  } catch (e) {
-    console.error("[discover-ats] JSON parse failed:", e, "raw:", cleaned);
-    return [];
-  }
-}
 
 export async function POST() {
   const session = await getServerSession(authOptions);
@@ -196,7 +112,6 @@ export async function POST() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  // Distinct manual slugs with a representative name
   const companies = await prisma.company.findMany({
     where: { atsType: "manual" },
     select: { slug: true, name: true },
@@ -204,70 +119,49 @@ export async function POST() {
     orderBy: { createdAt: "asc" },
   });
 
-  console.log(`[discover-ats] found ${companies.length} manual companies:`, companies.map((c) => `${c.name} (${c.slug})`));
+  console.log(`[discover-ats] found ${companies.length} manual companies`);
 
   if (companies.length === 0) {
     return NextResponse.json({ results: [] });
   }
 
-  const BATCH = 15;
   const allResults: DiscoverResult[] = [];
-  const batchErrors: string[] = [];
 
-  for (let i = 0; i < companies.length; i += BATCH) {
-    const batch = companies.slice(i, i + BATCH);
-    const batchNum = Math.floor(i / BATCH) + 1;
-    console.log(`[discover-ats] sending batch ${batchNum}:`, batch.map((c) => c.name));
-    let suggestions: AiSuggestion[];
+  for (const { slug: originalSlug, name } of companies) {
+    let atsType = "manual";
+    let newSlug = originalSlug;
+    let verified = false;
+    let updated = 0;
+    let error: string | undefined;
+
     try {
-      suggestions = await askAi(batch);
-    } catch (err) {
-      const msg = `Batch ${batchNum} (companies ${i + 1}–${Math.min(i + BATCH, companies.length)}): AI call failed — ${String(err)}`;
-      console.error("[discover-ats]", msg);
-      batchErrors.push(msg);
-      continue;
-    }
+      const url = await findJobBoardUrl(name);
+      if (url) {
+        const detected = await detectAtsFromUrl(url);
+        if ("atsType" in detected) {
+          atsType = detected.atsType;
+          newSlug = detected.slug;
+          verified = await verifyAts(atsType, newSlug);
+          console.log(`[discover-ats] ${name}: ${atsType}/${newSlug} — verified=${verified}`);
 
-    // Verify and update each suggestion in parallel
-    await Promise.all(
-      suggestions.map(async (s) => {
-        const company = batch[s.originalIndex];
-        if (!company) {
-          console.warn(`[discover-ats] originalIndex ${s.originalIndex} out of range for batch of ${batch.length}`);
-          return;
-        }
-        const { slug: originalSlug, name } = company;
-
-        const verified = await verifyAts(s.atsType, s.newSlug);
-        console.log(`[discover-ats] ${name}: AI suggested ${s.atsType}/${s.newSlug} — verified=${verified}`);
-
-        let updated = 0;
-        let error: string | undefined;
-
-        if (verified) {
-          try {
+          if (verified) {
             const { count } = await prisma.company.updateMany({
               where: { slug: originalSlug, atsType: "manual" },
-              data: { atsType: s.atsType, slug: s.newSlug, lastScrapeWarning: null },
+              data: { atsType, slug: newSlug, lastScrapeWarning: null },
             });
             updated = count;
-          } catch (err) {
-            error = String(err);
           }
         }
+      } else {
+        console.log(`[discover-ats] ${name}: no URL found`);
+      }
+    } catch (err) {
+      error = String(err);
+      console.error(`[discover-ats] ${name}:`, err);
+    }
 
-        allResults.push({
-          originalSlug,
-          name,
-          atsType: s.atsType,
-          newSlug: s.newSlug,
-          verified,
-          updated,
-          ...(error && { error }),
-        });
-      })
-    );
+    allResults.push({ originalSlug, name, atsType, newSlug, verified, updated, ...(error && { error }) });
   }
 
-  return NextResponse.json({ results: allResults, batchErrors });
+  return NextResponse.json({ results: allResults, batchErrors: [] });
 }

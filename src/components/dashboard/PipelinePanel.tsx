@@ -197,12 +197,24 @@ export default function PipelinePanel({
         {/* Header + tabs */}
         <div className="flex items-center justify-between gap-4 mb-5">
           <div>
-            <h2 className={`text-base font-semibold ${isNewUser ? "text-gray-400" : "text-gray-900"}`}>Run a Digest</h2>
+            <span className="inline-flex items-center rounded-full bg-indigo-100 px-3 py-1 text-xs font-semibold uppercase tracking-widest text-indigo-600 mb-3">
+              Run a Digest
+            </span>
             {isNewUser && (
               <p className="mt-1 text-sm text-gray-600 max-w-sm">
-                Set a schedule to get a daily email with AI-ranked matches — or use{" "}
-                <button type="button" onClick={() => setView("run")} className="text-indigo-600 underline hover:text-indigo-800">Run Now</button>{" "}
-                to trigger a one-off digest anytime.
+                {schedule.enabled ? (
+                  <>
+                    Your digest is scheduled — you can also{" "}
+                    <button type="button" onClick={() => setView("run")} className="text-indigo-600 underline hover:text-indigo-800">run a one-off digest</button>{" "}
+                    anytime.
+                  </>
+                ) : (
+                  <>
+                    Set a schedule to get a daily email with AI-ranked matches — or use{" "}
+                    <button type="button" onClick={() => setView("run")} className="text-indigo-600 underline hover:text-indigo-800">Run Now</button>{" "}
+                    to trigger a one-off digest anytime.
+                  </>
+                )}
               </p>
             )}
           </div>
@@ -221,13 +233,19 @@ export default function PipelinePanel({
               onClick={() => setView("schedule")}
               className={`px-4 py-1.5 font-medium transition-colors border-l border-gray-200 inline-flex items-center gap-1.5 ${
                 view === "schedule"
-                  ? isNewUser ? "bg-gray-200 text-gray-500" : "bg-indigo-600 text-white"
-                  : "text-gray-400 hover:bg-gray-100"
+                  ? schedule.enabled
+                    ? "bg-green-600 text-white"
+                    : isNewUser
+                      ? "bg-gray-200 text-gray-500"
+                      : "bg-indigo-600 text-white"
+                  : schedule.enabled
+                    ? "text-green-700 hover:bg-green-50"
+                    : "text-gray-400 hover:bg-gray-100"
               }`}
             >
-              Schedule
+              {schedule.enabled ? "Scheduled" : "Schedule"}
               {schedule.enabled && (
-                <span className={`h-1.5 w-1.5 rounded-full ${view === "schedule" ? "bg-green-300" : "bg-green-500"}`} />
+                <span className={`h-1.5 w-1.5 rounded-full ${view === "schedule" ? "bg-green-200" : "bg-green-500"}`} />
               )}
             </button>
           </div>
@@ -487,7 +505,7 @@ export default function PipelinePanel({
               href={`/digests/${lastDigest.id}`}
               className="shrink-0 rounded-md border border-gray-200 px-3 py-1.5 text-xs font-medium text-indigo-600 hover:bg-indigo-50 transition-colors"
             >
-              View →
+              View & Rate →
             </a>
           </div>
         )}

@@ -228,8 +228,8 @@ export default function OnboardingPanel() {
 
   const STEPS = [
     { label: "Add companies & roles" },
-    { label: "Upload resume" },
-    { label: "Set a schedule" },
+    { label: "Upload your resume" },
+    { label: "Set preferences & activate" },
   ];
 
   return (
@@ -263,20 +263,16 @@ export default function OnboardingPanel() {
             }`}>
               {i + 1}
             </div>
-            <span className={`text-xs ${i === 0 ? "font-semibold text-gray-800" : "text-gray-400"}`}>
+            <span className={`text-sm ${i === 0 ? "font-semibold text-gray-800" : "text-gray-400"}`}>
               {s.label}
             </span>
-            <svg className="hidden sm:block mx-0.5 h-3 w-3 shrink-0 text-gray-300" viewBox="0 0 12 12" fill="none">
-              <path d="M4 2l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
+            {i < STEPS.length - 1 && (
+              <svg className="hidden sm:block mx-0.5 h-3 w-3 shrink-0 text-gray-300" viewBox="0 0 12 12" fill="none">
+                <path d="M4 2l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            )}
           </div>
         ))}
-        <div className="flex items-center gap-1.5">
-          <svg className="hidden sm:block h-3 w-3 shrink-0 text-gray-300" viewBox="0 0 12 12" fill="none">
-            <path d="M4 2l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-          <span className="text-xs font-semibold text-indigo-500">📬 Daily digest</span>
-        </div>
       </div>
 
       <div className="my-5 h-px bg-gray-100" />

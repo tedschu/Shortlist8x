@@ -4,9 +4,9 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import Anthropic from "@anthropic-ai/sdk";
 import { detectAtsFromUrl } from "@/lib/detectAts";
+import { findJobBoardUrl } from "@/lib/findJobBoardUrl";
 
 const anthropic = new Anthropic();
-const GEMINI_MODEL = "gemini-3.1-flash-lite-preview";
 
 interface CreatedCompany {
   id: number;
@@ -26,48 +26,6 @@ interface Suggestion {
   careersUrl?: string;
 }
 
-const JOB_BOARD_SYSTEM =
-  "You are a job search assistant. Use web search to find a company's job board URL. " +
-  "CRITICAL: Only return a URL that you have ACTUALLY FOUND via web search — never guess, construct, or infer a URL from the company name. " +
-  "If web search does not return a confirmed URL, return null. " +
-  "Priority order for what to return: (1) Greenhouse board (boards.greenhouse.io/slug or job-boards.greenhouse.io/slug), " +
-  "(2) Lever board (jobs.lever.co/slug), (3) Ashby board (jobs.ashbyhq.com/slug), " +
-  "(4) Workable board (apply.workable.com/slug), (5) any other ATS-hosted board URL, " +
-  "(6) ONLY as a last resort: the company's own careers page. " +
-  "Return ONLY the raw URL — no prose, no explanation, no markdown formatting. " +
-  "Return null if no URL is found.";
-
-/** Ask Gemini (grounded Google Search) to find the direct ATS job board URL. */
-async function findJobBoardUrl(companyName: string): Promise<string | null> {
-  try {
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${process.env.GEMINI_API_KEY}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: JOB_BOARD_SYSTEM }] },
-          contents: [{ role: "user", parts: [{ text: `Search the web and find the confirmed job board URL for: ${companyName}. Only return a URL you found in search results — do not guess or construct one.` }] }],
-          tools: [{ googleSearch: {} }],
-        }),
-      }
-    );
-    const data = await res.json();
-    const text: string = data.candidates?.[0]?.content?.parts
-      ?.map((p: { text?: string }) => p.text ?? "")
-      .join("")
-      .trim() ?? "";
-
-    if (!text || text === "null") return null;
-    // Strip markdown link syntax [text](url) → url before extracting
-    const stripped = text.replace(/\[[^\]]*\]\(([^)]+)\)/g, "$1");
-    const match = stripped.match(/https?:\/\/[^\s"'<>\[\]()]+/);
-    return match ? match[0] : null;
-  } catch (err) {
-    console.error(`[onboarding] Error finding URL for ${companyName}:`, err);
-    return null;
-  }
-}
 
 /** Generate 4-5 company suggestions based on entered company names + optional location. */
 async function generateOnboardingSuggestions(

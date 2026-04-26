@@ -7,7 +7,12 @@ import ResendVerificationButton from "@/components/dashboard/ResendVerificationB
 import QuickStartPanel from "@/components/dashboard/QuickStartPanel";
 import { computeSetupScore } from "@/lib/setupScore";
 
-export default async function DashboardPage() {
+export default async function DashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ digestActivated?: string }>;
+}) {
+  const { digestActivated } = await searchParams;
   const session = await getServerSession(authOptions);
   const userId = session!.user!.id;
 
@@ -63,6 +68,11 @@ export default async function DashboardPage() {
 
   return (
     <div className="space-y-8">
+      {digestActivated === "true" && (
+        <div className="rounded-lg border border-green-200 bg-green-50 px-5 py-4 text-sm text-green-800">
+          <strong>You&apos;re enrolled!</strong> Your first digest will arrive tomorrow morning. You can adjust the schedule anytime below.
+        </div>
+      )}
       <QuickStartPanel
         defaultOpen={companyCount > 0 && !(hasPreferences && resumeCount > 0)}
         firstName={session?.user?.name?.split(" ")[0]}

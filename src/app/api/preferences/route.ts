@@ -17,6 +17,12 @@ function serialize(prefs: ParsedPreferences) {
   };
 }
 
+/** Deterministic hour 7–10 based on userId — spreads digest send times across the morning. */
+function staggeredHour(userId: string): number {
+  const hash = [...userId].reduce((acc, c) => acc + c.charCodeAt(0), 0);
+  return 7 + (hash % 4);
+}
+
 export async function GET() {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -48,14 +54,19 @@ export async function GET() {
 export async function PUT(request: Request) {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const body: ParsedPreferences = await request.json();
-  const data = serialize(body);
+  const body: ParsedPreferences & { activateSchedule?: boolean } = await request.json();
+  const { activateSchedule, ...prefsBody } = body;
+  const data = serialize(prefsBody);
   const userId = session.user.id;
+
+  const scheduleUpdate = activateSchedule
+    ? { scheduleEnabled: true, scheduleCadence: "daily_weekdays", scheduleHour: staggeredHour(userId) }
+    : {};
 
   const prefs = await prisma.preferences.upsert({
     where: { userId },
-    update: data,
-    create: { userId, ...data },
+    update: { ...data, ...scheduleUpdate },
+    create: { userId, ...data, ...scheduleUpdate },
   });
 
   generateCandidateProfile(userId).catch((e) =>
@@ -71,5 +82,6 @@ export async function PUT(request: Request) {
     excludedCategories: JSON.parse(prefs.excludedCategories),
     salaryMin: prefs.salaryMin,
     salaryMax: prefs.salaryMax,
+    scheduleActivated: !!activateSchedule,
   });
 }

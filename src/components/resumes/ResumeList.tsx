@@ -88,23 +88,17 @@ export default function ResumeList({ initialResumes, setupScoreTotal = 100 }: Pr
 
       {/* Next step */}
       {setupScoreTotal < 100 && (
-        <div className="flex items-center justify-end gap-3">
-          <Link
-            href="/preferences"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors"
-          >
-            Skip &amp; finish profile →
-          </Link>
+        <div className="flex items-center justify-end">
           {resumes.length > 0 ? (
             <Link
               href="/preferences"
               className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 transition-colors"
             >
-              Save &amp; finish profile →
+              Next: set preferences →
             </Link>
           ) : (
             <span className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-100 px-4 py-2 text-sm font-semibold text-indigo-300 cursor-not-allowed select-none">
-              Save &amp; finish profile →
+              Next: set preferences →
             </span>
           )}
         </div>

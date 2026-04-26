@@ -9,6 +9,8 @@ import type { ParsedPreferences } from "@/types";
 interface Props {
   initial: ParsedPreferences;
   hasRunDigest?: boolean;
+  scheduleEnabled?: boolean;
+  resumeCount?: number;
 }
 
 const SENIORITY_OPTIONS = [
@@ -93,11 +95,12 @@ function TagInput({
   );
 }
 
-export default function PreferencesForm({ initial, hasRunDigest = false }: Props) {
+export default function PreferencesForm({ initial, hasRunDigest = false, scheduleEnabled = false, resumeCount = 0 }: Props) {
   const router = useRouter();
   const [prefs, setPrefs] = useState<ParsedPreferences>(initial);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [activating, setActivating] = useState(false);
   const [profileStatus, setProfileStatus] = useState<"idle" | "generating" | "ready" | "error">("idle");
   const [error, setError] = useState<string | null>(null);
   const [prefilling, setPrefilling] = useState(false);
@@ -187,34 +190,58 @@ export default function PreferencesForm({ initial, hasRunDigest = false }: Props
     }
   }
 
+  async function handleActivateDigest() {
+    setError(null);
+    setActivating(true);
+    try {
+      const res = await fetch("/api/preferences", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...prefs, activateSchedule: true }),
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        setError(data.error ?? "Something went wrong");
+        return;
+      }
+      router.push("/?digestActivated=true");
+    } finally {
+      setActivating(false);
+    }
+  }
+
+  const showActivateCTA = !scheduleEnabled && !hasRunDigest;
+
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       {/* Prefill from resume */}
       <div className="flex items-center gap-3 flex-wrap">
-        <button
-          type="button"
-          onClick={handlePrefill}
-          disabled={prefilling}
-          className="flex items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-2 text-sm font-medium text-indigo-700 hover:bg-indigo-100 disabled:opacity-60"
-        >
-          {prefilling ? (
-            <>
-              <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
-              </svg>
-              Parsing resume…
-            </>
-          ) : (
-            <>
-            <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z" />
-              <path d="M18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456zM16.894 20.567L16.5 21.75l-.394-1.183a2.25 2.25 0 00-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 001.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 001.423 1.423l1.183.394-1.183.394a2.25 2.25 0 00-1.423 1.423z" />
-            </svg>
-            Prefill from resume
-          </>
-          )}
-        </button>
+        <span className="spinning-border-pill">
+          <button
+            type="button"
+            onClick={handlePrefill}
+            disabled={prefilling}
+            className="flex items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-2 text-sm font-medium text-indigo-700 hover:bg-indigo-100 disabled:opacity-60"
+          >
+            {prefilling ? (
+              <>
+                <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4l3-3-3-3v4a8 8 0 00-8 8h4z" />
+                </svg>
+                Parsing resume…
+              </>
+            ) : (
+              <>
+                <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z" />
+                  <path d="M18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456zM16.894 20.567L16.5 21.75l-.394-1.183a2.25 2.25 0 00-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 001.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 001.423 1.423l1.183.394-1.183.394a2.25 2.25 0 00-1.423 1.423z" />
+                </svg>
+                Prefill from resume
+              </>
+            )}
+          </button>
+        </span>
         {prefillNote && (
           <p className={`text-sm ${prefillNote.startsWith("Error") || prefillNote.startsWith("Network") ? "text-red-600" : "text-green-600"}`}>
             {prefillNote}
@@ -343,19 +370,21 @@ export default function PreferencesForm({ initial, hasRunDigest = false }: Props
         <div className="flex items-center gap-3">
           <button
             type="submit"
-            disabled={saving}
+            disabled={saving || activating}
             className={`rounded-lg px-5 py-2 text-sm font-medium disabled:opacity-50 transition-colors ${
-              saved
+              showActivateCTA
                 ? "border border-gray-300 bg-white text-gray-600 hover:bg-gray-50"
-                : "bg-indigo-600 text-white hover:bg-indigo-700"
+                : saved
+                  ? "border border-gray-300 bg-white text-gray-600 hover:bg-gray-50"
+                  : "bg-indigo-600 text-white hover:bg-indigo-700"
             }`}
           >
-            {saving ? "Saving…" : saved ? "Saved ✓" : "Save & generate profile"}
+            {saving ? "Saving…" : saved ? "Saved ✓" : "Save"}
           </button>
           {profileStatus === "generating" && (
             <span className="text-sm text-gray-400">Generating profile…</span>
           )}
-          {profileStatus === "ready" && (
+          {profileStatus === "ready" && !showActivateCTA && (
             <span className="text-sm text-green-600">Profile generated ✓</span>
           )}
           {profileStatus === "error" && (
@@ -363,20 +392,48 @@ export default function PreferencesForm({ initial, hasRunDigest = false }: Props
           )}
         </div>
 
-        {!hasRunDigest && (
-          profileStatus === "ready" ? (
-            <Link
-              href="/"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 transition-colors"
-            >
-              Next step: run a digest →
-            </Link>
-          ) : (
-            <div className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-50 border border-indigo-200 px-4 py-2 text-sm font-semibold text-indigo-400 cursor-not-allowed select-none">
-              Next step: run a digest
-              <span className="text-xs font-normal text-indigo-300">(save first)</span>
+        {showActivateCTA && (
+          resumeCount === 0 ? (
+            <div className="flex items-center gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5">
+              <svg className="h-4 w-4 shrink-0 text-amber-500" viewBox="0 0 20 20" fill="currentColor">
+                <path fillRule="evenodd" d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495zM10 5a.75.75 0 01.75.75v3.5a.75.75 0 01-1.5 0v-3.5A.75.75 0 0110 5zm0 9a1 1 0 100-2 1 1 0 000 2z" clipRule="evenodd" />
+              </svg>
+              <p className="text-sm text-amber-800">
+                A resume is required for accurate scoring.{" "}
+                <Link href="/resumes" className="font-semibold underline underline-offset-2 hover:text-amber-900">
+                  Upload one first →
+                </Link>
+              </p>
             </div>
+          ) : (
+            <button
+              type="button"
+              onClick={handleActivateDigest}
+              disabled={activating || saving}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-60 transition-colors"
+            >
+              {activating ? (
+                <>
+                  <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
+                  </svg>
+                  Activating…
+                </>
+              ) : (
+                "Save & activate digest →"
+              )}
+            </button>
           )
+        )}
+
+        {!showActivateCTA && !hasRunDigest && (
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 transition-colors"
+          >
+            Go to dashboard →
+          </Link>
         )}
       </div>
     </form>

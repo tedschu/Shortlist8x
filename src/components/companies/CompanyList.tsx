@@ -124,6 +124,39 @@ function PaginationWarningModal({ companyName, onClose }: { companyName: string;
   );
 }
 
+function ProTipTooltip({ onDismiss }: { onDismiss: () => void }) {
+  return (
+    <div className="relative">
+      {/* Up-pointing arrow toward table */}
+      <div className="absolute -top-2 left-6 w-0 h-0
+        border-l-[7px] border-l-transparent
+        border-r-[7px] border-r-transparent
+        border-b-[8px] border-b-indigo-200" />
+      <div className="absolute -top-[7px] left-[25px] w-0 h-0
+        border-l-[6px] border-l-transparent
+        border-r-[6px] border-r-transparent
+        border-b-[7px] border-b-indigo-50" />
+      <div className="rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2.5 shadow-sm">
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wide text-indigo-500 mb-1">Pro tip</p>
+            <p className="text-xs text-indigo-900 leading-relaxed">
+              Click a URL to preview the job board. To narrow results to a team or location, filter the page and paste the updated URL back using <strong>Edit</strong>.
+            </p>
+          </div>
+          <button
+            onClick={onDismiss}
+            className="shrink-0 text-indigo-300 hover:text-indigo-500 transition-colors leading-none mt-0.5"
+            aria-label="Dismiss"
+          >
+            ✕
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function SuggestionsTooltip({ onDismiss }: { onDismiss: () => void }) {
   return (
     <div className="flex items-start justify-between gap-3 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3">
@@ -141,31 +174,6 @@ function SuggestionsTooltip({ onDismiss }: { onDismiss: () => void }) {
   );
 }
 
-function UrlTooltip({
-  onDismiss,
-}: {
-  onDismiss: () => void;
-}) {
-  return (
-    <div className="relative mb-1">
-      <div className="flex items-start justify-between gap-3 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3">
-        <p className="text-sm text-blue-800">
-          Check these URLs, making sure <span className="underline">there are job listings on the page</span> — if
-          you find a better page, paste it back here.
-        </p>
-        <button
-          onClick={onDismiss}
-          className="shrink-0 text-blue-400 hover:text-blue-600 transition-colors leading-none mt-0.5"
-          aria-label="Dismiss"
-        >
-          ✕
-        </button>
-      </div>
-      {/* Arrow pointing down to first row */}
-      <div className="absolute -bottom-2 left-6 h-4 w-4 rotate-45 border-b border-r border-blue-200 bg-blue-50" />
-    </div>
-  );
-}
 
 const ATS_LABELS: Record<string, string> = {
   greenhouse: "Greenhouse",
@@ -212,12 +220,9 @@ export default function CompanyList({
 
   const hasVerifiedCompany = companies.some((c) => c.isActive && c.urlVerified);
 
-  // Two-step tooltip: 'url' → show check-URL hint above table
-  //                   'suggestions' → show suggestions hint above panel
-  //                   'done' → no tooltips
-  const [tooltipStep, setTooltipStep] = useState<
-    "url" | "suggestions" | "done"
-  >(() => (initialCompanies.some((c) => !c.urlVerified) ? "url" : "done"));
+  const [tooltipStep, setTooltipStep] = useState<"protip" | "suggestions" | "done">(
+    () => (initialCompanies.some((c) => !c.urlVerified) ? "protip" : "done")
+  );
 
   // Track as state so eligibility updates immediately when suggestions are generated
   const [lastGeneratedAt, setLastGeneratedAt] = useState<Date | null>(
@@ -270,8 +275,6 @@ export default function CompanyList({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ urlVerified: true }),
       });
-      // Advance tooltip when first URL is verified
-      if (tooltipStep === "url") setTooltipStep("suggestions");
     }
     setEditing(null);
     router.refresh();
@@ -335,7 +338,6 @@ export default function CompanyList({
             </button>
           )}
 
-          {/* Tooltip 2: suggestions hint */}
           {tooltipStep === "suggestions" && (
             <SuggestionsTooltip onDismiss={() => setTooltipStep("done")} />
           )}
@@ -352,12 +354,6 @@ export default function CompanyList({
 
           {/* ── Mobile card list ── */}
           <div className="sm:hidden space-y-3">
-            {/* Tooltip 1: injected above first company card */}
-            {tooltipStep === "url" && companies.length > 0 && (
-              <UrlTooltip
-                onDismiss={() => setTooltipStep("suggestions")}
-              />
-            )}
             {companies.map((company) => (
               <div
                 key={company.id}
@@ -384,14 +380,14 @@ export default function CompanyList({
                             !company.isActive
                               ? "bg-gray-100 text-gray-500"
                               : !company.urlVerified
-                                ? "bg-amber-100 text-amber-700"
+                                ? "bg-green-100 text-green-700"
                                 : "bg-green-100 text-green-700"
                           }`}
                         >
                           {!company.isActive
                             ? "Paused"
                             : !company.urlVerified
-                              ? "Please review"
+                              ? "Active"
                               : "Active"}
                         </span>
                         {company.isActive && company.urlVerified && company.lastScrapeCount === 0 && (
@@ -422,25 +418,12 @@ export default function CompanyList({
                       </span>
                     </div>
                     <div className="flex items-center gap-3 pt-1">
-                      {!company.urlVerified ? (
-                        <button
-                          onClick={() => {
-                            const url = getCompanyBoardUrl(company);
-                            if (url) window.open(url, "_blank", "noopener");
-                            setEditing(company);
-                          }}
-                          className="text-sm font-medium text-amber-600 hover:text-amber-700 hover:underline"
-                        >
-                          ⚠ Check this URL
-                        </button>
-                      ) : (
-                        <button
-                          onClick={() => setEditing(company)}
-                          className="text-sm text-indigo-600 hover:underline"
-                        >
-                          Edit
-                        </button>
-                      )}
+                      <button
+                        onClick={() => setEditing(company)}
+                        className="text-sm text-indigo-600 hover:underline"
+                      >
+                        Edit
+                      </button>
                       <button
                         onClick={() => handleDelete(company.id)}
                         disabled={deleting === company.id}
@@ -473,7 +456,8 @@ export default function CompanyList({
           </div>
 
           {/* ── Desktop table ── */}
-          <div className="hidden sm:block overflow-hidden rounded-lg bg-white ring-1 ring-black/5 shadow-sm">
+          <div className="hidden sm:block relative">
+          <div className="overflow-hidden rounded-lg bg-white ring-1 ring-black/5 shadow-sm">
             <table className="min-w-full divide-y divide-gray-200 text-sm">
               <thead className="bg-gray-50">
                 <tr>
@@ -481,10 +465,7 @@ export default function CompanyList({
                     Company
                   </th>
                   <th className="px-4 py-3 text-left font-medium text-gray-500">
-                    ATS
-                  </th>
-                  <th className="px-4 py-3 text-left font-medium text-gray-500">
-                    Slug
+                    URL
                   </th>
                   <th className="px-4 py-3 text-left font-medium text-gray-500">
                     Status
@@ -493,21 +474,11 @@ export default function CompanyList({
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {/* Tooltip 1: injected as first row above first company */}
-                {tooltipStep === "url" && companies.length > 0 && (
-                  <tr>
-                    <td colSpan={5} className="px-4 pt-3 pb-1">
-                      <UrlTooltip
-                        onDismiss={() => setTooltipStep("suggestions")}
-                      />
-                    </td>
-                  </tr>
-                )}
                 {companies.map((company) => (
                   <React.Fragment key={company.id}>
                     <tr>
                       {editing?.id === company.id ? (
-                        <td colSpan={5} className="px-4 py-4">
+                        <td colSpan={4} className="px-4 py-4">
                           <CompanyForm
                             initial={editing}
                             onSuccess={handleUpdated}
@@ -522,16 +493,23 @@ export default function CompanyList({
                           <td className="px-4 py-3 font-medium text-gray-900">
                             {company.name}
                           </td>
-                          <td className="px-4 py-3 text-gray-400">
-                            {ATS_LABELS[company.atsType]}
-                          </td>
                           <td className="max-w-xs px-4 py-3">
-                            <span
-                              className="block truncate font-mono text-gray-300 text-xs"
-                              title={company.slug}
-                            >
-                              {company.slug}
-                            </span>
+                            {(() => {
+                              const url = getCompanyBoardUrl(company);
+                              return url ? (
+                                <a
+                                  href={url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="block truncate text-xs text-indigo-500 hover:text-indigo-700 hover:underline"
+                                  title={url}
+                                >
+                                  {url}
+                                </a>
+                              ) : (
+                                <span className="text-xs text-gray-300">—</span>
+                              );
+                            })()}
                           </td>
                           <td className="px-4 py-3">
                             <div className="flex items-center gap-1.5">
@@ -539,15 +517,13 @@ export default function CompanyList({
                                 className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${
                                   !company.isActive
                                     ? "bg-gray-100 text-gray-500"
-                                    : !company.urlVerified
-                                      ? "bg-amber-100 text-amber-700"
-                                      : "bg-green-100 text-green-700"
+                                    : "bg-green-100 text-green-700"
                                 }`}
                               >
                                 {!company.isActive
                                   ? "Paused"
                                   : !company.urlVerified
-                                    ? "Please review"
+                                    ? "Active"
                                     : "Active"}
                               </span>
                               {company.isActive && company.urlVerified && company.lastScrapeCount === 0 && (
@@ -568,42 +544,12 @@ export default function CompanyList({
                           </td>
                           <td className="px-4 py-3 text-right">
                             <div className="inline-flex items-center gap-3">
-                              {(() => {
-                                const url = getCompanyBoardUrl(company);
-                                return url ? (
-                                  <a
-                                    href={url}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="text-gray-400 hover:text-indigo-600 transition-colors"
-                                    title="Open job board"
-                                  >
-                                    <svg className="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5">
-                                      <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 6h3.5m0 0v3.5m0-3.5l-7 7" />
-                                      <path strokeLinecap="round" strokeLinejoin="round" d="M4 4h5M4 4v12h12v-5" />
-                                    </svg>
-                                  </a>
-                                ) : null;
-                              })()}
-                              {!company.urlVerified ? (
-                                <button
-                                  onClick={() => {
-                                    const url = getCompanyBoardUrl(company);
-                                    if (url) window.open(url, "_blank", "noopener");
-                                    setEditing(company);
-                                  }}
-                                  className="font-medium text-amber-600 hover:text-amber-700 hover:underline"
-                                >
-                                  ⚠ Check this URL
-                                </button>
-                              ) : (
-                                <button
-                                  onClick={() => setEditing(company)}
-                                  className="text-indigo-600 hover:underline"
-                                >
-                                  Edit
-                                </button>
-                              )}
+                              <button
+                                onClick={() => setEditing(company)}
+                                className="text-indigo-600 hover:underline"
+                              >
+                                Edit
+                              </button>
                               <button
                                 onClick={() => handleDelete(company.id)}
                                 disabled={deleting === company.id}
@@ -621,33 +567,34 @@ export default function CompanyList({
               </tbody>
             </table>
           </div>
+
+          {tooltipStep === "protip" && (
+            <div className="absolute top-full left-4 mt-2 w-72 z-10">
+              <ProTipTooltip onDismiss={() => setTooltipStep("suggestions")} />
+            </div>
+          )}
+          </div>
         </>
       )}
 
       {/* Next step */}
-      {(() => {
-        if (resumeCount > 0) return null;
-        const ready = companies.some((c) => c.isActive && c.urlVerified);
-        return (
-          <div className="flex justify-end">
-            {ready ? (
-              <Link
-                href="/resumes"
-                className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 transition-colors"
-              >
-                Next step: upload your resume →
-              </Link>
-            ) : (
-              <div className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-50 border border-indigo-200 px-4 py-2 text-sm font-semibold text-indigo-400 cursor-not-allowed select-none">
-                Next step: upload your resume
-                <span className="text-xs font-normal text-indigo-300">
-                  (verify a URL first)
-                </span>
-              </div>
-            )}
-          </div>
-        );
-      })()}
+      {resumeCount === 0 && companies.some((c) => c.isActive) && (
+        <div className="flex justify-end">
+          <Link
+            href="/resumes"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 transition-colors"
+          >
+            Next step: upload your resume →
+          </Link>
+        </div>
+      )}
+
+      {/* Pro tip — mobile only, after Next Step button */}
+      {tooltipStep === "protip" && (
+        <div className="sm:hidden">
+          <ProTipTooltip onDismiss={() => setTooltipStep("suggestions")} />
+        </div>
+      )}
     </div>
   );
 }

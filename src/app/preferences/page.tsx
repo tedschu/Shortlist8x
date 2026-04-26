@@ -60,8 +60,8 @@ export default async function PreferencesPage() {
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Preferences</h1>
-          <p className="mt-1 text-sm text-gray-500">
-            Define what you are looking for. The AI uses these alongside your resumes to rank job postings.
+          <p className="mt-1 text-sm text-gray-600">
+            The more specific you are here, the better your daily digest will be. The AI uses your target roles, seniority, keywords, and location to rank every posting — thoughtful inputs lead to noticeably sharper results.
           </p>
         </div>
         <SetupPageBadge
@@ -74,7 +74,7 @@ export default async function PreferencesPage() {
           nextLabel="Go to dashboard →"
         />
       </div>
-      <PreferencesForm initial={prefs} hasRunDigest={digestCount > 0} />
+      <PreferencesForm initial={prefs} hasRunDigest={digestCount > 0} scheduleEnabled={raw?.scheduleEnabled ?? false} resumeCount={resumeCount} />
       <CandidateProfilePanel
         initialProfile={prefs.candidateProfile}
         initialUpdatedAt={raw?.candidateProfileUpdatedAt?.toISOString() ?? null}

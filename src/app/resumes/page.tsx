@@ -35,7 +35,7 @@ export default async function ResumesPage() {
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Resumes</h1>
-          <p className="mt-1 text-sm text-gray-500">
+          <p className="mt-1 text-sm text-gray-600">
             Upload PDF resumes to give the AI context about your background. Upload multiple resumes to signal interest in multiple role types.
           </p>
         </div>
